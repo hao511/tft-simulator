@@ -1,7 +1,7 @@
 import type { GameData } from '../data/types.ts';
 import { boardCell, COLS } from './hex.ts';
 import type { ParamValue } from './script.ts';
-import type { Bonus } from './stats.ts';
+import { type Bonus, STAT_KEYS } from './stats.ts';
 
 /** A champion on the board, as the player sets it up. */
 export interface UnitSetup {
@@ -64,6 +64,11 @@ const clamp = (x: unknown, lo: number, hi: number, def: number): number => {
   const n = typeof x === 'number' && Number.isFinite(x) ? x : def;
   return Math.max(lo, Math.min(hi, n));
 };
+const object = (x: unknown): Record<string, unknown> =>
+  x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+
+/** Far beyond anything that happens in a game, but small enough to keep every formula finite. */
+const LIMIT = 1e6;
 
 export interface CleanReport {
   scenario: Scenario;
@@ -74,14 +79,20 @@ export interface CleanReport {
 /** Validates untrusted input (imports, links, older saves) against the loaded patch. */
 export function cleanScenario(input: unknown, data: GameData): CleanReport {
   const dropped: string[] = [];
-  const src = (input ?? {}) as Partial<Scenario>;
+  const src = object(input) as Partial<Scenario>;
   const units = new Set(data.units.map((u) => u.id));
   const items = new Set(data.items.map((i) => i.id));
   const augments = new Set(data.augments.map((a) => a.id));
   const traits = new Set(data.traits.map((t) => t.id));
   const taken = new Set<number>();
+  const uids = new Set<string>();
+  const uid = (x: unknown): string => {
+    const id = typeof x === 'string' && x && x.length <= 40 && !uids.has(x) ? x : newUid();
+    uids.add(id);
+    return id;
+  };
   const team = (raw: unknown, side: 0 | 1): TeamSetup => {
-    const t = (raw ?? {}) as Partial<TeamSetup>;
+    const t = object(raw) as Partial<TeamSetup>;
     const out: UnitSetup[] = [];
     for (const u of Array.isArray(t.units) ? t.units : []) {
       if (!u || !units.has(u.id)) {
@@ -99,7 +110,7 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
         return false;
       });
       out.push({
-        uid: typeof u.uid === 'string' && u.uid ? u.uid : newUid(),
+        uid: uid(u.uid),
         id: u.id,
         star: Math.round(clamp(u.star, 1, 4, 1)),
         row,
@@ -108,8 +119,8 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
         ...(Array.isArray(u.traits) && u.traits.length ? { traits: u.traits.filter((x) => traits.has(x)) } : {}),
         ...(u.hpPct === undefined ? {} : { hpPct: clamp(u.hpPct, 0.01, 1, 1) }),
         ...(u.mana === undefined ? {} : { mana: clamp(u.mana, 0, 1000, 0) }),
-        ...(u.bonus && typeof u.bonus === 'object' ? { bonus: cleanBonus(u.bonus) } : {}),
-        ...(u.params && typeof u.params === 'object' ? { params: cleanParams(u.params) } : {}),
+        ...(u.bonus ? { bonus: cleanBonus(u.bonus) } : {}),
+        ...(u.params ? { params: cleanParams(u.params) } : {}),
       });
     }
     return {
@@ -124,9 +135,16 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
           return false;
         })
         .slice(0, 8),
-      traitBonus: t.traitBonus && typeof t.traitBonus === 'object' ? { ...t.traitBonus } : {},
+      traitBonus: Object.fromEntries(
+        Object.entries(object(t.traitBonus))
+          .filter(([k]) => traits.has(k))
+          .map(([k, v]) => [k, Math.round(clamp(v, 0, 20, 0))])
+          .filter(([, v]) => v),
+      ),
       params: Object.fromEntries(
-        Object.entries(t.params && typeof t.params === 'object' ? t.params : {}).map(([k, v]) => [k, cleanParams(v)]),
+        Object.entries(object(t.params))
+          .filter(([k]) => traits.has(k) || augments.has(k))
+          .map(([k, v]) => [k, cleanParams(v)]),
       ),
     };
   };
@@ -143,17 +161,21 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
 }
 
 function cleanParams(params: unknown): Record<string, ParamValue> {
-  const out: Record<string, ParamValue> = {};
-  if (!params || typeof params !== 'object') return out;
-  const simple = (x: unknown) => typeof x === 'string' || typeof x === 'boolean' || Number.isFinite(x);
-  for (const [k, v] of Object.entries(params)) {
-    if (simple(v) || (Array.isArray(v) && v.length <= 64 && v.every(simple))) out[k] = v as ParamValue;
+  const simple = (x: unknown): x is string | boolean | number =>
+    typeof x === 'boolean' || typeof x === 'number' || (typeof x === 'string' && x.length <= 80);
+  const tidy = (x: string | boolean | number) => (typeof x === 'number' ? clamp(x, -LIMIT, LIMIT, 0) : x);
+  const out: [string, ParamValue][] = [];
+  for (const [k, v] of Object.entries(object(params)).slice(0, 100)) {
+    if (simple(v)) out.push([k, tidy(v)]);
+    else if (Array.isArray(v) && v.length <= 64 && v.every(simple)) out.push([k, v.map(tidy) as ParamValue]);
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
-function cleanBonus(b: Bonus): Bonus {
-  const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(b)) if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
-  return out as Bonus;
+function cleanBonus(bonus: unknown): Bonus {
+  const src = object(bonus);
+  const out: Bonus = {};
+  for (const k of [...STAT_KEYS, 'dur'] as const) if (src[k]) out[k] = clamp(src[k], -LIMIT, LIMIT, 0);
+  if (out.dur) out.dur = clamp(out.dur, -10, 1, 0);
+  return out;
 }

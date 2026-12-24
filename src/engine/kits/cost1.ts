@@ -173,8 +173,8 @@ export const cost1: Record<string, Kit> = {
     castRange: Number.POSITIVE_INFINITY,
     init(u) {
       u.sim.onStart(() => {
-        const hype = Number(u.team.params.DA_GlitterBomb19?.hype ?? 0);
-        if (isStrongest(u)) u.add({ hp: hype * u.row('HealthPerHype') });
+        const hype = u.team.params.DA_GlitterBomb19?.hype;
+        if (typeof hype === 'number' && isStrongest(u)) u.add({ hp: Math.max(0, hype) * u.row('HealthPerHype') });
       });
     },
     cast(u) {

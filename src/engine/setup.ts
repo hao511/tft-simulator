@@ -3,7 +3,7 @@ import type { GameData, ItemDef, ItemStats, Row, Rows } from '../data/types.ts';
 import { AUGMENTS, augmentScript } from './effects/augments.ts';
 import { ITEMS } from './effects/items.ts';
 import { TRAITS } from './effects/traits.ts';
-import { boardCell, COLS } from './hex.ts';
+import { boardCell, CELLS, COLS } from './hex.ts';
 import { kitFor } from './kits/index.ts';
 import { strength } from './kits/lib.ts';
 import { Recorder } from './recorder.ts';
@@ -24,12 +24,23 @@ export interface SimOptions {
 
 type Param = <T extends ParamValue>(key: string) => T;
 
+/** Setting as the script expects it: the right type, within its limits, or the default. */
+function readParam(v: ParamValue | undefined, def: ParamDef | undefined): ParamValue | undefined {
+  if (!def || v === undefined) return def ? def.def : v;
+  if (def.type !== 'number') {
+    const list = def.type === 'cells' || def.type === 'champions';
+    return Array.isArray(v) === list && (list || typeof v === typeof def.def) ? v : def.def;
+  }
+  return typeof v === 'number' ? Math.max(def.min ?? v, Math.min(def.max ?? v, v)) : def.def;
+}
+
 /** Reads settings, falling back to the defaults declared by the script. */
 function paramReader(values: Record<string, ParamValue> | undefined, defs: ParamDef[] | undefined, prefix = ''): Param {
-  return <T extends ParamValue>(key: string): T => {
-    const v = values?.[prefix + key];
-    return (v === undefined ? defs?.find((d) => d.key === key)?.def : v) as T;
-  };
+  return <T extends ParamValue>(key: string): T =>
+    readParam(
+      values?.[prefix + key],
+      defs?.find((d) => d.key === key),
+    ) as T;
 }
 
 function rowReader(
@@ -54,7 +65,9 @@ const cellReader =
   (param: Param, team: Team) =>
   (key: string): number[] => {
     const list = param<number[]>(key);
-    return Array.isArray(list) ? list.map((c) => boardCell(team.id, Math.floor(c / COLS), c % COLS)) : [];
+    if (!Array.isArray(list)) return [];
+    const valid = list.filter((c) => Number.isInteger(c) && c >= 0 && c < CELLS / 2);
+    return valid.map((c) => boardCell(team.id, Math.floor(c / COLS), c % COLS));
   };
 
 /** Everyone on the team that fights, including allies that come with a trait. */
@@ -154,6 +167,9 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
       u.baseId = r.base.id;
       u.items = [...r.setup.items];
       u.params = { ...r.setup.params };
+      for (const d of u.kit.params ?? []) {
+        if (u.params[d.key] !== undefined) u.params[d.key] = readParam(u.params[d.key], d)!;
+      }
       if (r.setup.hpPct !== undefined) u.params.hpPct = r.setup.hpPct;
       for (const t of r.traits) u.traits.add(t);
     }

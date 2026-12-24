@@ -5,7 +5,6 @@ const m = <T extends Record<string, Loc>>(x: T): T => x;
 /** Every string of the interface. Names and descriptions of game content come with the data. */
 export const MESSAGES = m({
   title: { en: 'TFT Combat Simulator', zh: '聯盟戰棋戰鬥模擬器' },
-  tagline: { en: 'Set up any board, watch the fight', zh: '自訂雙方盤面，重現一回合戰鬥' },
   language: { en: '中文', zh: 'English' },
   languageHint: { en: '切換為繁體中文', zh: 'Switch to English' },
 
@@ -101,7 +100,6 @@ export const MESSAGES = m({
   ability: { en: 'Ability', zh: '技能' },
   startHealth: { en: 'Starting health', zh: '起始生命' },
   startMana: { en: 'Starting mana', zh: '起始魔力' },
-  default: { en: 'default', zh: '預設' },
   extraStats: { en: 'Extra attributes', zh: '額外屬性' },
   extraStatsHint: {
     en: 'Permanent stacks and anything else that is not on the board.',
@@ -193,8 +191,6 @@ export const MESSAGES = m({
   physical: { en: 'Physical', zh: '物理' },
   magic: { en: 'Magic', zh: '魔法' },
   trueDamage: { en: 'True', zh: '真實' },
-  kills: { en: 'Kills', zh: '擊殺' },
-  casts: { en: 'Casts', zh: '施放' },
   attack: { en: 'Basic attacks', zh: '普攻' },
   burnSource: { en: 'Burn', zh: '燃燒' },
   vampSource: { en: 'Omnivamp', zh: '全能吸血' },
@@ -241,16 +237,10 @@ export const MESSAGES = m({
   seconds: { en: '{n} s', zh: '{n} 秒' },
 
   // boards dialog
-  boardsHint: {
-    en: 'Keep boards for later or bring them in from elsewhere.',
-    zh: '保存盤面留待日後使用，或從其他地方匯入。',
-  },
   loaded: { en: 'Loaded: {name}', zh: '已載入：{name}' },
-  saved: { en: 'Saved', zh: '已儲存' },
   saveCurrent: { en: 'Save current boards', zh: '儲存目前盤面' },
   boardName: { en: 'Name', zh: '名稱' },
   save: { en: 'Save', zh: '儲存' },
-  load: { en: 'Load', zh: '載入' },
   delete: { en: 'Delete', zh: '刪除' },
   savedBoards: { en: 'Saved boards', zh: '已儲存的盤面' },
   noSaves: { en: 'Nothing saved yet. Saves stay in this browser.', zh: '尚無存檔。存檔只會保存在這個瀏覽器中。' },

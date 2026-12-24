@@ -39,7 +39,8 @@ const FORMATS: Record<string, Format> = {
   minus1: 'minusOne',
 };
 
-const attributes = (s: string): Record<string, string> => {
+/** Attributes of a tag. Their names are not spelled consistently, so they come back in lower case. */
+export const attributes = (s: string): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const m of s.matchAll(/([A-Za-z]+)="([^"]*)"/g)) out[m[1]!.toLowerCase()] = m[2]!;
   return out;

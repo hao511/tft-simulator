@@ -1,4 +1,5 @@
 import { compactRow, findRow, perStar } from './curves.ts';
+import { attributes } from './text.ts';
 import type {
   AbilityDef,
   AugmentDef,
@@ -254,10 +255,10 @@ const ICON_STAT: Record<string, keyof ItemStats> = {
 export function parseStatLine(line: string, table: Rows): ItemStats {
   const out: ItemStats = {};
   for (const m of line.matchAll(/<(?:TFTCurveTable|TFTAttribute) ([^>]*?)\/>/g)) {
-    const attr = Object.fromEntries([...m[1]!.matchAll(/(\w+)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!]));
+    const attr = attributes(m[1]!);
     // Stats calculated in game name the number they start from.
-    attr.row ??= attr.fallbackRow ?? '';
-    const row = findRow(table, attr.row);
+    const name = attr.row ?? attr.fallbackrow ?? '';
+    const row = findRow(table, name);
     const icon = (attr.icon ?? '').toLowerCase().replace('icon.', '');
     let stat = ICON_STAT[icon];
     if (!stat || row === undefined) continue;
@@ -266,7 +267,7 @@ export function parseStatLine(line: string, table: Rows): ItemStats {
     if (format === 'percentminusone') v -= 1;
     else if (format === 'invertedpercent') v = 1 - v;
     if (stat === 'hp' && format) stat = 'hpPct';
-    if (stat === 'mana' && /regen/i.test(attr.row!)) stat = 'regen';
+    if (stat === 'mana' && /regen/i.test(name)) stat = 'regen';
     if (!v) continue;
     out[stat] = Math.round(((out[stat] ?? 0) + v) * 1e4) / 1e4;
   }
