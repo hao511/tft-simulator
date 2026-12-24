@@ -79,7 +79,7 @@ export const cost2: Record<string, Kit> = {
       const { sim } = u;
       sim.onStart(() => {
         const bear = maxBy(
-          sim.allies(u).filter((x) => x.def.id === 'DA_Tibbers19'),
+          sim.allies(u).filter((x) => x.baseId === 'DA_Tibbers19'),
           strength,
         );
         if (!bear) return;

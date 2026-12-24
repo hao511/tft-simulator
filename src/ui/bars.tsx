@@ -70,7 +70,7 @@ export function EditBar() {
       </div>
       <div className="control-group tools">
         <IconButton
-          icon="refresh"
+          icon="dice"
           label={`${side ? t('enemy') : t('you')} · ${t('randomBoard')}`}
           onClick={() => data && edit((s) => randomTeam(data, s, side))}
         />

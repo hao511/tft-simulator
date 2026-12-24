@@ -384,7 +384,7 @@ export const cost3: Record<string, Kit> = {
       u.onBelow(u.row('EnrageThreshold'), enrage);
       u.sim.onStart(() => {
         const girl = maxBy(
-          u.team.units.filter((x) => x.def.id === 'DA_Annie19' && !x.summon),
+          u.team.units.filter((x) => x.baseId === 'DA_Annie19' && !x.summon),
           strength,
         );
         girl?.on('death', enrage);

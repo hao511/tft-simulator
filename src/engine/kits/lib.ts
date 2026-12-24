@@ -68,7 +68,7 @@ export const around = (u: Unit, t: Unit, r = 1): Unit[] => u.sim.foesNear(u, t.c
 export const strength = (u: Unit): number => u.star * 100 + u.items.length * 10 + u.def.cost + u.maxHp / 1e5;
 export const isStrongest = (u: Unit): boolean =>
   maxBy(
-    u.team.units.filter((x) => x.def.id === u.def.id && !x.summon),
+    u.team.units.filter((x) => x.baseId === u.baseId && !x.summon),
     strength,
   ) === u;
 

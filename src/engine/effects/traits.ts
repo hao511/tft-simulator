@@ -647,8 +647,8 @@ const bands: Record<string, TraitScript> = {
           if (h.kind === 'ability') h.keep *= 1 - row('AbilityDamageBlocked');
         });
       }
-      const mel = holders.find((u) => u.def.id === 'DA_Mel19' && isStrongest(u));
-      const rell = holders.find((u) => u.def.id === 'DA_Rell19' && isStrongest(u));
+      const mel = holders.find((u) => u.baseId === 'DA_Mel19' && isStrongest(u));
+      const rell = holders.find((u) => u.baseId === 'DA_Rell19' && isStrongest(u));
       if (tier < 2 || !mel || !rell) return;
       mel.on('take', (h) => {
         h.redirect = { to: rell, share: row('DamageRedirection') };
@@ -911,7 +911,7 @@ const solo: Record<string, TraitScript> = {
       },
     ],
     prepare(c) {
-      const rakan = strongest(c.holders.filter((u) => u.def.id === 'DA_Rakan19'));
+      const rakan = strongest(c.holders.filter((u) => u.baseId === 'DA_Rakan19'));
       if (!rakan) return;
       const { sim, team, row } = c;
       const wanted = c.cells('clones');

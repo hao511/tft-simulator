@@ -871,7 +871,7 @@ const special: Record<string, ItemScript> = {
   DA_Bard19_UniqueItem: {
     fidelity: 'approx',
     apply({ u, row }) {
-      if (u.def.id !== 'DA_Bard19') return;
+      if (u.baseId !== 'DA_Bard19') return;
       u.add({ manaCostFlat: -row('BonusMaxManaWhileEquiiped') });
       u.kit = { ...u.kit, cast() {} };
     },

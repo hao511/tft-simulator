@@ -188,7 +188,7 @@ button.row:hover,
   aspect-ratio: 0.866;
   margin-bottom: -28%;
   overflow: hidden;
-  background: var(--raised);
+  background: var(--line);
   clip-path: polygon(50% 2%, 98% 26%, 98% 74%, 50% 98%, 2% 74%, 2% 26%);
   color: var(--muted);
   font-size: 10px;
