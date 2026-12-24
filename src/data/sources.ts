@@ -7,8 +7,8 @@ export const SOURCES = {
     `https://ddragon.leagueoflegends.com/cdn/${version}/data/zh_TW/${file}.json`,
   ddragonImage: (version: string, group: string, file: string) =>
     `https://ddragon.leagueoflegends.com/cdn/${version}/img/${group}/${file}`,
-  dakgg: (set: number, kind: 'champions' | 'traits' | 'items') =>
-    `https://tft.dakgg.io/api/v1/data/${kind}?hl=zh-tw&season=set${set}`,
+  dakgg: (set: number, kind: 'champions' | 'traits' | 'items', lang: 'en' | 'zh-tw' = 'zh-tw') =>
+    `https://tft.dakgg.io/api/v1/data/${kind}?hl=${lang}&season=set${set}`,
 };
 
 /** The set most champion ids of a Data Dragon release belong to. */

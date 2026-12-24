@@ -1,0 +1,907 @@
+import { cellAt, direction, distance, distanceToRay, gap, type Point, pointOf, rowOf } from '../hex.ts';
+import type { Kit } from '../script.ts';
+import type { Unit } from '../unit.ts';
+import { cellBehind } from './cost3.ts';
+import {
+  around,
+  beam,
+  bestCluster,
+  captivate,
+  closest,
+  heal,
+  healOver,
+  isBias,
+  knockup,
+  magic,
+  maxBy,
+  physical,
+  pulse,
+  ring,
+  shield,
+  stun,
+  toward,
+} from './lib.ts';
+
+const aimAt = (u: Unit, t: Unit | null): Unit | null => (t?.targetable ? t : (closest(u, 1)[0] ?? null));
+
+/** Nidalee swaps between two kits; the cougar entry only provides its own base attributes. */
+const COUGAR = 'TFT19_Nidalee_Cougar';
+
+export const cost5: Record<string, Kit> = {
+  DA_AkaliKDA19: {
+    fidelity: 'approx',
+    init(u) {
+      const paint = `paint${u.id}`;
+      const cells = new Set<number>();
+      u.sim.every(0.25, () => {
+        for (const x of u.team.foe.units) {
+          if (x.alive && (x.vars[paint] || cells.has(x.cell))) {
+            u.sim.debuff(u, x, 'vulnerable', u.row('VunerablePercent') / 100, 0.4);
+          }
+        }
+      });
+      paintedCells.set(u, cells);
+    },
+    castRange: Number.POSITIVE_INFINITY,
+    cast(u) {
+      const { sim } = u;
+      const paint = `paint${u.id}`;
+      const cells = paintedCells.get(u)!;
+      const foes = sim.foes(u);
+      if (!foes.length) return;
+      // Longest line of enemies that have not been painted yet.
+      let best: { aim: Unit; score: number } | null = null;
+      for (const aim of foes) {
+        const hits = sim.foesInLine(u, u.pos, aim.pos, 9);
+        const score = hits.reduce((s, x) => s + (x.vars[paint] ? 0.1 : 1), 0) + (aim === u.target ? 0.05 : 0);
+        if (!best || score > best.score) best = { aim, score };
+      }
+      const { aim } = best!;
+      const from = { ...u.pos };
+      const dir = direction(from, aim.pos);
+      const hits = sim.foesInLine(u, from, aim.pos, 9);
+      const reach = Math.max(...hits.map((x) => gap(from, x.pos)), gap(from, aim.pos)) + 1;
+      const end = toward(from, aim.pos, reach);
+      beam(u, from, end, 0.5, 0.6, 'paint');
+      for (const x of hits) {
+        physical(u, x);
+        x.vars[paint] = 1;
+      }
+      let landing = u.cell;
+      let far = 0;
+      for (let c = 0; c < sim.grid.length; c++) {
+        const p = pointOf(c);
+        if (distanceToRay(p, from, dir, reach) > 0.5) continue;
+        cells.add(c);
+        if (!sim.grid[c] && gap(from, p) > far) {
+          far = gap(from, p);
+          landing = c;
+        }
+      }
+      sim.dash(u, landing, { speed: 14 });
+      if (u.casts % u.row('NumCastsForMegaCast') === 0) {
+        sim.after(0.6, () => {
+          for (const x of sim.foes(u)) {
+            if (x.vars[paint] || cells.has(x.cell)) physical(u, x, 'PhysicalDamageCalc3');
+          }
+        });
+      }
+    },
+  },
+
+  DA_Akali_TrueDamage19: {
+    time: 1.4,
+    windup: 0.1,
+    cast(u, t) {
+      if (!t) return;
+      const { sim } = u;
+      const time = u.row('StrikeDuration');
+      u.buff('shroud', { dur: u.row('ShroudDurability'), time: time + 0.3 });
+      u.setStatus('shroud', 1, time + 0.3, u);
+      const n = u.row('NumSlashes');
+      let aim: Unit | null = t;
+      pulse(u, time, time / n, () => {
+        aim = aimAt(u, aim);
+        if (!aim) return;
+        magic(u, aim, 'MagicDamageCalc2', { mul: aim.role?.taunting ? u.row('TankDamageIncrease') : 1 });
+      });
+      sim.after(time + 0.1, () => {
+        const x = u.alive ? aimAt(u, aim) : null;
+        if (!x) return;
+        sim.dash(u, cellBehind(u, x), { speed: 14 });
+        sim.after(0.2, () => {
+          const r = u.row('ShroudHexRadius');
+          ring(u, x.cell, r, 0.5);
+          const hits = sim.foesNear(u, x.cell, r);
+          for (const y of hits) magic(u, y, u.calc('MagicDamageCalc3') / hits.length);
+        });
+      });
+    },
+    castRange: 2,
+  },
+
+  DA_Aphelios19: {
+    init(u) {
+      const max = u.row('HeartsteelStan_MaxChakrams');
+      const equip = (n: number) => {
+        const before = u.stack;
+        u.stack = Math.min(max, u.stack + n);
+        if (before < max && u.stack >= max) u.add({ ad: u.row('MaxChakramsExtraAD'), range: 90 });
+      };
+      u.sim.onStart(() => {
+        if (isBias(u)) equip(u.row('HeartsteelStan_CombatStartChakrams'));
+      });
+      u.on('attack', () => {
+        if (u.attacks % u.row('HeartsteelStan_NumAttacksForChakram') === 0) equip(1);
+      });
+      u.on('hit', (e) => {
+        if (u.stack) physical(u, e.tgt, u.calc('PhysicalDamageCalc3') * u.stack * e.eff);
+      });
+    },
+    cast(u) {
+      const { sim } = u;
+      const n = u.row('NumBoltsToSplitTo');
+      for (const x of closest(u, u.row('NumEnemies'))) {
+        sim.missile(u, x, (y) => {
+          const at = { ...y.pos };
+          physical(u, y);
+          for (let i = 0; i < n; i++) {
+            const a = (2 * Math.PI * i) / n;
+            const dir = { x: Math.cos(a), y: Math.sin(a) };
+            for (const z of sim.foes(u)) {
+              if (z !== y && distanceToRay(z.pos, at, dir, 3) <= 0.32) physical(u, z, 'PhysicalDamageCalc2');
+            }
+          }
+          ring(u, at, 2.5, 0.3, 'physical');
+        });
+      }
+      u.buff('chakram', { as: u.row('PostCaseAS'), time: u.row('PostCaseASDuration') });
+    },
+  },
+
+  DA_BaronNashor19: {
+    fidelity: 'approx',
+    time: 1,
+    castRange: Number.POSITIVE_INFINITY,
+    init(u) {
+      u.setStatus('unstoppable', 1, 999, u);
+    },
+    cast(u) {
+      const { sim } = u;
+      const foes = sim.foes(u);
+      for (const x of foes) knockup(u, x, u.row('KnockupDuration'));
+      for (const x of foes) {
+        physical(u, x, u.calc('PhysicalDamageCalc2') / foes.length);
+        magic(u, x, u.calc('MagicDamageCalc1') / foes.length);
+      }
+      const minions = 8;
+      const rounds = u.row('NumAttacksPerSummon');
+      sim.every(
+        0.8,
+        () => {
+          for (let i = 0; i < minions; i++) {
+            const x = sim.rng.pick(closest(u, u.row('NumEnemiesToTarget')));
+            if (x) sim.missile(u, x, (y) => void physical(u, y), { delay: 0.05 * i });
+          }
+        },
+        { times: rounds, first: 0.6 },
+      );
+    },
+  },
+
+  DA_DrMundo19: {
+    castRange: 2,
+    init(u) {
+      const pump = () => {
+        if (u.vars.pumped || u.maxHp < u.row('PumpedUp_MaxHealthReq')) return;
+        u.vars.pumped = 1;
+        // The bonus multiplies whatever maximum health he has.
+        const gain = u.maxHp * (u.row('PumpedUp_PercentHealthGain') - 1);
+        u.buff('pumped', { hp: gain / (1 + u.s.hpPct) });
+        u.on('hit', (e) => void magic(u, e.tgt, u.calc('MagicDamageCalc1') * e.eff));
+      };
+      u.sim.onStart(() => {
+        pump();
+        u.sim.every(0.5, pump, { owner: u });
+      });
+    },
+    cast(u) {
+      const { sim } = u;
+      const time = u.row('Duration');
+      const total = u.calc('GenericCalc1');
+      heal(u, total * u.row('ActiveHealInitialPercent'));
+      healOver(u, total * u.row('ActiveHealOverTimePercent'), time);
+      const r = u.row('AOEHexRadius');
+      pulse(u, Math.max(1, Math.floor(time)), u.row('TickRate', 1), () => {
+        ring(u, u.cell, r, 0.4);
+        for (const x of sim.foesNear(u, u.cell, r)) magic(u, x, 'MagicDamageCalc2');
+      });
+    },
+  },
+
+  DA_Gwen19: {
+    init(u) {
+      u.on('hit', (e) => {
+        if (!e.main) return;
+        magic(u, e.tgt, u.calc('MagicDamageCalc1') * e.eff);
+        for (const x of u.sim.foesInCone(u, e.tgt.pos, 2.5, 60)) {
+          if (x === e.tgt) continue;
+          const h = magic(u, x, 'MagicDamageCalc2');
+          u.emit('hit', { ...e, tgt: x, eff: u.row('ConeOnHitEffectiveness'), main: false }, h);
+        }
+      });
+    },
+    cast(u, t) {
+      if (!t) return;
+      const { sim } = u;
+      const y = rowOf(t.cell);
+      const a = pointOf(cellAt(y, 0));
+      const b = pointOf(cellAt(y, 6));
+      beam(u, a, b, 0.5, 0.9);
+      sim.after(0.7, () => {
+        const row = t.alive ? rowOf(t.cell) : y;
+        const hits = sim.foes(u).filter((x) => rowOf(x.cell) === row);
+        for (const x of hits) magic(u, x, u.calc('MagicDamageCalc3') + u.calc('GenericCalc1') / hits.length);
+        if (hits.length <= u.row('RefundManaNumEnemies')) u.mana += u.row('RefundManaAmount');
+      });
+    },
+  },
+
+  DA_Janna19: {
+    cast(u) {
+      const { sim } = u;
+      for (const x of closest(u, u.row('NumMissiles'))) {
+        sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'), { speed: 8 });
+      }
+      if (u.casts !== u.row('NumCastsForStorm')) return;
+      const time = u.row('StormDuration');
+      const tick = u.row('StormTickRate', 0.5);
+      sim.every(tick, () => {
+        if (u.team.alive.length === 0) return false;
+        for (const x of sim.foes(u)) magic(u, x, (u.calc('MagicDamageCalc1') * tick) / time);
+      });
+    },
+  },
+
+  DA_LeeSin19: {
+    windup: 0.2,
+    time: (u) => 0.3 + 0.45 * Math.min(8, comboLength(u)),
+    lock: (u) => 0.45 * Math.min(8, comboLength(u)) + 0.5,
+    cast(u, t) {
+      const { sim } = u;
+      const n = Math.min(12, comboLength(u));
+      const mark = `core${u.id}`;
+      let aim = t;
+      for (let i = 0; i < n; i++) {
+        sim.after(i * 0.45, () => {
+          if (!u.alive) return;
+          aim = aimAt(u, aim);
+          if (!aim) return;
+          if (distance(u.cell, aim.cell) > 1) sim.dash(u, sim.freeCell(aim.cell, u.pos), { speed: 14 });
+          const splash = (r: number, calc: string, share: number) => {
+            ring(u, aim!.cell, r, 0.3, 'physical');
+            for (const x of around(u, aim!, r)) physical(u, x, u.calc(calc) * share);
+          };
+          if (i % 3 === 0) {
+            splash(u.row('SlamHexRange'), 'PhysicalDamageCalc1', u.row('SlamAOEPercent'));
+            physical(u, aim, 'PhysicalDamageCalc1');
+          } else if (i % 3 === 1) {
+            splash(u.row('SpinHexRange'), 'PhysicalDamageCalc2', u.row('SpinAOEPercent'));
+            knockup(u, aim, u.row('SpinKnockupDuration'));
+            const hits = u.row('SpinDamageSplitOverNHits');
+            for (let k = 0; k < hits; k++) physical(u, aim, 'GenericCalc1');
+          } else {
+            const h = physical(u, aim, 'PhysicalDamageCalc3');
+            if (aim.vars[mark] && aim.alive) {
+              const crit = h.crit ? u.critMultiplier : 1;
+              sim.spell(u, aim, u.calc('PhysicalDamageCalc3') * u.row('PunchBonusPercent') * crit, 'true', {
+                crit: false,
+              });
+            }
+            aim.vars[mark] = 1;
+          }
+        });
+      }
+    },
+    castRange: 2,
+  },
+
+  DA_MissFortune19: {
+    cast(u, t) {
+      if (!t) return;
+      const { sim } = u;
+      const max = u.row('ProjectileHitNumBeforeExpire');
+      const bounce = (x: Unit, n: number, mul: number, from: Point) => {
+        sim.missile(
+          u,
+          x,
+          (y) => {
+            physical(u, y, 'PhysicalDamageCalc1', { mul });
+            next(y, n, mul);
+          },
+          { from, speed: 12, lost: () => next(x, n, mul) },
+        );
+      };
+      const next = (y: Unit, n: number, mul: number) => {
+        if (n >= max) return;
+        const others = sim.byDistance(y.cell, sim.foes(u)).filter((z) => z !== y);
+        const z = sim.rng.pick(others.slice(0, 3)) ?? (y.targetable ? y : null);
+        if (z)
+          bounce(z, n + 1, Math.max(u.row('MinimumDamagePercent'), mul - u.row('DamageReductionPerHit')), { ...y.pos });
+      };
+      bounce(t, 1, 1, { ...u.pos });
+    },
+  },
+
+  DA_Mordekaiser19: {
+    time: 0.9,
+    castRange: 3,
+    cast(u, t) {
+      const { sim } = u;
+      u.buff('claw', { dur: u.calc('DurabilityCalc1') || u.row('Durability'), time: 1.2 });
+      if (t) {
+        beam(u, u.pos, toward(u.pos, t.pos, 9), 1, 0.6);
+        const hits = sim.foesInLine(u, u.pos, t.pos, 10, 1.1);
+        hits.forEach((x, i) => {
+          const pulled = i < u.row('NumToYeet');
+          magic(u, x, 'MagicDamageCalc3', { mul: pulled ? 1 + u.row('ClawBonusDamageAmp') : 1 });
+          if (!pulled || !x.alive) return;
+          stun(u, x, u.row('StunDuration'));
+          const near = sim.freeCell(u.cell, x.pos);
+          if (near >= 0 && distance(near, u.cell) < distance(x.cell, u.cell)) sim.displace(x, near);
+        });
+      }
+      if (u.vars.mace) return;
+      u.vars.mace = 1;
+      u.add({ vamp: u.row('Omnivamp'), range: u.row('RangeBonus') });
+      u.on('attack', (e) => {
+        if (!e.main) return;
+        e.ability = true;
+        e.type = 'magic';
+        e.amount = u.calc('MagicDamageCalc1');
+        e.onLand = () => {
+          ring(u, e.tgt.cell, u.row('SlamRadius'), 0.3);
+          for (const x of around(u, e.tgt, u.row('SlamRadius'))) magic(u, x, 'MagicDamageCalc2');
+        };
+      });
+    },
+  },
+
+  DA_Nidalee19: {
+    fidelity: 'approx',
+    init(u) {
+      const cat = u.sim.data.units.find((x) => x.id === COUGAR)?.stats;
+      const human = { ...u.base };
+      const swap = (toCat: boolean) => {
+        u.vars.cougar = toCat ? 1 : 0;
+        const from = toCat && cat ? cat : human;
+        u.base.range = from.range;
+        u.base.armor = from.armor;
+        u.base.mr = from.mr;
+        u.base.mana = from.mana;
+      };
+      u.vars.cougar = 0;
+      u.on('castStart', () => {
+        if (!u.vars.cougar && u.hpFrac >= u.row('HealthThresholdCougar')) swap(true);
+        else if (u.vars.cougar && u.hpFrac < u.row('HealthThresholdHuman')) swap(false);
+      });
+    },
+    castRange: 6,
+    cast(u, t) {
+      if (!t) return;
+      const { sim } = u;
+      if (!u.vars.cougar) {
+        heal(u);
+        sim.missile(u, t, (x) => {
+          const at = x.cell;
+          magic(u, x);
+          sim.after(0.6, () => {
+            ring(u, at, 1.5, 0.4);
+            // Three flowers around the target: enemies close to it are caught by more of them.
+            for (const y of sim.foesNear(u, at, 2)) {
+              const d = distance(at, y.cell);
+              const n = d === 0 ? 3 : d === 1 ? 2 : 1;
+              for (let i = 0; i < Math.min(n, u.row('NumFlowers')); i++) magic(u, y, 'MagicDamageCalc3');
+            }
+          });
+        });
+        return;
+      }
+      const n = Math.min(12, u.row('NumPounces'));
+      u.busyUntil = sim.t + 0.3 * n;
+      let mul = 1;
+      let last: Unit | null = null;
+      for (let i = 0; i < n; i++) {
+        sim.after(0.3 * i, () => {
+          if (!u.alive) return;
+          const pool = sim.foesNear(u, (last ?? t).cell, u.row('PounceSearchRadius')).filter((x) => x !== last);
+          const x = maxBy(pool, (y) => -distance(u.cell, y.cell) - y.hpFrac) ?? aimAt(u, last ?? t);
+          if (!x) return;
+          last = x;
+          if (distance(u.cell, x.cell) > 1) sim.dash(u, sim.freeCell(x.cell, u.pos), { speed: 14 });
+          magic(u, x, 'MagicDamageCalc2', { mul });
+          mul += u.row('ExtraDamagePercentPerPounce');
+          u.target = x;
+        });
+      }
+    },
+  },
+
+  DA_Nunu19: {
+    fidelity: 'approx',
+    castRange: Number.POSITIVE_INFINITY,
+    init(u) {
+      const { sim } = u;
+      u.add({ regen: u.row('ManaRegen') });
+      u.noAttack = true;
+      const cooldown = u.row('DamageCooldown', 1);
+      const last = new Map<Unit, number>();
+      let spin = 0;
+      sim.every(
+        1 / 15,
+        () => {
+          if (u.disabled) return;
+          // The ball circles Nunu; its reach and speed grow with every cast.
+          const size = 0.55 + 0.12 * Math.min(8, u.stack);
+          const speed = Math.min(u.row('MaxMovementSpeed'), 250 + u.row('MoveSpeed') * u.stack) / 180;
+          const orbit = 1.1;
+          spin += (speed / orbit) * (1 / 15);
+          const at = { x: u.pos.x + Math.cos(spin) * orbit, y: u.pos.y + Math.sin(spin) * orbit };
+          for (const x of sim.foes(u)) {
+            if (gap(at, x.pos) > size + 0.35 || sim.t - (last.get(x) ?? -9) < cooldown) continue;
+            last.set(x, sim.t);
+            magic(u, x);
+          }
+        },
+        { owner: u },
+      );
+    },
+    cast(u) {
+      u.stack++;
+      ring(u, u.cell, 1.5, 0.5);
+    },
+  },
+
+  DA_Pyke19: {
+    init(u) {
+      const { sim } = u;
+      sim.on('taken', (x) => {
+        if (x.team === u.team || !u.alive || u.disabled || !x.targetable) return;
+        if (x.hpFrac >= u.calc('GenericCalc1') || sim.t < (u.vars.hookAt ?? 0)) return;
+        u.vars.hookAt = sim.t + 0.4;
+        sim.after(0.15, () => {
+          if (u.alive && x.targetable) {
+            u.casts++;
+            u.tally.casts++;
+            pykeStrike(u, x);
+            u.emit('cast');
+          }
+        });
+      });
+    },
+    cast(u, t) {
+      if (t) pykeStrike(u, t);
+    },
+  },
+
+  DA_Rakan19: {
+    castRange: 4,
+    cast(u, t) {
+      const { sim } = u;
+      const main = !u.vars.clone;
+      const r = main ? 2 : 1;
+      const spot = bestCluster(u, 1, 4) ?? t;
+      if (!spot) return;
+      const cell = distance(u.cell, spot.cell) <= 1 ? u.cell : sim.freeCell(spot.cell, u.pos);
+      sim.dash(u, cell, {
+        speed: 11,
+        done: () => {
+          let hits = sim.foesNear(u, u.cell, r);
+          if (!hits.length && spot.targetable) hits = [spot];
+          ring(u, u.cell, r, 0.4);
+          if (main) for (const x of hits) knockup(u, x, u.row('KnockupDuration'));
+          const n = u.row('NumFeathers');
+          for (let i = 0; i < n; i++) {
+            const x = hits[i % Math.max(1, hits.length)];
+            if (x) sim.after(0.03 * i, () => void (x.targetable && magic(u, x)));
+          }
+        },
+      });
+    },
+  },
+
+  DA_Rell19: {
+    castRange: 2,
+    cast(u, t) {
+      const { sim } = u;
+      if (!u.vars.mounted) {
+        const time = u.row('ShieldDuration');
+        shield(u, 'ShieldCalc1', time);
+        pulse(u, time, 1, () => {
+          const aim = aimAt(u, u.target ?? t);
+          if (!aim) return;
+          beam(u, u.pos, toward(u.pos, aim.pos, 2.5), 0.9, 0.4);
+          const hits = sim.foesInCone(u, aim.pos, 2.5, 120);
+          for (const x of hits) magic(u, x);
+        });
+        return;
+      }
+      const x = bestCluster(u, 2, 4) ?? t;
+      if (!x) return;
+      const cell = distance(u.cell, x.cell) <= 1 ? u.cell : sim.freeCell(x.cell, u.pos);
+      sim.dash(u, cell, {
+        speed: 11,
+        done: () => {
+          ring(u, x.cell, 2, 0.5);
+          const hits = sim.foesNear(u, x.cell, 2);
+          for (const y of hits) magic(u, y, u.calc('MagicDamageCalc2') / hits.length);
+          if (x.targetable) magic(u, x, 'MagicDamageCalc3');
+        },
+      });
+    },
+  },
+
+  DA_Smeech19: {
+    fidelity: 'approx',
+    init(u) {
+      const { sim } = u;
+      u.stack = 0;
+      u.vars.beats = 0;
+      u.on('attack', (e) => {
+        if (!e.main) return;
+        const lo = u.row('BeatGainMin');
+        const hi = u.row('BeatGainMax');
+        u.vars.beats! += lo + sim.rng.int(hi - lo + 1);
+        u.stack2 = u.vars.beats!;
+      });
+      const period = u.row('PassiveDuration');
+      sim.every(
+        0.1,
+        () => {
+          if (u.disabled) return;
+          u.mana = Math.min(period, u.mana + 0.1 * u.row('ResourcePerSecond', 1));
+          if (u.mana < period - 0.01 || u.casting || u.move || !aimAt(u, u.target)) return;
+          u.mana = 0;
+          sim.beginCast(u, true);
+        },
+        { owner: u },
+      );
+    },
+    time: 1,
+    cast(u, t) {
+      const { sim } = u;
+      shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
+      ring(u, u.cell, 2, 0.4, 'physical');
+      for (const x of sim.foesNear(u, u.cell, 2)) physical(u, x);
+      const beats = u.vars.beats!;
+      u.vars.beats = 0;
+      u.stack += beats;
+      const n = u.row('MaxStrikes');
+      let aim = t;
+      for (let i = 0; i < n; i++) {
+        sim.after(0.15 * (i + 1), () => {
+          aim = u.alive ? aimAt(u, aim) : null;
+          if (aim) physical(u, aim, u.calc('PhysicalDamageCalc3') + u.calc('PhysicalDamageCalc2') * beats);
+        });
+      }
+    },
+  },
+
+  DA_Sona19: {
+    castRange: Number.POSITIVE_INFINITY,
+    params: [
+      {
+        key: 'variant',
+        label: { en: 'Featured band', zh: '合作樂團' },
+        type: 'select',
+        def: '',
+        options: [
+          { value: '', label: { en: 'None', zh: '無' } },
+          { value: 'DA_Sona19_Heartsteel', label: { en: 'Heartsteel', zh: '心之鋼' } },
+          { value: 'DA_Sona19_IonicSpark', label: { en: 'Ionic Spark', zh: '離子火花' } },
+          { value: 'DA_Sona19_KDA', label: { en: 'K/DA', zh: 'K/DA' } },
+          { value: 'DA_Sona19_Pentakill', label: { en: 'Pentakill', zh: '五連殺樂團' } },
+          { value: 'DA_Sona19_TrueDamage', label: { en: 'True Damage', zh: '真實傷害' } },
+        ],
+      },
+    ],
+    init(u) {
+      const { sim } = u;
+      u.noAttack = true;
+      u.setStatus('unstoppable', 1, 999, u);
+      // Attack damage and attack speed are converted to ability power.
+      u.addLive((x) => ({ ap: (x.s.ad + x.s.as) * x.row('StatConversionMult', 1) }));
+      sim.onStart(() => {
+        if (isBias(u)) u.add({ regen: u.row('HeartsteelManaRegen') });
+      });
+      sim.every(
+        u.row('PassiveCadence'),
+        () => {
+          sim.gainMana(u, u.row('ManaPerPassiveTick') + u.s.attackMana);
+          for (const x of closest(u, u.row('PassiveNumEnemies'))) {
+            sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
+          }
+          const pals = sim
+            .allies(u)
+            .filter((x) => x.counts)
+            .sort((a, b) => a.hpFrac - b.hpFrac)
+            .slice(0, u.row('PassiveNumAllies'));
+          for (const p of pals) shield(u, 'ShieldCalc1', u.row('PassiveDuration'), p);
+        },
+        { owner: u },
+      );
+    },
+    cast(u) {
+      const { sim } = u;
+      const foes = sim.foes(u);
+      for (const x of foes) {
+        stun(u, x, u.row('ActiveStunDuration'));
+        magic(u, x, u.calc('MagicDamageCalc1') / foes.length);
+      }
+      const pals = sim.allies(u).filter((x) => x.counts);
+      for (const p of pals) shield(u, u.calc('ShieldCalc2') / pals.length, u.row('ActiveShieldDuration'), p);
+    },
+  },
+
+  DA_Taliyah19: {
+    cast(u, t) {
+      if (!t) return;
+      const { sim } = u;
+      if (u.casts % u.row('WaveEveryNthCast') !== 0) {
+        for (let i = 0; i < u.row('SmallSpellNumRocks'); i++) {
+          sim.after(0.12 * i, () => {
+            const x = aimAt(u, t);
+            if (x) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
+          });
+        }
+        return;
+      }
+      // Reposition to the free hex nearby whose line catches the most enemies.
+      const foes = sim.foes(u);
+      let best = { cell: u.cell, aim: t, score: -1 };
+      for (let c = 0; c < sim.grid.length; c++) {
+        if ((sim.grid[c] && c !== u.cell) || distance(u.cell, c) > 3) continue;
+        for (const aim of foes) {
+          const dir = direction(pointOf(c), aim.pos);
+          const score =
+            foes.filter((x) => distanceToRay(x.pos, pointOf(c), dir, 9) <= 0.8).length - distance(u.cell, c) * 0.05;
+          if (score > best.score) best = { cell: c, aim, score };
+        }
+      }
+      sim.dash(u, best.cell, {
+        speed: 12,
+        done: () => {
+          beam(u, u.pos, toward(u.pos, best.aim.pos, 8), 0.8, 0.7);
+          for (const x of sim.foesInLine(u, u.pos, best.aim.pos, 9, 0.8)) {
+            sim.missile(
+              u,
+              x,
+              (y) => {
+                knockup(u, y, u.row('KnockupDuration'));
+                magic(u, y, u.calc('MagicDamageCalc1') + u.calc('GenericCalc1') * y.maxHp);
+              },
+              { speed: 10 },
+            );
+          }
+        },
+      });
+    },
+  },
+
+  DA_Teemo19: {
+    init(u) {
+      const { sim } = u;
+      const key = `viral${u.id}`;
+      const infect = (x: Unit) => {
+        x.vars[key] = sim.t + u.row('ViralDuration');
+      };
+      infectors.set(u, infect);
+      const tick = 0.5;
+      sim.every(tick, () => {
+        for (const x of sim.foes(u)) {
+          if ((x.vars[key] ?? 0) > sim.t) magic(u, x, (u.calc('MagicDamageCalc1') * tick) / u.row('ViralDuration'));
+        }
+      });
+      u.on('hit', (e) => infect(e.tgt));
+      sim.on('death', (x) => {
+        if (x.team === u.team || (x.vars[key] ?? 0) <= sim.t) return;
+        const clean = sim.byDistance(x.cell, sim.foes(u));
+        const prey = clean.find((y) => (y.vars[key] ?? 0) <= sim.t) ?? clean[0];
+        if (!prey) return;
+        sim.missile(
+          u,
+          prey,
+          (y) => {
+            ring(u, y.cell, 1, 0.4, 'fire');
+            for (const z of sim.foesNear(u, y.cell, 1)) {
+              magic(u, z, 'MagicDamageCalc2');
+              infect(z);
+            }
+          },
+          { from: { ...x.pos }, speed: 3 },
+        );
+      });
+    },
+    cast(u, t) {
+      if (!t) return;
+      const { sim } = u;
+      const x = bestCluster(u, 2) ?? t;
+      sim.missile(u, x, () => {
+        const at = x.cell;
+        ring(u, at, 3, 0.6, 'fire');
+        for (const y of sim.foesNear(u, at, 3)) {
+          infectors.get(u)?.(y);
+          const mul = 1 - u.row('PercentReductionFromCenter') * distance(at, y.cell);
+          magic(u, y, 'MagicDamageCalc3', { mul: Math.max(0, mul) });
+        }
+      });
+    },
+  },
+
+  DA_TwistedFate19: {
+    lockEmpowered: true,
+    cast(u) {
+      const { sim } = u;
+      u.buff('cards', { as: u.row('AttackSpeed') });
+      u.empower(
+        5,
+        (e) => {
+          e.ability = true;
+          e.type = 'magic';
+          e.amount = u.calc('MagicDamageCalc2');
+          for (const x of around(u, e.tgt, 3).slice(0, 2)) {
+            sim.strike(u, x, {
+              ability: true,
+              type: 'magic',
+              amount: u.calc('MagicDamageCalc1'),
+              eff: u.row('SecondaryOnHitEffectiveness'),
+            });
+          }
+        },
+        () => u.unbuff('cards'),
+      );
+    },
+  },
+
+  DA_Vi19: {
+    time: 1.4,
+    windup: 0.2,
+    cast(u, t) {
+      const { sim } = u;
+      const edm = u.team.tier('DA_EDM19') > 0;
+      const time = u.row('ShieldDuration');
+      shield(u, 'ShieldCalc1', time);
+      const pals = closest(
+        u,
+        u.row('NumBonusAlliesForShield'),
+        sim.allies(u).filter((x) => x !== u && x.counts),
+      );
+      for (const p of pals) shield(u, 'ShieldCalc2', time, p);
+      const n = u.row('BoardSlamsTotal') + (edm ? u.row('EDMExtraSlams') : 0);
+      let aim = t;
+      sim.every(
+        1.1 / n,
+        (i) => {
+          aim = aimAt(u, aim);
+          if (!aim) return;
+          const main = aim;
+          let dealt = 0;
+          ring(u, main.cell, 2, 0.2, 'physical');
+          for (const x of around(u, main, 2)) dealt += physical(u, x, 'PhysicalDamageCalc2').dealt;
+          const h = physical(u, main);
+          dealt += h.dealt;
+          if (i % u.row('NumStrikesForSimulatedAuto', 2) === 1) sim.simulateAttack(u, main, h);
+          if (edm) heal(u, dealt * u.row('EDMUpgradeHealPercent'));
+        },
+        { owner: u, times: n },
+      );
+    },
+  },
+
+  DA_Vladimir19: {
+    init(u) {
+      const { sim } = u;
+      u.add({ vamp: u.row('PassiveOmnivamp') });
+      sim.every(
+        0.5,
+        () => {
+          for (const x of sim.foes(u)) {
+            const debuffed = (['burn', 'wound', 'shred', 'sunder', 'weaken', 'slow', 'vulnerable'] as const).some((k) =>
+              x.has(k),
+            );
+            if (debuffed) captivate(u, x, 0.6);
+          }
+        },
+        { owner: u },
+      );
+    },
+    cast(u) {
+      const { sim } = u;
+      for (const x of closest(u, u.row('NumEnemiesMainCast'))) {
+        magic(u, x);
+        captivate(u, x, u.row('CaptivateSpellDuration'));
+      }
+      if (u.casts % u.row('NumCastsForChandelier') !== 0) return;
+      const spot = bestCluster(u, 1);
+      if (!spot) return;
+      const at = spot.cell;
+      ring(u, at, 5, 1);
+      sim.after(0.6, () => {
+        for (const x of sim.foes(u)) {
+          const mul = Math.max(
+            u.row('DamageMinimumPercent'),
+            1 - u.row('DamageReductionPerHexFromCenter') * distance(at, x.cell),
+          );
+          magic(u, x, 'MagicDamageCalc2', { mul });
+        }
+      });
+    },
+  },
+
+  DA_Zeri19: {
+    time: 1.7,
+    windup: 0.15,
+    lock: 2.5,
+    cast(u, t) {
+      const { sim } = u;
+      const n = u.row('NumLasers');
+      let aim = t;
+      for (let i = 0; i < n; i++) {
+        sim.after(i * 0.26, () => {
+          if (!u.alive) return;
+          aim = aimAt(u, u.target?.targetable ? u.target : aim);
+          if (!aim) return;
+          const spots = sim.grid
+            .map((_, c) => c)
+            .filter((c) => !sim.grid[c] && distance(c, u.cell) <= 2 && distance(c, aim!.cell) <= 5);
+          const cell = maxBy(spots, (c) => {
+            const dir = direction(pointOf(c), aim!.pos);
+            return (
+              sim.foes(u).filter((x) => distanceToRay(x.pos, pointOf(c), dir, 9) <= 0.5).length + sim.rng.next() * 0.5
+            );
+          });
+          if (cell !== null) sim.dash(u, cell, { speed: 13 });
+          sim.after(0.12, () => {
+            if (!u.alive || !aim) return;
+            beam(u, u.pos, toward(u.pos, aim.pos, 9), 0.2, 0.25, 'physical');
+            for (const x of sim.foesInLine(u, u.pos, aim.pos, 10, 0.5)) {
+              const h = physical(u, x, 'PhysicalDamageCalc1', { pen: u.row('ArmorPen') });
+              if (x === aim && i % u.row('SimulateAutoEveryXLasers') === 1) sim.simulateAttack(u, x, h);
+            }
+          });
+        });
+      }
+    },
+  },
+};
+
+const paintedCells = new WeakMap<Unit, Set<number>>();
+const infectors = new WeakMap<Unit, (x: Unit) => void>();
+
+const comboLength = (u: Unit): number => u.calc('GenericCalc2') + u.row('ExtraMovesPerCast') * Math.max(0, u.casts - 1);
+
+/** Damages the target and everyone standing on an X through it, executing the weak ones. */
+function pykeStrike(u: Unit, t: Unit): void {
+  const { sim } = u;
+  const back = u.cell;
+  const home = u.target && u.target !== t ? u.target : null;
+  if (distance(u.cell, t.cell) > 1) sim.dash(u, sim.freeCell(t.cell, u.pos), { speed: 16 });
+  const limit = u.calc('GenericCalc1');
+  const arms: Point[] = [60, 120, 240, 300].map((d) => ({
+    x: Math.cos((d * Math.PI) / 180),
+    y: Math.sin((d * Math.PI) / 180),
+  }));
+  ring(u, t.cell, 1.6, 0.4, 'physical');
+  const others = sim.foes(u).filter((x) => x !== t && arms.some((a) => distanceToRay(x.pos, t.pos, a, 2.2) <= 0.45));
+  physical(u, t);
+  for (const x of others) physical(u, x, 'PhysicalDamageCalc2');
+  for (const x of [t, ...others]) if (x.alive && x.hpFrac < limit) sim.execute(u, x, 'ability');
+  if (home) {
+    sim.after(0.35, () => {
+      if (u.alive && home.alive && !u.move && distance(u.cell, home.cell) > 1) {
+        sim.dash(u, sim.freeCell(home.cell, pointOf(back)), { speed: 16 });
+        u.target = home;
+      }
+    });
+  }
+}

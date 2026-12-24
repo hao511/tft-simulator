@@ -1,6 +1,6 @@
 import { perStar } from './curves.ts';
 import { applyRowOverride } from './normalize.ts';
-import type { GameData, Hotfix, UnitDef } from './types.ts';
+import type { GameData, Hotfix, TraitTier, UnitDef } from './types.ts';
 
 /**
  * Riot ships small balance changes between patches ("B patches"). The structured export is only
@@ -72,6 +72,51 @@ export function reconcileWithDakgg(data: GameData, dakgg: Raw): { hotfixes: Hotf
   }
   data.hotfixes.push(...hotfixes);
   return { hotfixes, notes };
+}
+
+const ICONS: Record<string, string> = {
+  scalehealth: 'Health',
+  scalead: 'AD',
+  scaleap: 'AP',
+  scaleas: 'AS',
+  scalearmor: 'Armor',
+  scalemr: 'MR',
+  scalecrit: 'CritChance',
+  scaleda: 'DamageAmp',
+  scalesv: 'Omnivamp',
+  scaledr: 'Dura',
+  mana: 'Mana',
+  star: 'Star',
+};
+/** Translates DAK.GG's icon placeholders to the markup used everywhere else. */
+const markup = (s: string): string =>
+  s.replace(/%i:(\w+)%/g, (_, name: string) => {
+    const icon = ICONS[name.toLowerCase()];
+    return icon ? `<img id="Icon.${icon}"/>` : '';
+  });
+const STYLES: Record<string, number> = { bronze: 1, silver: 3, gold: 4, chromatic: 5, prismatic: 5, unique: 6 };
+
+/**
+ * Some traits are exported with a placeholder instead of their breakpoints (they are switched on
+ * by game code). DAK.GG lists the real ones.
+ */
+export function repairTraits(data: GameData, pages: { en: Raw; zh: Raw }): string[] {
+  const notes: string[] = [];
+  const zh = new Map<string, Raw>((pages.zh?.traits ?? []).map((t: Raw) => [t.ingameKey, t]));
+  const en = new Map<string, Raw>((pages.en?.traits ?? []).map((t: Raw) => [t.ingameKey, t]));
+  for (const trait of data.traits) {
+    if (trait.tiers.some((t) => t.min > 0)) continue;
+    const page = en.get(trait.id);
+    const styles = (page?.styles ?? []) as Raw[];
+    if (!styles.some((s) => s.min > 0)) continue;
+    trait.tiers = styles.map((s: Raw): TraitTier => {
+      const text = (p: Raw) => (p?.stats?.[s.min] ? `(${s.min}) ${markup(p.stats[s.min])}` : `(${s.min})`);
+      return { min: s.min, style: STYLES[s.style] ?? 1, desc: { en: text(page), zh: text(zh.get(trait.id) ?? page) } };
+    });
+    trait.unique = false;
+    notes.push(`${trait.id}: breakpoints taken from DAK.GG (${trait.tiers.map((t) => t.min).join('/')})`);
+  }
+  return notes;
 }
 
 export interface OverrideFile {

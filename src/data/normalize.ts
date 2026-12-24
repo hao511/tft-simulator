@@ -117,6 +117,28 @@ function parseRole(role: string | null, tags: string[]): UnitDef['role'] {
   return { cls: m[2] as RoleClass, dmg: m[1] as RoleDamage, resource };
 }
 
+const ROLE_CLASSES: RoleClass[] = ['Tank', 'Fighter', 'Assassin', 'Marksman', 'Caster', 'Specialist'];
+
+function roles(src: RawSources): GameData['roles'] {
+  const out = {} as GameData['roles'];
+  for (const cls of ROLE_CLASSES) {
+    const key = `DA_Role_Attack${cls}`;
+    const en = clean(src.en.roleData?.[key]?.desc);
+    const num = (re: RegExp) => Number(re.exec(en)?.[1] ?? 0);
+    const stage = /Gain (\d+)-(\d+)% Attack Speed/i.exec(en);
+    out[cls] = {
+      desc: loc(en, src.zh.roleData?.[key]?.desc),
+      attackMana: num(/Attacks grant (\d+) Mana/i) || (cls === 'Specialist' ? 10 : 0),
+      regen: num(/Gain (\d+) Mana Regen/i),
+      offTargetDr: num(/Take (\d+)% less damage from all enemies except/i) / 100,
+      asByStage: stage ? [Number(stage[1]) / 100, Number(stage[2]) / 100] : [0, 0],
+      damageMana: /Mana from taking damage/i.test(en),
+      taunting: /more likely to be targeted/i.test(en),
+    };
+  }
+  return out;
+}
+
 function unitStats(s: Raw, table: Raw): UnitStats {
   const base = Number(s?.damage ?? 0);
   // Missing star levels are blended from their neighbours, which matches the in-game 1.5x per star.
@@ -336,6 +358,7 @@ export function normalize(src: RawSources): GameData {
     exportedAt: meta.generated ?? '',
     ddragon: src.ddragonVersion,
     hotfixes: [],
+    roles: roles(src),
     units: units(src),
     traits: traits(src),
     items: items(src),

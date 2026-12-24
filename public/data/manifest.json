@@ -1,5 +1,5 @@
 {
-  "schema": 3,
+  "schema": 4,
   "latest": "19.2b",
   "versions": [
     {
@@ -10,9 +10,9 @@
       "build": "6181942",
       "channel": "pbe",
       "exportedAt": "2026-12-18T22:42:58.129Z",
-      "addedAt": "2026-12-24T20:04:01.345Z",
+      "addedAt": "2026-12-24T20:25:45.148Z",
       "hotfixes": 0,
-      "hash": "21a5a9cc833cce43",
+      "hash": "2c4a3e4b82937dbe",
       "upstreamModified": "Fri, 18 Dec 2026 22:43:46 GMT"
     },
     {
@@ -23,9 +23,9 @@
       "build": "6144448",
       "channel": "live",
       "exportedAt": "2026-12-15T01:39:20.527Z",
-      "addedAt": "2026-12-24T20:04:01.037Z",
+      "addedAt": "2026-12-24T20:25:44.945Z",
       "hotfixes": 2,
-      "hash": "41e1bf2f9c70958d",
+      "hash": "60e718ba7b04e81f",
       "upstreamModified": "Tue, 15 Dec 2026 20:00:37 GMT"
     },
     {
@@ -36,9 +36,9 @@
       "build": "6144448",
       "channel": "live",
       "exportedAt": "2026-12-15T01:39:20.527Z",
-      "addedAt": "2026-12-24T20:04:01.020Z",
+      "addedAt": "2026-12-24T20:25:44.930Z",
       "hotfixes": 0,
-      "hash": "e0f20d125e8187ea",
+      "hash": "407173d9994ee960",
       "upstreamModified": "Tue, 15 Dec 2026 20:00:37 GMT"
     }
   ]

@@ -1,0 +1,115 @@
+import { distance, gap, type Point, pointOf } from '../hex.ts';
+import type { ParamDef } from '../script.ts';
+import type { DamageInput } from '../sim.ts';
+import type { DamageType, Hit, Unit } from '../unit.ts';
+
+/** Shared vocabulary for champion scripts. Amounts can be numbers or formula names. */
+type Amount = number | string;
+const value = (u: Unit, a: Amount): number => (typeof a === 'number' ? a : u.calc(a));
+
+export function deal(u: Unit, t: Unit, a: Amount, type: DamageType, extra?: Partial<DamageInput>): Hit {
+  return u.sim.spell(u, t, value(u, a), type, extra);
+}
+export const magic = (u: Unit, t: Unit, a: Amount = 'MagicDamageCalc1', extra?: Partial<DamageInput>): Hit =>
+  deal(u, t, a, 'magic', extra);
+export const physical = (u: Unit, t: Unit, a: Amount = 'PhysicalDamageCalc1', extra?: Partial<DamageInput>): Hit =>
+  deal(u, t, a, 'physical', extra);
+
+export const heal = (u: Unit, a: Amount = 'HealthCalc1', t: Unit = u): number => u.sim.heal(u, t, value(u, a));
+export const shield = (u: Unit, a: Amount, time: number, t: Unit = u): number => u.sim.shield(u, t, value(u, a), time);
+export const stun = (u: Unit, t: Unit, time: number): boolean => u.sim.cc(u, t, 'stun', time);
+export const knockup = (u: Unit, t: Unit, time: number): boolean => u.sim.cc(u, t, 'airborne', time);
+export const captivate = (u: Unit, t: Unit, time: number): void => u.sim.debuff(u, t, 'captivate', 1, time);
+
+/** Heals a total amount evenly over time. */
+export function healOver(u: Unit, total: number, time: number, tick = 0.5, t: Unit = u): void {
+  const n = Math.max(1, Math.round(time / tick));
+  u.sim.every(tick, () => void u.sim.heal(u, t, total / n), { owner: t, times: n });
+}
+
+/** Repeats `fn` every `tick` seconds for `time` seconds while the champion lives. */
+export function pulse(u: Unit, time: number, tick: number, fn: (n: number) => void, first = tick): void {
+  u.sim.every(tick, (n) => fn(n), { owner: u, times: Math.max(1, Math.round(time / tick)), first });
+}
+
+export function maxBy<T>(list: readonly T[], score: (x: T) => number): T | null {
+  let best: T | null = null;
+  let top = Number.NEGATIVE_INFINITY;
+  for (const x of list) {
+    const s = score(x);
+    if (s > top) {
+      top = s;
+      best = x;
+    }
+  }
+  return best;
+}
+export const minBy = <T>(list: readonly T[], score: (x: T) => number): T | null => maxBy(list, (x) => -score(x));
+
+export const totalDealt = (u: Unit): number => u.tally.physical + u.tally.magic + u.tally.true;
+export const missing = (u: Unit): number => 1 - Math.min(1, u.hpFrac);
+export const lowest = (list: readonly Unit[]): Unit | null => minBy(list, (x) => x.hpFrac);
+export const farthest = (u: Unit, list: readonly Unit[]): Unit | null => maxBy(list, (x) => gap(u.pos, x.pos));
+/** Closest enemies to a champion, nearest first. */
+export const closest = (u: Unit, n: number, list: Unit[] = u.sim.foes(u)): Unit[] =>
+  u.sim.byDistance(u.cell, list).slice(0, n);
+/** Enemies next to `t`, without `t`. */
+export const around = (u: Unit, t: Unit, r = 1): Unit[] => u.sim.foesNear(u, t.cell, r).filter((x) => x !== t);
+
+/** Strongest first: star level, then number of items, then cost. */
+export const strength = (u: Unit): number => u.star * 100 + u.items.length * 10 + u.def.cost + u.maxHp / 1e5;
+export const isStrongest = (u: Unit): boolean =>
+  maxBy(
+    u.team.units.filter((x) => x.def.id === u.def.id && !x.summon),
+    strength,
+  ) === u;
+
+/** Circle on the ground, for replays only. */
+export function ring(u: Unit, at: number | Point, r: number, time = 0.4, style = 'magic'): void {
+  u.sim.rec?.area(u.sim, u.team.id, typeof at === 'number' ? pointOf(at) : at, r, time, style);
+}
+/** Beam on the ground, for replays only. */
+export function beam(u: Unit, from: Point, to: Point, r = 0.3, time = 0.35, style = 'magic'): void {
+  u.sim.rec?.line(u.sim, u.team.id, from, to, r, time, style);
+}
+/** Point `length` hexes from `from` in the direction of `to`. */
+export function toward(from: Point, to: Point, length: number): Point {
+  const d = gap(from, to) || 1;
+  return { x: from.x + ((to.x - from.x) / d) * length, y: from.y + ((to.y - from.y) / d) * length };
+}
+
+/** Center cell that catches the most enemies within `r` hexes, close enough to reach. */
+export function bestCluster(u: Unit, r: number, reach = 99, weight: (x: Unit) => number = () => 1): Unit | null {
+  const foes = u.sim.foes(u);
+  return maxBy(
+    foes.filter((x) => distance(u.cell, x.cell) <= reach),
+    (x) =>
+      foes.reduce((s, y) => s + (distance(x.cell, y.cell) <= r ? weight(y) : 0), 0) - distance(u.cell, x.cell) * 0.01,
+  );
+}
+
+/** Straight line from the champion that hits the most enemies. */
+export function bestLine(u: Unit, length: number, halfWidth = 0.55): { aim: Unit; hits: Unit[] } | null {
+  let best: { aim: Unit; hits: Unit[] } | null = null;
+  for (const aim of u.sim.foes(u)) {
+    const hits = u.sim.foesInLine(u, u.pos, aim.pos, length, halfWidth);
+    if (!best || hits.length > best.hits.length || (hits.length === best.hits.length && aim === u.target)) {
+      best = { aim, hits };
+    }
+  }
+  return best;
+}
+
+/** Counter the player can set because it carries over from earlier rounds. */
+export const stacksParam = (en: string, zh: string, max = 999, def = 0, step = 1): ParamDef => ({
+  key: 'stacks',
+  label: { en, zh },
+  type: 'number',
+  def,
+  min: 0,
+  max,
+  step,
+});
+
+/** True when the champion is one of its team's Heartsteel Biases. */
+export const isBias = (u: Unit): boolean => Boolean(u.vars.bias);

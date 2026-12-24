@@ -1,0 +1,195 @@
+import { rowAt } from '../data/curves.ts';
+import type { GameData, ItemStats, Row } from '../data/types.ts';
+import { AUGMENTS } from './effects/augments.ts';
+import { ITEMS } from './effects/items.ts';
+import { TRAITS } from './effects/traits.ts';
+import { boardCell } from './hex.ts';
+import { kitFor } from './kits/index.ts';
+import { strength } from './kits/lib.ts';
+import { Recorder } from './recorder.ts';
+import { countTraits, type Resolved, resolveTeam } from './roster.ts';
+import { FIGHTER_STAGES } from './rules.ts';
+import type { Scenario } from './scenario.ts';
+import type { ParamDef, ParamValue } from './script.ts';
+import { Sim, type Team } from './sim.ts';
+import type { Unit } from './unit.ts';
+
+export interface SimOptions {
+  seed: number;
+  /** Collects a replay. Slower, so only for fights somebody watches. */
+  record?: boolean;
+  /** Collects tunables and formulas that scripts ask for but the data does not have. */
+  diagnose?: Set<string>;
+}
+
+type Param = <T extends ParamValue>(key: string) => T;
+
+/** Reads settings, falling back to the defaults declared by the script. */
+function paramReader(values: Record<string, ParamValue> | undefined, defs: ParamDef[] | undefined, prefix = ''): Param {
+  return <T extends ParamValue>(key: string): T => {
+    const v = values?.[prefix + key];
+    return (v === undefined ? defs?.find((d) => d.key === key)?.def : v) as T;
+  };
+}
+
+function rowReader(
+  rows: Record<string, Row>,
+  key: number,
+  interp: 'step' | 'linear',
+  owner: string,
+  diagnose: Set<string> | undefined,
+): (name: string, fallback?: number) => number {
+  return (name, fallback) => {
+    const r = rows[name];
+    if (r === undefined) {
+      if (fallback === undefined) diagnose?.add(`${owner}: row ${name}`);
+      return fallback ?? 0;
+    }
+    return rowAt(r, key, interp);
+  };
+}
+
+/** Champions the player picked by hand, or the strongest candidates when nothing was picked. */
+function picker(param: Param, defs: ParamDef[] | undefined, pool: Unit[]) {
+  return (key: string, from: Unit[] = pool): Unit[] => {
+    const def = defs?.find((d) => d.key === key);
+    const chosen = param<string[]>(key);
+    const list = Array.isArray(chosen) ? from.filter((u) => chosen.includes(u.setupId)) : [];
+    if (list.length) return list.slice(0, def?.count ?? list.length);
+    return [...from].sort((a, b) => strength(b) - strength(a)).slice(0, def?.count ?? 1);
+  };
+}
+
+function addItemStats(u: Unit, stats: ItemStats): void {
+  const { mana, ...bonus } = stats;
+  u.add(bonus);
+  if (mana) u.startMana += mana;
+}
+
+/** Fighters attack faster the longer the game goes on. */
+function applyRole(u: Unit, stage: number): void {
+  const [from, to] = u.role?.asByStage ?? [0, 0];
+  if (!to) return;
+  const [first, last] = FIGHTER_STAGES;
+  const f = Math.max(0, Math.min(1, (stage - first) / (last - first)));
+  u.add({ as: from + (to - from) * f });
+}
+
+/** Builds a fight from a scenario. Everything is in place, but the clock has not started. */
+export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Sim {
+  const sim = new Sim(data, {
+    seed: o.seed,
+    stage: scenario.stage,
+    round: scenario.round,
+    recorder: o.record ? new Recorder() : null,
+  });
+  if (o.diagnose) sim.diagnose = o.diagnose;
+  const items = new Map(data.items.map((i) => [i.id, i]));
+  const rosters: Resolved[][] = [];
+
+  for (const id of [0, 1] as const) {
+    const setup = scenario.teams[id];
+    const team = sim.teams[id];
+    team.level = setup.level;
+    team.health = setup.health;
+    team.gold = setup.gold;
+    team.augments = [...setup.augments];
+    team.params = structuredClone(setup.params);
+    const roster = resolveTeam(setup, data);
+    rosters.push(roster);
+    for (const r of roster) {
+      const cell = boardCell(id, r.setup.row, r.setup.col);
+      const u = sim.addUnit(team, r.def, r.setup.star, cell, kitFor(r.def, r.variant));
+      u.setupId = r.setup.uid;
+      u.items = [...r.setup.items];
+      u.params = { ...r.setup.params };
+      if (r.setup.hpPct !== undefined) u.params.hpPct = r.setup.hpPct;
+      for (const t of r.traits) u.traits.add(t);
+    }
+    for (const t of countTraits(setup, roster, data, (trait) => TRAITS[trait]?.count)) {
+      team.traits.set(t.trait.id, { count: t.count, tier: t.tier });
+    }
+  }
+
+  // Champions first, then what they hold, then the team-wide effects that build on both.
+  const starters = [...sim.units];
+  for (const u of starters) u.kit.init?.(u);
+  for (const u of starters) {
+    for (const id of u.items) {
+      const item = items.get(id);
+      if (item) addItemStats(u, item.stats);
+    }
+    applyRole(u, scenario.stage);
+  }
+  for (const team of sim.teams) applyTraits(sim, team, data, o.diagnose);
+  for (const team of sim.teams) applyAugments(sim, team, data, o.diagnose);
+  for (const u of starters) {
+    for (const id of u.items) {
+      const item = items.get(id);
+      const script = ITEMS[id];
+      if (!item || !script) continue;
+      script.apply({
+        u,
+        sim,
+        item,
+        row: rowReader(item.rows, 1, 'step', id, o.diagnose),
+        param: paramReader(u.params, script.params, `${id}:`),
+      });
+    }
+  }
+
+  // Hand-made adjustments come last so they are exactly what the player typed in.
+  for (const id of [0, 1] as const) {
+    for (const r of rosters[id]!) {
+      const u = sim.teams[id].units.find((x) => x.setupId === r.setup.uid);
+      if (!u) continue;
+      if (r.setup.bonus) u.add(r.setup.bonus);
+      if (r.setup.mana !== undefined) u.startMana = r.setup.mana;
+    }
+  }
+  return sim;
+}
+
+function applyTraits(sim: Sim, team: Team, data: GameData, diagnose?: Set<string>): void {
+  for (const [id, { count, tier }] of team.traits) {
+    const script = TRAITS[id];
+    const trait = data.traits.find((t) => t.id === id);
+    if (!tier || !script || !trait) continue;
+    const allies = team.units.filter((u) => !u.summon && u.def.role);
+    const holders = allies.filter((u) => u.traits.has(id));
+    const param = paramReader(team.params[id], script.params);
+    script.apply({
+      team,
+      foe: team.foe,
+      sim,
+      trait,
+      count,
+      tier,
+      row: rowReader(trait.rows, tier, 'linear', id, diagnose),
+      holders,
+      allies,
+      param,
+      picked: picker(param, script.params, holders),
+    });
+  }
+}
+
+function applyAugments(sim: Sim, team: Team, data: GameData, diagnose?: Set<string>): void {
+  for (const id of team.augments) {
+    const script = AUGMENTS[id];
+    const augment = data.augments.find((a) => a.id === id);
+    if (!script || !augment) continue;
+    const allies = team.units.filter((u) => !u.summon && u.def.role);
+    const param = paramReader(team.params[id], script.params);
+    script.apply({
+      team,
+      foe: team.foe,
+      sim,
+      augment,
+      row: rowReader(augment.rows, 1, 'step', id, diagnose),
+      allies,
+      param,
+      picked: picker(param, script.params, allies),
+    });
+  }
+}

@@ -50,6 +50,23 @@ export type RoleClass = 'Tank' | 'Fighter' | 'Assassin' | 'Marksman' | 'Caster' 
 export type RoleDamage = 'Attack' | 'Magic' | 'Hybrid';
 export type ResourceKind = 'Mana' | 'Ammo' | 'Rage' | 'Time' | 'None';
 
+/** What a champion's role does, read from its description so rule changes carry over. */
+export interface RoleRules {
+  desc: Loc;
+  /** Mana per basic attack. */
+  attackMana: number;
+  /** Mana per second. */
+  regen: number;
+  /** Share of damage ignored from enemies other than the current target. */
+  offTargetDr: number;
+  /** Bonus attack speed at the first and the last stage it scales over. */
+  asByStage: [number, number];
+  /** Gains mana from taking damage. */
+  damageMana: boolean;
+  /** Preferred target among equally distant ones. */
+  taunting: boolean;
+}
+
 export interface UnitStats {
   /** Health per star level 1-4. */
   hp: number[];
@@ -183,6 +200,7 @@ export interface GameData {
   ddragon: string;
   /** Mid-patch balance changes applied on top of the export. */
   hotfixes: Hotfix[];
+  roles: Record<RoleClass, RoleRules>;
   units: UnitDef[];
   traits: TraitDef[];
   items: ItemDef[];
@@ -212,4 +230,4 @@ export interface Manifest {
   versions: ManifestEntry[];
 }
 
-export const DATA_SCHEMA = 3;
+export const DATA_SCHEMA = 4;
