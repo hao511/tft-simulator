@@ -21,7 +21,7 @@ export type ParamValue = number | boolean | string | string[] | number[];
 export interface ParamDef {
   key: string;
   label: Loc;
-  type: 'number' | 'toggle' | 'select' | 'champions' | 'cells';
+  type: 'number' | 'toggle' | 'select' | 'trait' | 'champions' | 'cells';
   def: ParamValue;
   min?: number;
   max?: number;
@@ -29,6 +29,8 @@ export interface ParamDef {
   options?: { value: string; label: Loc }[];
   /** For `champions`: only holders of this trait can be picked. */
   trait?: string;
+  /** For `champions`: only champions of this cost can be picked. */
+  cost?: number;
   /** For `champions` and `cells`: how many can be picked. */
   count?: number;
   /** For `cells`: what stands on them. */
@@ -60,11 +62,14 @@ export interface Kit {
   attack?(u: Unit, e: AttackEvent): unknown;
 }
 
+/** Reads a tunable by name. Missing ones are 0 unless there is a fallback. */
+export type RowReader = (name: string, fallback?: number) => number;
+
 export interface ItemCtx {
   u: Unit;
   sim: Sim;
   item: ItemDef;
-  row: (name: string, fallback?: number) => number;
+  row: RowReader;
   /** Tunable whose values are listed by stage. */
   staged: (name: string) => number;
   param: <T extends ParamValue>(key: string) => T;
@@ -83,7 +88,7 @@ export interface PrepareCtx {
   team: Team;
   sim: Sim;
   tier: number;
-  row: (name: string, fallback?: number) => number;
+  row: RowReader;
   param: <T extends ParamValue>(key: string) => T;
   /** Champions with the trait. */
   holders: Unit[];
@@ -100,7 +105,7 @@ export interface TraitCtx {
   count: number;
   /** Active breakpoint, counted from 1. */
   tier: number;
-  row: (name: string, fallback?: number) => number;
+  row: RowReader;
   /** Champions with the trait. */
   holders: Unit[];
   /** Whole team at the start of the fight. */
@@ -109,6 +114,8 @@ export interface TraitCtx {
   /** Champions chosen by the player in a `champions` setting, or the strongest ones by default. */
   picked: (key: string, from?: Unit[]) => Unit[];
   cells: (key: string) => number[];
+  /** Tunables of an augment that changes this trait, or null when the team does not have it. */
+  augment: (id: string) => RowReader | null;
 }
 export interface TraitScript {
   fidelity?: Fidelity;
@@ -126,7 +133,7 @@ export interface AugmentCtx {
   foe: Team;
   sim: Sim;
   augment: AugmentDef;
-  row: (name: string, fallback?: number) => number;
+  row: RowReader;
   /** Tunable whose values are listed by stage. */
   staged: (name: string) => number;
   allies: Unit[];

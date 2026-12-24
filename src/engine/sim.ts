@@ -1,4 +1,4 @@
-import type { GameData, UnitDef } from '../data/types.ts';
+import type { GameData, ItemDef, UnitDef } from '../data/types.ts';
 import {
   BY_DISTANCE,
   CELLS,
@@ -79,6 +79,8 @@ export interface SummonInput {
   variant?: string;
   owner?: Unit | null;
   counts?: boolean;
+  /** Replaces the unit's own script. */
+  kit?: Kit;
 }
 
 interface Task {
@@ -148,12 +150,15 @@ export class Sim {
   enlist(o: SummonInput): Unit | null {
     const cell = this.grid[o.cell] ? this.freeCell(o.cell) : o.cell;
     if (cell < 0) return null;
-    const u = this.addUnit(o.team, withVariant(o.def, o.variant), o.star, cell, kitFor(o.def, o.variant));
+    const u = this.addUnit(o.team, withVariant(o.def, o.variant), o.star, cell, o.kit ?? kitFor(o.def, o.variant));
     u.summon = true;
     u.owner = o.owner ?? null;
     u.counts = o.counts ?? true;
     return u;
   }
+
+  /** Random completed item that suits a champion's role. Provided by the setup. */
+  recommend: (u: Unit, kind: 'craftable' | 'radiant') => ItemDef | undefined = () => undefined;
 
   /** Free hex on the team's own half that scores best, or -1. */
   ownCell(team: Team, score: (cell: number) => number): number {
@@ -339,6 +344,7 @@ export class Sim {
       critBonus: o.critBonus ?? 0,
       pen: o.pen ?? 0,
       keep: 1,
+      redirect: null,
       raw: 0,
       pre: 0,
       dealt: 0,
@@ -377,6 +383,11 @@ export class Sim {
     }
     if (h.kind !== 'dot') tgt.emit('take', h);
     h.pre = Math.max(0, h.amount * Math.max(0, amp) * h.mul);
+    if (h.redirect?.to.alive) {
+      const { to, share } = h.redirect;
+      this.damage({ src, tgt: to, amount: h.pre * share, type: h.type, kind: 'dot', by: h.by, fixed: true });
+      h.pre *= 1 - share;
+    }
 
     let post = h.pre;
     if (tgt.has('invulnerable')) post = 0;
@@ -488,6 +499,17 @@ export class Sim {
     return a;
   }
 
+  /** Adds to a shield that lasts until it is used up and never exceeds `cap`. Used for excess healing. */
+  bank(tgt: Unit, amount: number, cap: number, by: string): void {
+    if (!tgt.alive || amount <= 0) return;
+    const old = tgt.shields.find((s) => s.by === by);
+    if (old) old.amount = Math.min(cap, old.amount + amount);
+    else {
+      const until = Number.POSITIVE_INFINITY;
+      tgt.shields.push({ amount: Math.min(cap, amount), start: this.t, until, decay: 0, by, src: null });
+    }
+  }
+
   get antiHeal(): number {
     return Math.min(RULES.overtime.antiHealCap, this.overtimeStacks * RULES.overtime.antiHeal);
   }
@@ -509,6 +531,7 @@ export class Sim {
       critBonus: 0,
       pen: 0,
       keep: 1,
+      redirect: null,
       raw: amount,
       pre: amount,
       dealt: amount,

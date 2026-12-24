@@ -1,6 +1,6 @@
 import { findRow, rowAt } from '../data/curves.ts';
 import type { GameData, ItemDef, ItemStats, Row, Rows } from '../data/types.ts';
-import { AUGMENTS } from './effects/augments.ts';
+import { AUGMENTS, augmentScript } from './effects/augments.ts';
 import { ITEMS } from './effects/items.ts';
 import { TRAITS } from './effects/traits.ts';
 import { boardCell, COLS } from './hex.ts';
@@ -10,7 +10,7 @@ import { Recorder } from './recorder.ts';
 import { countTraits, type Resolved, resolveTeam } from './roster.ts';
 import { FIGHTER_STAGES } from './rules.ts';
 import type { Scenario } from './scenario.ts';
-import type { AugmentScript, ItemCtx, ItemScript, ParamDef, ParamValue, TraitScript } from './script.ts';
+import type { AugmentScript, ItemCtx, ItemScript, ParamDef, ParamValue, RowReader, TraitScript } from './script.ts';
 import { Sim, type Team } from './sim.ts';
 import type { Unit } from './unit.ts';
 
@@ -38,7 +38,7 @@ function rowReader(
   interp: 'step' | 'linear',
   owner: string,
   diagnose: Set<string> | undefined,
-): (name: string, fallback?: number) => number {
+): RowReader {
   return (name, fallback) => {
     const r = findRow(rows, name);
     if (r === undefined) {
@@ -77,6 +77,24 @@ function addItemStats(u: Unit, stats: ItemStats): void {
   if (mana) u.startMana += mana;
 }
 
+/** Random item that suits the champion's role and that it does not hold yet. */
+function recommendedItem(u: Unit, kind: 'craftable' | 'radiant'): ItemDef | undefined {
+  const { data, rng } = u.sim;
+  const role = u.def.role;
+  const wanted =
+    !role || role.cls === 'Tank' ? 'Tank' : role.cls === 'Caster' || role.dmg === 'Magic' ? 'Magic' : 'Attack';
+  return rng.pick(
+    data.items.filter(
+      (i) =>
+        i.kind === kind &&
+        i.tags.includes(`Category.${wanted}`) &&
+        Object.keys(i.stats).length > 0 &&
+        !GLOVES[i.id] &&
+        !u.items.includes(i.id),
+    ),
+  );
+}
+
 /**
  * Items that hand out random items every round. Slots the player filled in by hand are kept, so a
  * round can be rebuilt exactly; the rest is drawn from what suits the champion's role.
@@ -90,15 +108,10 @@ function fillGloves(u: Unit): void {
   const id = u.items.find((x) => GLOVES[x]);
   if (!id) return;
   const { n, kind } = GLOVES[id]!;
-  const { data, rng } = u.sim;
-  const cls = u.def.role?.cls;
-  const wanted = cls === 'Tank' ? 'Tank' : cls === 'Caster' || u.def.role?.dmg === 'Magic' ? 'Magic' : 'Attack';
-  const pool = data.items.filter(
-    (i) => i.kind === kind && !GLOVES[i.id] && i.tags.includes(`Category.${wanted}`) && Object.keys(i.stats).length > 0,
-  );
-  while (u.items.length < n + 1 && pool.length) {
-    const [item] = pool.splice(rng.int(pool.length), 1);
-    if (item && !u.items.includes(item.id)) u.items.push(item.id);
+  while (u.items.length < n + 1) {
+    const item = recommendedItem(u, kind);
+    if (!item) return;
+    u.items.push(item.id);
   }
 }
 
@@ -120,6 +133,7 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
     recorder: o.record ? new Recorder() : null,
   });
   if (o.diagnose) sim.diagnose = o.diagnose;
+  sim.recommend = recommendedItem;
   const items = new Map(data.items.map((i) => [i.id, i]));
   const rosters: Resolved[][] = [];
 
@@ -137,6 +151,7 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
       const cell = boardCell(id, r.setup.row, r.setup.col);
       const u = sim.addUnit(team, r.def, r.setup.star, cell, kitFor(r.def, r.variant));
       u.setupId = r.setup.uid;
+      u.baseId = r.base.id;
       u.items = [...r.setup.items];
       u.params = { ...r.setup.params };
       if (r.setup.hpPct !== undefined) u.params.hpPct = r.setup.hpPct;
@@ -147,7 +162,6 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
     }
   }
 
-  for (const u of sim.units) fillGloves(u);
   const itemCtx = (u: Unit, item: ItemDef, script: ItemScript): ItemCtx => {
     const param = paramReader(u.params, script.params, `${item.id}:`);
     return {
@@ -170,6 +184,7 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
     }
   };
   for (const team of sim.teams) prepare(team, data, o.diagnose);
+  for (const u of sim.units) fillGloves(u);
   eachItem([...sim.units], (c, script) => {
     if (!c.u.owner) script.prepare?.(c);
   });
@@ -242,15 +257,19 @@ function applyTraits(sim: Sim, team: Team, data: GameData, diagnose?: Set<string
       param,
       picked: picker(param, script.params, holders),
       cells: cellReader(param, team),
+      augment: (id) => {
+        const def = team.has(id) ? data.augments.find((a) => a.id === id) : undefined;
+        return def ? rowReader(def.rows, 1, 'step', id, diagnose) : null;
+      },
     });
   }
 }
 
 function applyAugments(sim: Sim, team: Team, data: GameData, diagnose?: Set<string>): void {
   for (const id of team.augments) {
-    const script = AUGMENTS[id];
     const augment = data.augments.find((a) => a.id === id);
-    if (!script || !augment) continue;
+    const script = augment && augmentScript(augment);
+    if (!script) continue;
     const allies = fighters(team);
     const param = paramReader(team.params[id], script.params);
     script.apply({

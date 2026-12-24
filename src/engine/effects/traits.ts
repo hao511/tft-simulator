@@ -1,8 +1,10 @@
 import { findRow, rowAt } from '../../data/curves.ts';
+import type { TraitDef } from '../../data/types.ts';
 import { cellAt, colOf, distance, distanceToRay, pointOf, rowOf, toBoard } from '../hex.ts';
 import { closest, isStrongest, lowest, maxBy, missing, ring, strength } from '../kits/lib.ts';
 import { RULES } from '../rules.ts';
 import type { Fidelity, ParamDef, PrepareCtx, TraitCtx, TraitScript } from '../script.ts';
+import type { Team } from '../sim.ts';
 import type { Bonus } from '../stats.ts';
 import type { Unit } from '../unit.ts';
 
@@ -109,29 +111,37 @@ const classes: Record<string, TraitScript> = {
     params: [
       {
         key: 'spotlight',
-        label: { en: 'Spotlight hex', zh: '聚光燈棋格' },
+        label: { en: 'Manager hexes', zh: '經紀人棋格' },
         type: 'cells',
         def: [],
-        count: 1,
+        count: 3,
         hint: {
-          en: 'Whoever starts the fight here gets the bonuses. Left empty: your strongest champion.',
-          zh: '開局站在這格的友軍會獲得加成。未指定時給最強的英雄。',
+          en: 'Whoever starts the fight here gets the bonuses: one hex, or three with Stakeholder Management. Left empty: your strongest champions.',
+          zh: '開局站在這裡的友軍會獲得加成：平常 1 格，有「利害關係人管理」時 3 格。未指定時給最強的英雄。',
         },
       },
     ],
-    apply({ sim, team, allies, row, cells }) {
-      const [cell] = cells('spotlight');
-      const star = cell === undefined ? maxBy(allies, strength) : allies.find((u) => u.startCell === cell);
-      if (!star) return;
-      team.vars.spotlight = star.id;
-      const shine = () => {
-        star.add(both(row('ADAP')));
-        sim.gainMana(star, row('Mana'));
-      };
-      sim.onStart(() => {
-        shine();
-        sim.every(row('Interval'), shine, { owner: star });
-      });
+    apply({ sim, team, allies, holders, row, cells, augment }) {
+      const meeting =
+        augment('DA_Augment19_Manager_StakeholderMeeting') ?? augment('DA_Augment19_Manager_StakeholderMeetingLate');
+      const chosen = cells('spotlight');
+      const n = meeting ? 3 : 1;
+      const best = [...allies].sort((a, b) => strength(b) - strength(a));
+      const stars = (chosen.length ? allies.filter((u) => chosen.includes(u.startCell)) : best).slice(0, n);
+      if (stars[0]) team.vars.spotlight = stars[0].id;
+      for (const u of stars) {
+        const own = meeting && holders.includes(u);
+        if (own) u.add({ hpPct: meeting('HealthPercent') - 1 });
+        const f = own ? meeting('HexPercentIncrease') : 1;
+        const shine = () => {
+          u.add(both(row('ADAP') * f));
+          sim.gainMana(u, row('Mana') * f);
+        };
+        sim.onStart(() => {
+          shine();
+          sim.every(row('Interval'), shine, { owner: u });
+        });
+      }
     },
   },
 
@@ -241,8 +251,22 @@ const HEARTSTEEL: Record<string, (row: TraitCtx['row']) => Bonus> = {
 
 const IDOL = 'TFT19_Demonvision_InfernalIdol';
 
-/** Traits that count towards Jazz: everything except the ones that belong to a single champion. */
-const isBand = (t: { tiers: { style: number }[] }): boolean => t.tiers.some((x) => x.style !== 6);
+/** Traits that belong to a single champion. */
+export const isUnique = (t: TraitDef): boolean => t.tiers.every((x) => x.style === 6);
+/** Bands (origins) as opposed to classes. */
+export const isBand = (t: TraitDef): boolean => !isUnique(t) && !(t.id in classes);
+
+/** Traits a team has reached at least one breakpoint of, with the medal they show. */
+export function activeTraits(team: Team): { trait: TraitDef; count: number; tier: number; style: number }[] {
+  const out: { trait: TraitDef; count: number; tier: number; style: number }[] = [];
+  for (const [id, { count, tier }] of team.traits) {
+    const trait = team.sim.data.traits.find((t) => t.id === id);
+    if (!trait || !tier) continue;
+    const reached = trait.tiers.filter((t) => t.min > 0 && t.min <= count).sort((a, b) => b.min - a.min)[0];
+    if (reached) out.push({ trait, count, tier, style: reached.style });
+  }
+  return out;
+}
 
 const bands: Record<string, TraitScript> = {
   DA_OceanSong19: {
@@ -391,25 +415,26 @@ const bands: Record<string, TraitScript> = {
         def: false,
       },
     ],
-    apply({ sim, foe, tier, allies, holders, row, picked }) {
-      const bonuses: Bonus[] = [];
-      for (const id of new Set(holders.map((u) => u.def.id))) {
-        const own = HEARTSTEEL[id];
-        bonuses.push(own ? own(row) : { dur: row('EmblemDurability') });
-      }
-      for (const u of allies) for (const b of bonuses) u.add(b);
-      const scaled = (f: number): Bonus[] =>
-        bonuses.map((b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v * f])));
+    apply({ sim, foe, tier, allies, holders, row, picked, augment }) {
+      const members = new Set(holders.map((u) => u.baseId));
+      const bonuses: Bonus[] = [...members].map((id) => HEARTSTEEL[id]?.(row) ?? { dur: row('EmblemDurability') });
+      const give = (u: Unit, f: number) => {
+        for (const b of bonuses) u.add(Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v * f])));
+      };
+      const squad = augment('DA_Augment19_Heartsteel_SmallSquad');
+      const small = squad && members.size <= squad('MaxHeartsteelChamps') ? squad('BonusPercentIncrease') : 0;
+      for (const u of allies) give(u, 1 + small);
+      const solo = augment('DA_Augment19_Heartsteel_BigSolo');
       const emblem = sim.data.items.find((i) => i.id === 'DA_Heartsteel19_Emblem');
       for (const u of picked('biases').slice(0, row('NumBiases'))) {
         u.vars.bias = 1;
-        if (!emblem || !u.items.includes(emblem.id)) continue;
-        for (const b of scaled(rowAt(findRow(emblem.rows, 'BiasStatPercentage'), 1))) u.add(b);
+        if (solo) give(u, solo('ActiveBonusPercentIncrease'));
+        if (emblem && u.items.includes(emblem.id)) give(u, rowAt(findRow(emblem.rows, 'BiasStatPercentage'), 1));
       }
       if (tier < 4) return;
       // The tooltip rounds this from a separate, newer tunable.
       const extra = Math.max(row('StanPercentIncrease'), row('StanIncreaseTooltip1', 0));
-      for (const u of holders) for (const b of scaled(extra)) u.add(b);
+      for (const u of holders) give(u, extra);
       if (tier < 5) return;
       for (const u of holders) {
         u.add({
@@ -527,14 +552,11 @@ const bands: Record<string, TraitScript> = {
   },
 
   DA_Jazz19: {
-    apply({ sim, team, tier, allies, holders, row }) {
-      let n = 0;
-      for (const [id, t] of team.traits) {
-        const def = sim.data.traits.find((x) => x.id === id);
-        if (t.tier > 0 && def && isBand(def)) n++;
-      }
+    apply({ team, tier, allies, holders, row, augment }) {
+      const n = activeTraits(team).filter((t) => !isUnique(t.trait)).length;
+      const own = (tier >= 3 ? row('JazzChampionBonus') : 0) + (augment('DA_Jazz19_DigOnThis')?.('BonusPercent') ?? 0);
       for (const u of allies) {
-        const f = n * (tier >= 3 && holders.includes(u) ? 1 + row('JazzChampionBonus') : 1);
+        const f = n * (holders.includes(u) ? 1 + own : 1);
         u.add({ hpPct: row('JazzHealthPercent') * f, amp: row('JazzDamageAmp') * f });
       }
     },
@@ -628,14 +650,8 @@ const bands: Record<string, TraitScript> = {
       const mel = holders.find((u) => u.def.id === 'DA_Mel19' && isStrongest(u));
       const rell = holders.find((u) => u.def.id === 'DA_Rell19' && isStrongest(u));
       if (tier < 2 || !mel || !rell) return;
-      const share = row('DamageRedirection');
       mel.on('take', (h) => {
-        if (rell.alive) h.keep *= 1 - share;
-      });
-      mel.on('taken', (h) => {
-        if (!rell.alive || h.type === 'true') return;
-        const amount = h.pre * share;
-        sim.damage({ src: h.src, tgt: rell, amount, type: h.type, kind: 'dot', by: h.by, fixed: true });
+        h.redirect = { to: rell, share: row('DamageRedirection') };
       });
       mel.on('dealt', (h) => void sim.heal(null, rell, h.dealt * row('MelGunblade'), trait.id));
     },

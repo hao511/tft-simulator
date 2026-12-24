@@ -109,8 +109,8 @@ function parseRole(role: string | null, tags: string[]): UnitDef['role'] {
     role ?? '',
   );
   if (!m) {
-    const cls = tags.map((t) => t.replace('Role.', '')).find((t) => /Tank|Fighter|Assassin|Marksman|Caster/.test(t));
-    return cls ? { cls: cls as RoleClass, dmg: 'Hybrid', resource: 'Mana' } : null;
+    const t = /(Attack|Magic|Hybrid)?\W*(Tank|Fighter|Assassin|Marksman|Caster|Specialist)/.exec(tags.join(' '));
+    return t ? { cls: t[2] as RoleClass, dmg: (t[1] as RoleDamage) ?? 'Hybrid', resource: 'Mana' } : null;
   }
   const resource: ResourceKind =
     m[3] === 'Manaless' ? 'None' : m[3] === 'Ammo' || m[3] === 'Rage' || m[3] === 'Time' ? m[3] : 'Mana';

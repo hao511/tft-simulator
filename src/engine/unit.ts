@@ -32,6 +32,8 @@ export interface Hit {
   pen: number;
   /** What remains after extra durability for this hit (multiply into it). */
   keep: number;
+  /** Somebody else takes a share of this hit instead. */
+  redirect: { to: Unit; share: number } | null;
   /** The attacker's side only: base damage with critical strike and effect modifiers, without Damage Amp. */
   raw: number;
   /** After amplification, before mitigation. */
@@ -179,6 +181,8 @@ export class Unit implements CalcSource {
 
   /** Id of the scenario entry this champion came from. */
   setupId = '';
+  /** Champion it counts as, whatever an augment turned it into. */
+  baseId: string;
   items: string[] = [];
   traits: Set<string>;
   params: Record<string, ParamValue> = {};
@@ -271,6 +275,7 @@ export class Unit implements CalcSource {
     this.id = id;
     this.team = team;
     this.def = def;
+    this.baseId = def.id;
     this.star = star;
     this.kit = kit;
     this.ability = def.ability;
