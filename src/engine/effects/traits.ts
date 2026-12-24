@@ -111,13 +111,13 @@ const classes: Record<string, TraitScript> = {
     params: [
       {
         key: 'spotlight',
-        label: { en: 'Manager hexes', zh: '經紀人棋格' },
+        label: { en: 'Spotlight hexes', zh: '聚光燈棋格' },
         type: 'cells',
         def: [],
         count: 3,
         hint: {
           en: 'Whoever starts the fight here gets the bonuses: one hex, or three with Stakeholder Management. Left empty: your strongest champions.',
-          zh: '開局站在這裡的友軍會獲得加成：平常 1 格，有「利害關係人管理」時 3 格。未指定時給最強的英雄。',
+          zh: '開局站在這裡的友軍會獲得加成：平常 1 格，有「相關人員管理」時 3 格。未指定時給最強的英雄。',
         },
       },
     ],
@@ -389,7 +389,7 @@ const bands: Record<string, TraitScript> = {
         min: 0,
         max: 9999,
         step: 5,
-        hint: { en: 'Kobuko turns Hype into Health.', zh: '庫布寇會把熱潮轉成生命。' },
+        hint: { en: 'Kobuko turns Hype into Health.', zh: '柯布柯會把熱潮轉成生命。' },
       },
     ],
     apply({ holders, row }) {
@@ -406,7 +406,7 @@ const bands: Record<string, TraitScript> = {
         trait: 'DA_Heartsteel19',
         def: [],
         count: 2,
-        hint: { en: 'One from 3 Heartsteel, two from 5.', zh: '3 心鋼可選 1 位，5 以上可選 2 位。' },
+        hint: { en: 'One from 3 Heartsteel, two from 5.', zh: '3 心鋼之聲可選 1 位，5 以上可選 2 位。' },
       },
       {
         key: 'prismatic',

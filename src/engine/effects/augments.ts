@@ -1071,7 +1071,7 @@ const setSpecific: Record<string, AugmentScript> = {
   },
 
   DA_TrueDamage19_PainIntoPassion: {
-    params: [stacksParam('Bling collected', '已收集的閃鑽', 9999, 0, 30)],
+    params: [stacksParam('Bling collected', '已收集的閃光', 9999, 0, 30)],
     apply({ team, allies, row, param }) {
       const tier = team.tier('DA_TrueDamage19');
       const side = team.params.DA_TrueDamage19?.side ?? 'A';

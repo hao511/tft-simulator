@@ -1,4 +1,5 @@
 import type { GameData } from '../data/types.ts';
+import { boardCell, COLS } from './hex.ts';
 import type { ParamValue } from './script.ts';
 import type { Bonus } from './stats.ts';
 
@@ -9,7 +10,7 @@ export interface UnitSetup {
   /** Champion id. */
   id: string;
   star: number;
-  /** 0 is the front row. */
+  /** 0 is the front row. Negative rows are on the far half, for boards taken from a running fight. */
   row: number;
   col: number;
   items: string[];
@@ -78,19 +79,20 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
   const items = new Set(data.items.map((i) => i.id));
   const augments = new Set(data.augments.map((a) => a.id));
   const traits = new Set(data.traits.map((t) => t.id));
-  const team = (raw: unknown): TeamSetup => {
+  const taken = new Set<number>();
+  const team = (raw: unknown, side: 0 | 1): TeamSetup => {
     const t = (raw ?? {}) as Partial<TeamSetup>;
-    const taken = new Set<number>();
     const out: UnitSetup[] = [];
     for (const u of Array.isArray(t.units) ? t.units : []) {
       if (!u || !units.has(u.id)) {
         if (u?.id) dropped.push(String(u.id));
         continue;
       }
-      const row = Math.round(clamp(u.row, 0, 3, 0));
-      const col = Math.round(clamp(u.col, 0, 6, 0));
-      if (taken.has(row * 7 + col)) continue;
-      taken.add(row * 7 + col);
+      const row = Math.round(clamp(u.row, -4, 3, 0));
+      const col = Math.round(clamp(u.col, 0, COLS - 1, 0));
+      const cell = boardCell(side, row, col);
+      if (taken.has(cell)) continue;
+      taken.add(cell);
       const held = (Array.isArray(u.items) ? u.items : []).filter((i) => {
         if (items.has(i)) return true;
         dropped.push(String(i));
@@ -134,7 +136,7 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
       v: 1,
       stage: Math.round(clamp(src.stage, 1, 8, 4)),
       round: Math.round(clamp(src.round, 1, 7, 2)),
-      teams: [team(list[0]), team(list[1])],
+      teams: [team(list[0], 0), team(list[1], 1)],
     },
     dropped: [...new Set(dropped)],
   };

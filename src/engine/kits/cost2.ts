@@ -34,8 +34,8 @@ const seraphine: Kit = {
       type: 'select',
       def: '',
       options: [
-        { value: '', label: { en: 'Indie', zh: '獨立音樂人' } },
-        { value: 'DA_SeraphineRisingStar19', label: { en: 'Rising Star', zh: '明日之星' } },
+        { value: '', label: { en: 'Indie', zh: '硬地音樂' } },
+        { value: 'DA_SeraphineRisingStar19', label: { en: 'Rising Star', zh: '閃耀新星' } },
         { value: 'DA_SeraphineSuperstar19', label: { en: 'Superstar', zh: '超級巨星' } },
       ],
     },
@@ -185,7 +185,7 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Illaoi19: {
-    params: [stacksParam('Fame', '名聲', 400)],
+    params: [stacksParam('Fame', '聲望', 400)],
     init(u) {
       u.stack = u.param('stacks', 0);
       if (u.stack >= u.row('BlingRequired')) u.add({ dur: u.row('BlingDurability') });
