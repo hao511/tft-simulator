@@ -9,10 +9,16 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyOverrides, type OverrideFile, reconcileWithDakgg, repairTraits } from '../src/data/hotfix.ts';
+import {
+  applyOverrides,
+  type OverrideFile,
+  reconcileTexts,
+  reconcileWithDakgg,
+  repairTraits,
+} from '../src/data/hotfix.ts';
 import { normalize } from '../src/data/normalize.ts';
 import { detectSet, SOURCES } from '../src/data/sources.ts';
-import type { GameData, Manifest } from '../src/data/types.ts';
+import type { GameData, Hotfix, Manifest } from '../src/data/types.ts';
 import { DATA_SCHEMA } from '../src/data/types.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'data');
@@ -134,18 +140,26 @@ async function load(channel: 'latest' | 'pbe', forSet = set) {
 const live = await load('latest');
 if (!live) throw new Error(`No live export for set ${set}`);
 
-const [dakgg, traitsEn, traitsZh] = await Promise.all([
-  getJson(SOURCES.dakgg(set, 'champions'), true).then((r) => r?.body),
-  getJson(SOURCES.dakgg(set, 'traits', 'en'), true).then((r) => r?.body),
-  getJson(SOURCES.dakgg(set, 'traits'), true).then((r) => r?.body),
-]);
+const [dakgg, traitsEn, traitsZh, itemsEn, augmentsEn] = await Promise.all(
+  (
+    [
+      ['champions', 'zh-tw'],
+      ['traits', 'en'],
+      ['traits', 'zh-tw'],
+      ['items', 'en'],
+      ['augments', 'en'],
+    ] as const
+  ).map(async ([kind, lang]) => (await getJson(SOURCES.dakgg(set, kind, lang), true))?.body),
+);
 for (const n of repairTraits(live.data, { en: traitsEn, zh: traitsZh })) console.log(`  note: ${n}`);
-const gapsOnly = structuredClone(live.data);
-if (dakgg) {
-  const { hotfixes, notes } = reconcileWithDakgg(live.data, dakgg);
+const texts = { augments: augmentsEn, items: itemsEn, traits: traitsEn };
+const report = ({ hotfixes, notes }: { hotfixes: Hotfix[]; notes: string[] }) => {
   for (const n of notes) console.log(`  note: ${n}`);
   for (const h of hotfixes) console.log(`  hotfix: ${h.id}.${h.row} ${h.from.slice(0, 3)} -> ${h.to.slice(0, 3)}`);
-}
+};
+report(reconcileTexts(live.data, texts));
+const gapsOnly = structuredClone(live.data);
+if (dakgg) report(reconcileWithDakgg(live.data, dakgg));
 const overrides = JSON.parse(readFileSync(join(root, 'overrides.json'), 'utf8')) as OverrideFile;
 for (const h of applyOverrides(live.data, overrides)) console.log(`  override: ${h.id}.${h.row} -> ${h.to}`);
 
@@ -156,12 +170,14 @@ for (const u of gapsOnly.units) {
 }
 let changed = false;
 const known = manifest.versions.some((v) => v.patch === live.data.patch && v.set === set && v.channel === 'live');
-if (!known && live.data.hotfixes.length) changed = publish(gapsOnly, live.modified) || changed;
+if (!known && live.data.hotfixes.length > gapsOnly.hotfixes.length)
+  changed = publish(gapsOnly, live.modified) || changed;
 changed = publish(live.data, live.modified) || changed;
 
 const pbe = await load('pbe');
 if (pbe && Number(pbe.data.patch.split('.')[1]) > Number(live.data.patch.split('.')[1])) {
   repairTraits(pbe.data, { en: traitsEn, zh: traitsZh });
+  reconcileTexts(pbe.data, texts, true);
   for (const u of pbe.data.units) {
     if (!u.stats.hp[0]) u.stats.hp = live.data.units.find((x) => x.id === u.id)?.stats.hp ?? u.stats.hp;
   }

@@ -1,4 +1,4 @@
-import { rowAt } from '../data/curves.ts';
+import { findRow, rowAt } from '../data/curves.ts';
 import type { GameData, ItemStats, Row } from '../data/types.ts';
 import { AUGMENTS } from './effects/augments.ts';
 import { ITEMS } from './effects/items.ts';
@@ -40,7 +40,7 @@ function rowReader(
   diagnose: Set<string> | undefined,
 ): (name: string, fallback?: number) => number {
   return (name, fallback) => {
-    const r = rows[name];
+    const r = findRow(rows, name);
     if (r === undefined) {
       if (fallback === undefined) diagnose?.add(`${owner}: row ${name}`);
       return fallback ?? 0;

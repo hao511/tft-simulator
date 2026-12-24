@@ -1,6 +1,7 @@
-import { perStar } from './curves.ts';
+import { compactRow, findRow, perStar, rowAt } from './curves.ts';
 import { applyRowOverride } from './normalize.ts';
-import type { GameData, Hotfix, TraitTier, UnitDef } from './types.ts';
+import { type Format, tokenize } from './text.ts';
+import type { GameData, Hotfix, ItemDef, ItemStats, Row, TraitTier, UnitDef } from './types.ts';
 
 /**
  * Riot ships small balance changes between patches ("B patches"). The structured export is only
@@ -117,6 +118,166 @@ export function repairTraits(data: GameData, pages: { en: Raw; zh: Raw }): strin
     notes.push(`${trait.id}: breakpoints taken from DAK.GG (${trait.tiers.map((t) => t.min).join('/')})`);
   }
   return notes;
+}
+
+const squash = (s: string): string => s.replace(/<br\s*\/?>|%i:\w+%|\s+/gi, ' ');
+/** Regular expression for literal text that does not care about white space. */
+const literal = (s: string): string =>
+  squash(s)
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/ +/g, '\\s*');
+
+/** Icons in DAK.GG's list of item attributes. */
+const ITEM_STATS: Record<string, keyof ItemStats> = {
+  scaleHealth: 'hp',
+  scaleAD: 'ad',
+  scaleAP: 'ap',
+  scaleAS: 'as',
+  scaleArmor: 'armor',
+  scaleMR: 'mr',
+  scaleCrit: 'crit',
+  scaleDA: 'amp',
+  scaleSV: 'vamp',
+  scaleDR: 'dur',
+  TFTManaRegen: 'regen',
+};
+
+/** Undoes the formatting of a printed number. */
+function parsePrinted(text: string, format: Format): number | null {
+  const n = Number(text.replace(/[%,x]/g, ''));
+  if (!text || !Number.isFinite(n)) return null;
+  switch (format) {
+    case 'percent':
+      return n / 100;
+    case 'percentMinusOne':
+      return 1 + n / 100;
+    case 'invertedPercent':
+      return 1 - n / 100;
+    case 'minusOne':
+      return n + 1;
+    default:
+      return n;
+  }
+}
+
+/**
+ * Lines our description template up with the finished text of another site and reads the numbers
+ * out of it. Returns nothing when the wording differs.
+ */
+export function readValues(template: string, printed: string): { row: string; value: number }[] {
+  const slots: { row: string | null; format: Format }[] = [];
+  let pattern = '';
+  for (const x of tokenize(template)) {
+    if (x.t === 'text') pattern += literal(x.v);
+    else if (x.t === 'icon' || x.t === 'break') pattern += '\\s*';
+    else {
+      pattern += '\\s*(\\?|[-+]?[\\d.,]*\\d%?|)\\s*';
+      slots.push({ row: x.t === 'row' ? x.id : null, format: x.format });
+    }
+  }
+  const m = slots.length ? new RegExp(`^${pattern}$`, 'i').exec(squash(printed)) : null;
+  if (!m) return [];
+  return slots.flatMap(({ row, format }, i) => {
+    const value = row === null ? null : parsePrinted(m[i + 1]!, format);
+    return row === null || value === null ? [] : [{ row, value }];
+  });
+}
+
+/**
+ * Does for augments, items and traits what `reconcileWithDakgg` does for champions, using the
+ * numbers in the descriptions: tunables missing from the export are filled in, changed ones become
+ * hotfixes.
+ */
+export function reconcileTexts(
+  data: GameData,
+  pages: { augments?: Raw; items?: Raw; traits?: Raw },
+  /** For previews of the next patch, where a different number is a real change. */
+  onlyGaps = false,
+): { hotfixes: Hotfix[]; notes: string[] } {
+  const hotfixes: Hotfix[] = [];
+  const notes: string[] = [];
+
+  const settle = (id: string, rows: Record<string, Row>, row: string, points: [number, number][], linear: boolean) => {
+    const known = findRow(rows, row);
+    const to = points.map((p) => p[1]);
+    if (known === undefined) {
+      rows[row] = compactRow(points);
+      notes.push(`${id}.${row}: missing in the export, using ${to}`);
+      return;
+    }
+    if (onlyGaps) return;
+    const from = points.map((p) => rowAt(known, p[0], linear ? 'linear' : 'step'));
+    // Printed numbers are rounded, so only clear differences count.
+    if (from.every((v, i) => Math.abs(v - to[i]!) <= Math.max(0.0051, Math.abs(v) * 0.03))) return;
+    if (from.some((v, i) => !(to[i]! / v > 0.4 && to[i]! / v < 2.5))) {
+      notes.push(`${id}.${row}: implausible change ${from} -> ${to} ignored`);
+      return;
+    }
+    const key = Object.keys(rows).find((k) => rows[k] === known)!;
+    rows[key] = compactRow(points);
+    hotfixes.push({ id, row: key, from, to, source: 'dak.gg' });
+  };
+
+  const settleStats = (item: ItemDef, printed: string) => {
+    for (const m of printed.matchAll(/%i:(\w+)%\s*\+?(-?[\d.]+)(%?)/g)) {
+      const stat = ITEM_STATS[m[1]!];
+      if (!stat) continue;
+      const to = Number(m[2]) / (m[3] ? 100 : 1);
+      const from = item.stats[stat] ?? 0;
+      if (Math.abs(from - to) <= 0.0051) continue;
+      item.stats[stat] = to;
+      hotfixes.push({ id: item.id, row: `stats.${stat}`, from: [from], to: [to], source: 'dak.gg' });
+    }
+  };
+
+  for (const [kind, list] of [
+    ['augments', data.augments],
+    ['items', data.items],
+  ] as const) {
+    const byId = new Map<string, Raw>();
+    const byName = new Map<string, Raw>();
+    for (const p of (pages[kind]?.[kind] ?? []) as Raw[]) {
+      byId.set(p.ingameKey, p);
+      if (kind === 'augments') byName.set(p.name, p);
+    }
+    for (const x of list) {
+      const page = byId.get(x.id) ?? byName.get(x.name.en);
+      if (!page?.desc) continue;
+      const seen = new Set<string>();
+      for (const { row, value } of readValues(x.desc.en, page.desc)) {
+        const known = findRow(x.rows, row);
+        // Values that depend on the stage or a star level are printed for one of them only.
+        if (seen.has(row) || Array.isArray(known)) continue;
+        seen.add(row);
+        settle(x.id, x.rows, row, [[1, value]], false);
+      }
+      if (kind === 'items' && !onlyGaps) settleStats(x as ItemDef, page.fromDesc ?? '');
+    }
+  }
+
+  const traits = new Map<string, Raw>(((pages.traits?.traits ?? []) as Raw[]).map((t) => [t.ingameKey, t]));
+  for (const trait of data.traits) {
+    const page = traits.get(trait.id);
+    if (!page) continue;
+    for (const { row, value } of readValues(trait.desc.en, page.desc ?? '')) {
+      if (!Array.isArray(findRow(trait.rows, row))) settle(trait.id, trait.rows, row, [[1, value]], true);
+    }
+    // One value per breakpoint; only complete series are comparable.
+    const series = new Map<string, [number, number][]>();
+    const mins = [...new Set(trait.tiers.map((t) => t.min))];
+    for (const [i, min] of mins.entries()) {
+      const tier = trait.tiers.find((t) => t.min === min)!;
+      const template = (tier.desc?.en ?? '').replace(/^\s*\(?\d+\)\s*/, '');
+      for (const { row, value } of readValues(template, page.stats?.[min] ?? '')) {
+        series.set(row, [...(series.get(row) ?? []), [i + 1, value]]);
+      }
+    }
+    for (const [row, points] of series) {
+      if (points.length === mins.length) settle(trait.id, trait.rows, row, points, true);
+    }
+  }
+  data.hotfixes.push(...hotfixes);
+  return { hotfixes, notes };
 }
 
 export interface OverrideFile {

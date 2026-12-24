@@ -1,4 +1,4 @@
-import { rowAt } from '../data/curves.ts';
+import { findRow, rowAt } from '../data/curves.ts';
 import type { AbilityDef, RoleRules, UnitDef, UnitStats } from '../data/types.ts';
 import { type CalcSource, evalCalc } from './calc.ts';
 import { type Point, pointOf } from './hex.ts';
@@ -442,7 +442,7 @@ export class Unit implements CalcSource {
 
   /** Tunable of the ability at the current star level. */
   row(name: string, fallback = 0): number {
-    const r = this.ability.rows[name];
+    const r = findRow(this.ability.rows, name);
     if (r !== undefined) return rowAt(r, this.star);
     this.sim.diagnose?.add(`${this.def.id}: row ${name}`);
     return fallback;

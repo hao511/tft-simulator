@@ -26,6 +26,15 @@ export function rowAt(row: Row | undefined, key: number, interp: Interp = 'step'
   return row[n - 1]![1];
 }
 
+/** Looks a tunable up by name. The game ignores case, and so do the names used in descriptions. */
+export function findRow(rows: Record<string, Row>, name: string): Row | undefined {
+  const exact = rows[name];
+  if (exact !== undefined) return exact;
+  const key = name.trim().toLowerCase();
+  for (const k in rows) if (k.trim().toLowerCase() === key) return rows[k];
+  return undefined;
+}
+
 /** Values for star levels 1-4. */
 export function perStar(row: Row | undefined, interp: Interp = 'step'): number[] {
   return [1, 2, 3, 4].map((s) => rowAt(row, s, interp));
