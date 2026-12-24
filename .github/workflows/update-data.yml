@@ -5,7 +5,7 @@ name: Update game data
 
 on:
   schedule:
-    - cron: '23 */4 * * *'
+    - cron: "23 */4 * * *"
   workflow_dispatch:
   # A dry run against the real sources whenever the pipeline itself changes.
   push:
