@@ -166,6 +166,7 @@ export const useStore = create<State>((set, get) => {
           set({ seed: link.seed ?? null });
           const both = get().scenario.teams.every((t) => t.units.length);
           if (link.seed !== undefined && both) get().fight(link.seed);
+          if (link.data && !wanted && !get().toast) get().notify('otherPatch', undefined, true);
         }
         if (!wanted) void get().checkUpdates(true);
       } catch (err) {
@@ -295,11 +296,11 @@ export const useStore = create<State>((set, get) => {
       if (get().focus === null) set({ focus });
     },
     editMoment() {
-      const { watched } = get();
-      if (!watched) return;
+      const { watched, data } = get();
+      if (!watched || !data) return;
       const { t } = usePlayer.getState();
       get().setMode('edit');
-      get().replaceScenario(scenarioAt(watched.scenario, watched.replay, t));
+      get().replaceScenario(scenarioAt(watched.scenario, watched.replay, t, data));
       get().notify('momentLoaded', { t: t.toFixed(1) });
     },
     series: null,

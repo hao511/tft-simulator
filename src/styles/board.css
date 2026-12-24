@@ -126,6 +126,7 @@ button.token {
   position: absolute;
   inset: calc(var(--u) * -0.05);
   background: #7fbcff;
+  /* A hexagon with a smaller one cut out of it. */
   clip-path: polygon(
     50% 0,
     100% 25%,
@@ -133,15 +134,14 @@ button.token {
     50% 100%,
     0 75%,
     0 25%,
-    0 26%,
+    50% 0,
+    50% 4%,
+    4% 26.5%,
     4% 73.5%,
     50% 96%,
     96% 73.5%,
-    96% 26.500%,
-    50% 4%,
-    4% 26.500%,
-    0 26%,
-    0 25%
+    96% 26.5%,
+    50% 4%
   );
 }
 

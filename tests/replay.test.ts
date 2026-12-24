@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boardCell } from '../src/engine/hex.ts';
 import { FRAME, type Replay } from '../src/engine/recorder.ts';
 import { fight, summarize, totalDamage } from '../src/engine/results.ts';
+import { countTraits, resolveTeam } from '../src/engine/roster.ts';
 import { cleanScenario, type Scenario } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
 import { frameAt, scenarioAt } from '../src/state/moment.ts';
@@ -77,7 +78,7 @@ describe('continuing from a moment', () => {
   const { replay, end } = record(s);
 
   it('gives back the starting position at time zero', () => {
-    const at = scenarioAt(s, replay, 0);
+    const at = scenarioAt(s, replay, 0, data);
     for (const side of [0, 1] as const) {
       expect(at.teams[side].units.map((u) => [u.uid, u.row, u.col, u.hpPct])).toEqual(
         s.teams[side].units.map((u) => [u.uid, u.row, u.col, 1]),
@@ -85,9 +86,19 @@ describe('continuing from a moment', () => {
     }
   });
 
+  it('keeps the traits the fight started with', () => {
+    const tiers = (x: Scenario) =>
+      x.teams.map((team) =>
+        Object.fromEntries(countTraits(team, resolveTeam(team, data), data).map((c) => [c.trait.id, c.count])),
+      );
+    const at = scenarioAt(s, replay, end * 0.9, data);
+    expect(at.teams.flatMap((team) => team.units).length).toBeLessThan(14);
+    expect(tiers(at)).toEqual(tiers(s));
+  });
+
   it('leaves out the fallen and keeps everyone on a hex of their own', () => {
     for (let t = 0; t <= end; t += end / 12) {
-      const at = scenarioAt(s, replay, t);
+      const at = scenarioAt(s, replay, t, data);
       const { d } = replay.frames[frameAt(replay.frames, t)]!;
       const alive = replay.units.filter((u) => !u.summon && d[u.id * FRAME.size + FRAME.hp]! > 0);
       const units = at.teams.flatMap((team) => team.units);

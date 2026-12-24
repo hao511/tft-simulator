@@ -169,8 +169,8 @@ export const MESSAGES = m({
   backToEditor: { en: 'Back to editing', zh: '回到編輯' },
   loadMoment: { en: 'Edit from this moment', zh: '從此刻開始編輯' },
   loadMomentHint: {
-    en: 'Takes over positions, health and mana. Buffs, shields and cooldowns start fresh.',
-    zh: '沿用位置、生命與魔力；增益、護盾與冷卻會重新開始。',
+    en: 'Takes over positions, health, mana and traits. Buffs, shields and cooldowns start fresh.',
+    zh: '沿用位置、生命、魔力與羈絆；增益、護盾與冷卻會重新開始。',
   },
   momentLoaded: { en: 'Loaded the board as of {t} s', zh: '已載入第 {t} 秒的盤面' },
   youWin: { en: 'You win', zh: '我方獲勝' },
@@ -260,6 +260,10 @@ export const MESSAGES = m({
   badCode: { en: 'This is not a Team Planner code.', zh: '這不是有效的隊伍規劃代碼。' },
   wrongSet: { en: 'This code belongs to a different set.', zh: '這組代碼屬於其他賽季。' },
   copied: { en: 'Copied', zh: '已複製' },
+  otherPatch: {
+    en: 'This link was made with different game data, so the fight can turn out differently.',
+    zh: '這個連結使用的是另一份遊戲資料，戰鬥結果可能有所不同。',
+  },
   dropped: {
     en: '{n} entries do not exist in this patch and were left out.',
     zh: '有 {n} 項在此版本中不存在，已略過。',

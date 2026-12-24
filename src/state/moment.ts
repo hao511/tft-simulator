@@ -1,6 +1,9 @@
+import type { GameData } from '../data/types.ts';
+import { TRAITS } from '../engine/effects/traits.ts';
 import { boardCell, cellNear, toBoard } from '../engine/hex.ts';
 import { FRAME, type Replay } from '../engine/recorder.ts';
-import type { Scenario } from '../engine/scenario.ts';
+import { countTraits, resolveTeam } from '../engine/roster.ts';
+import type { Scenario, TeamSetup } from '../engine/scenario.ts';
 
 /** Index of the last frame at or before `t`. */
 export function frameAt(frames: { t: number }[], t: number): number {
@@ -14,11 +17,17 @@ export function frameAt(frames: { t: number }[], t: number): number {
   return lo;
 }
 
+const traitCounts = (team: TeamSetup, data: GameData): Map<string, number> =>
+  new Map(
+    countTraits(team, resolveTeam(team, data), data, (id) => TRAITS[id]?.count).map((x) => [x.trait.id, x.count]),
+  );
+
 /**
  * Turns a moment of a recorded fight back into boards: fallen champions are gone, everyone else
- * stands where they stood with the health and mana they had.
+ * stands where they stood with the health and mana they had. Traits are fixed when a fight begins,
+ * so the ones that lost members are topped up.
  */
-export function scenarioAt(scenario: Scenario, replay: Replay, t: number): Scenario {
+export function scenarioAt(scenario: Scenario, replay: Replay, t: number, data: GameData): Scenario {
   const out = structuredClone(scenario);
   const { d } = replay.frames[frameAt(replay.frames, t)]!;
   const taken = new Set<number>();
@@ -46,6 +55,11 @@ export function scenarioAt(scenario: Scenario, replay: Replay, t: number): Scena
       taken.add(boardCell(side, u.row, u.col));
       return true;
     });
+    const left = traitCounts(team, data);
+    for (const [id, count] of traitCounts(scenario.teams[side], data)) {
+      const lost = count - (left.get(id) ?? 0);
+      if (lost > 0) team.traitBonus[id] = (team.traitBonus[id] ?? 0) + lost;
+    }
   }
   return out;
 }

@@ -43,8 +43,8 @@ export function Header() {
     <header className="app-header">
       <h1>
         <svg viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M16 1.500 28.600 8.800v14.400L16 30.500 3.400 23.200V8.800z" fill="var(--gold)" />
-          <path d="m9.500 9 13 13.500M22.500 9l-13 13.500" stroke="var(--bg)" strokeWidth="3" strokeLinecap="round" />
+          <path d="M16 1.5 28.6 8.8v14.4L16 30.5 3.4 23.2V8.8z" fill="var(--gold)" />
+          <path d="m9.5 9 13 13.5M22.5 9l-13 13.5" stroke="var(--bg)" strokeWidth="3" strokeLinecap="round" />
         </svg>
         <span>{t('title')}</span>
       </h1>

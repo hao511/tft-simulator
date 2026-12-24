@@ -664,10 +664,17 @@ kbd {
     padding: 8px 10px;
   }
   .app-header h1 {
+    flex: 1 1 0;
     gap: 8px;
+    min-width: 0;
     font-size: 14px;
   }
+  .app-header h1 span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .app-header h1 svg {
+    flex: none;
     width: 22px;
     height: 22px;
   }
