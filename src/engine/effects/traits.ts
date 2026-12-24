@@ -1,3 +1,4 @@
+import { findRow, rowAt } from '../../data/curves.ts';
 import { cellAt, colOf, distance, distanceToRay, pointOf, rowOf, toBoard } from '../hex.ts';
 import { closest, isStrongest, lowest, maxBy, missing, ring, strength } from '../kits/lib.ts';
 import { RULES } from '../rules.ts';
@@ -19,11 +20,7 @@ function enlist({ team, sim }: PrepareCtx, id: string, cell: number, star = 1, v
   return def ? sim.enlist({ team, def, star, cell, ...(variant ? { variant } : {}) }) : null;
 }
 
-/** Free hex on the team's half that scores best. */
-function bestCell({ team, sim }: PrepareCtx, score: (cell: number) => number): number {
-  const own = sim.grid.map((_, c) => c).filter((c) => toBoard(team.id, c).row >= 0 && !sim.grid[c]);
-  return maxBy(own, score) ?? own[0] ?? 0;
-}
+const bestCell = ({ team, sim }: PrepareCtx, score: (cell: number) => number): number => sim.ownCell(team, score);
 
 const classes: Record<string, TraitScript> = {
   DA_Arcanist19: {
@@ -93,7 +90,10 @@ const classes: Record<string, TraitScript> = {
     apply({ holders, row }) {
       for (const u of holders) u.add({ ad: row('BaseAD') });
       const byItems = [...holders].sort((a, b) => b.items.length - a.items.length || strength(b) - strength(a));
-      for (const u of byItems.slice(0, row('NumHitmakers'))) u.add({ ad: row('BonusAD') });
+      // Whoever holds the emblem is a Big Shot on top of the others.
+      const extra = byItems.filter((u) => u.items.includes('DA_Hitmaker19_Emblem'));
+      const best = byItems.filter((u) => !extra.includes(u)).slice(0, row('NumHitmakers'));
+      for (const u of [...best, ...extra]) u.add({ ad: row('BonusAD') });
     },
   },
 
@@ -119,10 +119,11 @@ const classes: Record<string, TraitScript> = {
         },
       },
     ],
-    apply({ sim, allies, row, cells }) {
+    apply({ sim, team, allies, row, cells }) {
       const [cell] = cells('spotlight');
       const star = cell === undefined ? maxBy(allies, strength) : allies.find((u) => u.startCell === cell);
       if (!star) return;
+      team.vars.spotlight = star.id;
       const shine = () => {
         star.add(both(row('ADAP')));
         sim.gainMana(star, row('Mana'));
@@ -397,13 +398,18 @@ const bands: Record<string, TraitScript> = {
         bonuses.push(own ? own(row) : { dur: row('EmblemDurability') });
       }
       for (const u of allies) for (const b of bonuses) u.add(b);
-      for (const u of picked('biases').slice(0, row('NumBiases'))) u.vars.bias = 1;
+      const scaled = (f: number): Bonus[] =>
+        bonuses.map((b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v * f])));
+      const emblem = sim.data.items.find((i) => i.id === 'DA_Heartsteel19_Emblem');
+      for (const u of picked('biases').slice(0, row('NumBiases'))) {
+        u.vars.bias = 1;
+        if (!emblem || !u.items.includes(emblem.id)) continue;
+        for (const b of scaled(rowAt(findRow(emblem.rows, 'BiasStatPercentage'), 1))) u.add(b);
+      }
       if (tier < 4) return;
       // The tooltip rounds this from a separate, newer tunable.
       const extra = Math.max(row('StanPercentIncrease'), row('StanIncreaseTooltip1', 0));
-      for (const u of holders) {
-        for (const b of bonuses) u.add(Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v! * extra])));
-      }
+      for (const u of holders) for (const b of scaled(extra)) u.add(b);
       if (tier < 5) return;
       for (const u of holders) {
         u.add({

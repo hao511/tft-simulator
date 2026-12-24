@@ -1,4 +1,4 @@
-import { compactRow, perStar } from './curves.ts';
+import { compactRow, findRow, perStar } from './curves.ts';
 import type {
   AbilityDef,
   AugmentDef,
@@ -253,9 +253,11 @@ const ICON_STAT: Record<string, keyof ItemStats> = {
 /** Reads the stats an item grants from its stat line, so new items work without any code. */
 export function parseStatLine(line: string, table: Rows): ItemStats {
   const out: ItemStats = {};
-  for (const m of line.matchAll(/<TFTCurveTable ([^>]*?)\/>/g)) {
+  for (const m of line.matchAll(/<(?:TFTCurveTable|TFTAttribute) ([^>]*?)\/>/g)) {
     const attr = Object.fromEntries([...m[1]!.matchAll(/(\w+)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!]));
-    const row = table[attr.row ?? ''];
+    // Stats calculated in game name the number they start from.
+    attr.row ??= attr.fallbackRow ?? '';
+    const row = findRow(table, attr.row);
     const icon = (attr.icon ?? '').toLowerCase().replace('icon.', '');
     let stat = ICON_STAT[icon];
     if (!stat || row === undefined) continue;

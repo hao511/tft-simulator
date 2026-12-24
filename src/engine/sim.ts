@@ -1,5 +1,16 @@
 import type { GameData, UnitDef } from '../data/types.ts';
-import { BY_DISTANCE, CELLS, direction, distance, distanceToRay, gap, nextStep, type Point, pointOf } from './hex.ts';
+import {
+  BY_DISTANCE,
+  CELLS,
+  direction,
+  distance,
+  distanceToRay,
+  gap,
+  nextStep,
+  type Point,
+  pointOf,
+  toBoard,
+} from './hex.ts';
 import { kitFor } from './kits/index.ts';
 import type { Recorder } from './recorder.ts';
 import { Rng } from './rng.ts';
@@ -142,6 +153,21 @@ export class Sim {
     u.owner = o.owner ?? null;
     u.counts = o.counts ?? true;
     return u;
+  }
+
+  /** Free hex on the team's own half that scores best, or -1. */
+  ownCell(team: Team, score: (cell: number) => number): number {
+    let best = -1;
+    let top = Number.NEGATIVE_INFINITY;
+    for (let c = 0; c < CELLS; c++) {
+      if (this.grid[c] || toBoard(team.id, c).row < 0) continue;
+      const s = score(c);
+      if (s > top) {
+        top = s;
+        best = c;
+      }
+    }
+    return best;
   }
 
   /** Runs when the fight begins, after every bonus from traits, items and augments is in place. */
@@ -501,6 +527,15 @@ export class Sim {
     this.kill(tgt, h);
   }
 
+  /** Loss of health that cannot kill and triggers nothing. */
+  drain(u: Unit, amount: number): void {
+    if (!u.alive || amount <= 0) return;
+    const real = Math.min(amount, Math.max(0, u.hp - 1));
+    u.hp -= real;
+    u.tally.taken += real;
+    u.checkThresholds();
+  }
+
   kill(u: Unit, h: Hit | null = null): void {
     if (!u.alive) return;
     u.alive = false;
@@ -539,7 +574,7 @@ export class Sim {
 
   /** Crowd control. Blocked by Unstoppable and shortened in overtime. */
   cc(src: Unit | null, tgt: Unit, key: 'stun' | 'airborne' | 'root' | 'disarm' | 'taunt', time: number): boolean {
-    if (!tgt.targetable || tgt.has('unstoppable') || time <= 0) return false;
+    if (!tgt.targetable || tgt.has('unstoppable') || tgt.immune.has(key) || time <= 0) return false;
     const real = time * (1 - Math.min(RULES.overtime.ccCutCap, this.overtimeStacks * RULES.overtime.ccCut));
     tgt.setStatus(key, 1, real, src);
     if (key === 'stun' || key === 'airborne') {

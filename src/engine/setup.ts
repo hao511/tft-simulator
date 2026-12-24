@@ -1,5 +1,5 @@
 import { findRow, rowAt } from '../data/curves.ts';
-import type { GameData, ItemStats, Row, Rows } from '../data/types.ts';
+import type { GameData, ItemDef, ItemStats, Row, Rows } from '../data/types.ts';
 import { AUGMENTS } from './effects/augments.ts';
 import { ITEMS } from './effects/items.ts';
 import { TRAITS } from './effects/traits.ts';
@@ -10,7 +10,7 @@ import { Recorder } from './recorder.ts';
 import { countTraits, type Resolved, resolveTeam } from './roster.ts';
 import { FIGHTER_STAGES } from './rules.ts';
 import type { Scenario } from './scenario.ts';
-import type { AugmentScript, ParamDef, ParamValue, TraitScript } from './script.ts';
+import type { AugmentScript, ItemCtx, ItemScript, ParamDef, ParamValue, TraitScript } from './script.ts';
 import { Sim, type Team } from './sim.ts';
 import type { Unit } from './unit.ts';
 
@@ -77,6 +77,31 @@ function addItemStats(u: Unit, stats: ItemStats): void {
   if (mana) u.startMana += mana;
 }
 
+/**
+ * Items that hand out random items every round. Slots the player filled in by hand are kept, so a
+ * round can be rebuilt exactly; the rest is drawn from what suits the champion's role.
+ */
+const GLOVES: Record<string, { n: number; kind: 'craftable' | 'radiant' }> = {
+  DA_ThiefsGloves: { n: 2, kind: 'craftable' },
+  DA_ThiefsGlovesRadiant: { n: 2, kind: 'radiant' },
+  DA_Heavenscale19_HeavenlyPrayer: { n: 1, kind: 'craftable' },
+};
+function fillGloves(u: Unit): void {
+  const id = u.items.find((x) => GLOVES[x]);
+  if (!id) return;
+  const { n, kind } = GLOVES[id]!;
+  const { data, rng } = u.sim;
+  const cls = u.def.role?.cls;
+  const wanted = cls === 'Tank' ? 'Tank' : cls === 'Caster' || u.def.role?.dmg === 'Magic' ? 'Magic' : 'Attack';
+  const pool = data.items.filter(
+    (i) => i.kind === kind && !GLOVES[i.id] && i.tags.includes(`Category.${wanted}`) && Object.keys(i.stats).length > 0,
+  );
+  while (u.items.length < n + 1 && pool.length) {
+    const [item] = pool.splice(rng.int(pool.length), 1);
+    if (item && !u.items.includes(item.id)) u.items.push(item.id);
+  }
+}
+
 /** Fighters attack faster the longer the game goes on. */
 function applyRole(u: Unit, stage: number): void {
   const [from, to] = u.role?.asByStage ?? [0, 0];
@@ -122,7 +147,32 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
     }
   }
 
+  for (const u of sim.units) fillGloves(u);
+  const itemCtx = (u: Unit, item: ItemDef, script: ItemScript): ItemCtx => {
+    const param = paramReader(u.params, script.params, `${item.id}:`);
+    return {
+      u,
+      sim,
+      item,
+      row: rowReader(item.rows, 1, 'step', item.id, o.diagnose),
+      staged: rowReader(item.rows, scenario.stage, 'step', item.id, o.diagnose),
+      param,
+      cells: cellReader(param, u.team),
+    };
+  };
+  const eachItem = (list: Unit[], fn: (c: ItemCtx, script: ItemScript) => void) => {
+    for (const u of list) {
+      for (const id of u.items) {
+        const item = items.get(id);
+        const script = ITEMS[id];
+        if (item && script) fn(itemCtx(u, item, script), script);
+      }
+    }
+  };
   for (const team of sim.teams) prepare(team, data, o.diagnose);
+  eachItem([...sim.units], (c, script) => {
+    if (!c.u.owner) script.prepare?.(c);
+  });
 
   // Champions first, then what they hold, then the team-wide effects that build on both.
   const starters = [...sim.units];
@@ -136,20 +186,7 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
   }
   for (const team of sim.teams) applyTraits(sim, team, data, o.diagnose);
   for (const team of sim.teams) applyAugments(sim, team, data, o.diagnose);
-  for (const u of starters) {
-    for (const id of u.items) {
-      const item = items.get(id);
-      const script = ITEMS[id];
-      if (!item || !script) continue;
-      script.apply({
-        u,
-        sim,
-        item,
-        row: rowReader(item.rows, 1, 'step', id, o.diagnose),
-        param: paramReader(u.params, script.params, `${id}:`),
-      });
-    }
-  }
+  eachItem(starters, (c, script) => script.apply(c));
 
   // Hand-made adjustments come last so they are exactly what the player typed in.
   for (const id of [0, 1] as const) {
@@ -222,6 +259,7 @@ function applyAugments(sim: Sim, team: Team, data: GameData, diagnose?: Set<stri
       sim,
       augment,
       row: rowReader(augment.rows, 1, 'step', id, diagnose),
+      staged: rowReader(augment.rows, sim.stage, 'step', id, diagnose),
       allies,
       param,
       picked: picker(param, script.params, allies),

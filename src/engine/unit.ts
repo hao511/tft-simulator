@@ -250,6 +250,8 @@ export class Unit implements CalcSource {
     alive: 0,
   };
   readonly hurtBy = new Map<Unit, number>();
+  /** Status effects that never stick. */
+  readonly immune = new Set<StatusKey>();
   nextBurn = 0;
 
   private readonly perm: Stats = zeroStats();
@@ -593,6 +595,7 @@ export class Unit implements CalcSource {
   }
   /** Low-level: `Sim` applies immunities and duration changes before calling this. */
   setStatus(key: StatusKey, value: number, time: number, src: Unit | null): void {
+    if (this.immune.has(key)) return;
     const until = this.sim.t + time;
     const list = (this.statuses.get(key) ?? []).filter((e) => e.until > this.sim.t);
     const same = list.find((e) => e.src === src && e.value === value);

@@ -65,11 +65,16 @@ export interface ItemCtx {
   sim: Sim;
   item: ItemDef;
   row: (name: string, fallback?: number) => number;
+  /** Tunable whose values are listed by stage. */
+  staged: (name: string) => number;
   param: <T extends ParamValue>(key: string) => T;
+  cells: (key: string) => number[];
 }
 export interface ItemScript {
   fidelity?: Fidelity;
   params?: ParamDef[];
+  /** Adds allies that come with the item, before anything is calculated. */
+  prepare?(c: ItemCtx): void;
   apply(c: ItemCtx): void;
 }
 
@@ -122,6 +127,8 @@ export interface AugmentCtx {
   sim: Sim;
   augment: AugmentDef;
   row: (name: string, fallback?: number) => number;
+  /** Tunable whose values are listed by stage. */
+  staged: (name: string) => number;
   allies: Unit[];
   param: <T extends ParamValue>(key: string) => T;
   picked: (key: string, from?: Unit[]) => Unit[];
