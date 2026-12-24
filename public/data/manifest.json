@@ -1,0 +1,45 @@
+{
+  "schema": 3,
+  "latest": "19.2b",
+  "versions": [
+    {
+      "id": "19.3-pbe",
+      "file": "set19/pbe.json",
+      "set": 19,
+      "patch": "19.3",
+      "build": "6181942",
+      "channel": "pbe",
+      "exportedAt": "2026-12-18T22:42:58.129Z",
+      "addedAt": "2026-12-24T20:04:01.345Z",
+      "hotfixes": 0,
+      "hash": "21a5a9cc833cce43",
+      "upstreamModified": "Fri, 18 Dec 2026 22:43:46 GMT"
+    },
+    {
+      "id": "19.2b",
+      "file": "set19/19.2b.json",
+      "set": 19,
+      "patch": "19.2",
+      "build": "6144448",
+      "channel": "live",
+      "exportedAt": "2026-12-15T01:39:20.527Z",
+      "addedAt": "2026-12-24T20:04:01.037Z",
+      "hotfixes": 2,
+      "hash": "41e1bf2f9c70958d",
+      "upstreamModified": "Tue, 15 Dec 2026 20:00:37 GMT"
+    },
+    {
+      "id": "19.2",
+      "file": "set19/19.2.json",
+      "set": 19,
+      "patch": "19.2",
+      "build": "6144448",
+      "channel": "live",
+      "exportedAt": "2026-12-15T01:39:20.527Z",
+      "addedAt": "2026-12-24T20:04:01.020Z",
+      "hotfixes": 0,
+      "hash": "e0f20d125e8187ea",
+      "upstreamModified": "Tue, 15 Dec 2026 20:00:37 GMT"
+    }
+  ]
+}

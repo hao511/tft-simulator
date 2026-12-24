@@ -1,0 +1,91 @@
+import { perStar } from './curves.ts';
+import { applyRowOverride } from './normalize.ts';
+import type { GameData, Hotfix, UnitDef } from './types.ts';
+
+/**
+ * Riot ships small balance changes between patches ("B patches"). The structured export is only
+ * refreshed with full patches, while DAK.GG updates its champion pages right away. Comparing the
+ * two finds those changes automatically.
+ *
+ * Both sites print the same tooltip breakdown lines in the same order, so line N on one side
+ * describes the same curve row as line N on the other.
+ */
+
+// biome-ignore lint/suspicious/noExplicitAny: raw third-party JSON
+type Raw = any;
+
+const near = (a: number, b: number, tol = 0.011) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+
+/** `Shield: 300 (AP) [300 / 350 / 475]` -> [300, 350, 475]. Percentages are skipped. */
+function tooltipTriple(line: string): number[] | null {
+  const m = /\[([^\]]+)\]\s*$/.exec(line.trim());
+  if (!m || m[1]!.includes('%')) return null;
+  const values = m[1]!.split('/').map((x) => Number(x.trim()));
+  return values.length === 3 && values.every(Number.isFinite) ? values : null;
+}
+
+/** Rows shown in the tooltip breakdown, in display order, with the values we currently have. */
+function footerRows(unit: UnitDef): { row: string; values: number[] }[] {
+  return unit.ability.footer
+    .filter((line) => line.row && unit.ability.rows[line.row] !== undefined)
+    .map((line) => ({ row: line.row!, values: perStar(unit.ability.rows[line.row!]) }));
+}
+
+/** Applies mid-patch changes and fills gaps in the export. Returns what was changed. */
+export function reconcileWithDakgg(data: GameData, dakgg: Raw): { hotfixes: Hotfix[]; notes: string[] } {
+  const hotfixes: Hotfix[] = [];
+  const notes: string[] = [];
+  const pages = new Map<string, Raw>((dakgg?.champions ?? []).map((c: Raw) => [c.ingameKey, c]));
+
+  for (const unit of data.units) {
+    const page = pages.get(unit.id);
+    if (!page) continue;
+
+    if (!unit.stats.hp[0] && page.health?.[0]) {
+      const base = page.health[0] as number;
+      unit.stats.hp = [1, 1.8, 3.24, 5.832].map((x) => Math.round(base * x));
+      notes.push(`${unit.id}: health was missing in the export, using ${base}`);
+    }
+
+    const theirs = ((page.skill?.stats ?? []) as string[]).map(tooltipTriple).filter((x) => x !== null);
+    if (!theirs.length) continue;
+    const ours = footerRows(unit);
+    const unmatchedTheirs = theirs.filter((t) => !ours.some((o) => t.every((v, i) => near(v, o.values[i]!))));
+    const unmatchedOurs = ours.filter((o) => !theirs.some((t) => t.every((v, i) => near(v, o.values[i]!))));
+    if (!unmatchedTheirs.length) continue;
+    if (unmatchedTheirs.length !== unmatchedOurs.length) {
+      notes.push(
+        `${unit.id}: tooltip mismatch left alone (theirs ${JSON.stringify(unmatchedTheirs)}, ours ${JSON.stringify(unmatchedOurs)})`,
+      );
+      continue;
+    }
+    for (const [i, to] of unmatchedTheirs.entries()) {
+      const { row, values } = unmatchedOurs[i]!;
+      const ratio = to[0]! / values[0]!;
+      if (!(ratio > 0.5 && ratio < 2)) {
+        notes.push(`${unit.id}.${row}: implausible change ${values[0]} -> ${to[0]} ignored`);
+        continue;
+      }
+      const fix = applyRowOverride(unit, row, to, 'dak.gg');
+      if (fix) hotfixes.push(fix);
+    }
+  }
+  data.hotfixes.push(...hotfixes);
+  return { hotfixes, notes };
+}
+
+export interface OverrideFile {
+  /** Hand-maintained corrections, keyed by patch. They stop applying when the patch is over. */
+  [patch: string]: { id: string; row: string; to: number[]; source: string }[];
+}
+
+export function applyOverrides(data: GameData, file: OverrideFile): Hotfix[] {
+  const applied: Hotfix[] = [];
+  for (const o of file[data.patch] ?? []) {
+    const unit = data.units.find((u) => u.id === o.id);
+    const fix = unit ? applyRowOverride(unit, o.row, o.to, o.source) : null;
+    if (fix) applied.push(fix);
+  }
+  data.hotfixes.push(...applied);
+  return applied;
+}
