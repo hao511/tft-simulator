@@ -491,6 +491,8 @@ export class Sim {
   gainMana(u: Unit, amount: number, passive = false): void {
     if (!u.alive || amount <= 0 || !u.base.mana || u.def.role?.resource === 'None') return;
     if (u.casting || this.t < u.manaLockUntil || (u.kit.lockEmpowered && u.empowered.length)) return;
+    // Champions behind a shield from their own ability do not gain mana.
+    if (u.shields.some((s) => s.src === u && s.by === 'ability')) return;
     if (passive && u.def.role && u.def.role.resource !== 'Mana') return;
     u.mana = Math.min(u.maxMana * 2, u.mana + amount * (1 + u.s.manaMul));
   }
@@ -721,7 +723,7 @@ export class Sim {
     const step = u.as * DT;
     u.cycle = u.windingUp ? u.cycle + step : Math.min(1 + step, u.cycle + step);
     if (u.casting && this.t >= u.casting.fireAt) this.release(u);
-    if (!u.alive || this.t < u.busyUntil || u.passive) return;
+    if (!u.alive || this.t < u.busyUntil || this.t < u.recoverUntil || u.passive) return;
 
     this.retarget(u);
     if (!u.windingUp && this.readyToCast(u)) {
@@ -738,8 +740,9 @@ export class Sim {
       if (!inRange) {
         u.windingUp = false;
         u.cycle = 1;
-      } else if (u.cycle >= RULES.attackWindup) {
+      } else if (u.cycle >= u.windup) {
         u.windingUp = false;
+        u.recoverUntil = this.t + RULES.attackRecovery / u.as;
         this.attack(u, t);
       }
       return;
@@ -770,6 +773,9 @@ export class Sim {
     u.casting = { fireAt: this.t + windup, target: u.target };
     u.busyUntil = this.t + Math.max(windup, pickNumber(u, kit.time, RULES.castTime));
     u.windingUp = false;
+    // The next attack starts right after the cast.
+    u.cycle = 1;
+    u.manaLockUntil = Math.max(this.t + RULES.manaLock, u.busyUntil);
     this.rec?.cast(this, u, u.target);
     u.emit('castStart');
     if (!free && cost > 0) u.emit('mana', cost);
@@ -778,7 +784,7 @@ export class Sim {
   private release(u: Unit): void {
     const { target } = u.casting!;
     u.casting = null;
-    u.manaLockUntil = this.t + Math.max(RULES.manaLock, pickNumber(u, u.kit.lock, 0));
+    u.manaLockUntil = Math.max(u.manaLockUntil, this.t + pickNumber(u, u.kit.lock, 0));
     let t = target?.targetable ? target : u.target?.targetable ? u.target : null;
     if (!t) t = this.byDistance(u.cell, this.foes(u))[0] ?? null;
     u.kit.cast!(u, t);
@@ -815,7 +821,7 @@ export class Sim {
   }
 
   /** Sends an attack on its way. Melee attacks land at once. */
-  fire(e: AttackEvent, speed: number = RULES.projectileSpeed): void {
+  fire(e: AttackEvent, speed: number = e.src.timing.speed): void {
     const d = gap(e.src.pos, e.tgt.pos);
     if (e.src.range <= 1 || d < 1.2) {
       this.land(e);
@@ -876,7 +882,7 @@ export class Sim {
     const d = gap(from, tgt.pos);
     if (d < 1.2) this.land(e);
     else {
-      const time = d / RULES.projectileSpeed;
+      const time = d / src.timing.speed;
       this.rec?.missile(this, from, tgt, time, 'attack', src);
       this.after(time, () => this.land(e));
     }

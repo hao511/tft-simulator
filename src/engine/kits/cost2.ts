@@ -8,12 +8,15 @@ import {
   closest,
   heal,
   isBias,
+  LONG,
   lowest,
   magic,
   maxBy,
   physical,
   pulse,
+  QUICK,
   ring,
+  SLOW,
   shield,
   stacksParam,
   strength,
@@ -24,7 +27,6 @@ const seraphine: Kit = {
   fidelity: 'approx',
   time: 2.5,
   windup: 0.2,
-  lock: 3.3,
   params: [
     {
       key: 'variant',
@@ -103,6 +105,7 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Ashe19: {
+    ...QUICK,
     lockEmpowered: true,
     cast(u) {
       const n = u.row('NumFlurryAttacks');
@@ -149,6 +152,7 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Ezreal19: {
+    ...QUICK,
     cast(u, t) {
       if (!t) return;
       const bias = isBias(u);
@@ -202,6 +206,7 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Jax19: {
+    ...QUICK,
     cast(u, t) {
       u.add({ as: u.row('ASonCast') });
       if (!t) return;
@@ -220,6 +225,8 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Karthus19: {
+    windup: 1,
+    time: 1.3,
     cast(u, t) {
       const { sim } = u;
       const strike = (x: Unit | null, mul: number, depth: number) => {
@@ -289,6 +296,7 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Lux19: {
+    ...SLOW,
     cast(u, t) {
       if (!t) return;
       const refund = (x: Unit, killed: boolean) => {
@@ -303,6 +311,7 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Nasus19: {
+    ...LONG,
     lock: (u) => u.row('FieldDuration'),
     castRange: 2,
     cast(u) {
@@ -324,6 +333,7 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Qiyana19: {
+    ...SLOW,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -445,6 +455,7 @@ export const cost2: Record<string, Kit> = {
   DA_Seraphine19_Indie: seraphine,
 
   DA_Tristana19: {
+    ...QUICK,
     cast(u, t) {
       if (!t) return;
       const others = closest(u, 4)

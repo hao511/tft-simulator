@@ -11,11 +11,14 @@ import {
   healOver,
   isBias,
   knockup,
+  LONG,
   magic,
   missing,
   physical,
   pulse,
+  QUICK,
   ring,
+  SLOW,
   shield,
   toward,
 } from './lib.ts';
@@ -80,6 +83,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Alune19: {
+    ...SLOW,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -110,7 +114,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Aurora19: {
-    time: 0.9,
+    windup: 0.1,
+    time: 0.6,
     castRange: Number.POSITIVE_INFINITY,
     cast(u) {
       const { sim } = u;
@@ -143,6 +148,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Garen19: {
+    ...SLOW,
     cast(u, t) {
       const total = u.calc('HealthCalc1');
       const now = u.row('PercentHealUpFront');
@@ -247,14 +253,14 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Jinx19: {
-    time: 1.6,
-    windup: 0.2,
+    time: 2,
+    windup: 0.4,
     cast(u, t) {
       const { sim } = u;
       const n = u.row('BaseMissiles') + Math.floor(Math.max(0, u.bonusAs) / u.row('BonusASPerBonusMissile'));
       const every = u.row('NumMissilesPerSimulatedAuto');
       let aim = t;
-      pulse(u, 1.4, 1.4 / n, (i) => {
+      pulse(u, 1.6, 1.6 / n, (i) => {
         aim = keepAim(u, u.target?.targetable ? u.target : aim);
         if (!aim) return;
         const roll = (i * 0.618) % 1;
@@ -275,13 +281,14 @@ export const cost4: Record<string, Kit> = {
             const h = physical(u, y);
             if (i % every === every - 1) sim.simulateAttack(u, y, h);
           },
-          { speed: 14 },
+          { speed: 11 },
         );
       });
     },
   },
 
   DA_Kayle19: {
+    ...QUICK,
     lock: (u) => u.row('Duration') + 0.5,
     init(u) {
       u.on('hit', (e) => void magic(u, e.tgt, u.calc('MagicDamageCalc1') * e.eff));
@@ -310,6 +317,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Leona19: {
+    ...SLOW,
     cast(u) {
       const { sim } = u;
       shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
@@ -373,8 +381,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Mel19: {
-    time: 1.1,
-    windup: 0.2,
+    time: 2,
+    windup: 0.4,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -382,7 +390,7 @@ export const cost4: Record<string, Kit> = {
       const share = u.row('PercentDamageOnCurrentTarget');
       const mark = `blues${u.id}`;
       sim.every(
-        0.9 / n,
+        1.6 / n,
         (i) => {
           const near = closest(u, u.row('NumEnemies'));
           const main = t.targetable ? t : near[0];
@@ -399,7 +407,7 @@ export const cost4: Record<string, Kit> = {
               magic(u, y, 'MagicDamageCalc1', { mul: 1 + bonus });
               y.vars[mark] = stacks + 1;
             },
-            { speed: 14 },
+            { speed: 11 },
           );
         },
         { owner: u, times: n },
@@ -468,6 +476,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Vayne19: {
+    ...QUICK,
     lockEmpowered: true,
     init(u) {
       const tumble = () => {
@@ -490,6 +499,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Wukong19: {
+    ...QUICK,
     cast(u) {
       const { sim } = u;
       const total = u.calc('HealthCalc1');
@@ -521,12 +531,13 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Xayah19: {
+    ...LONG,
     cast(u, t) {
       const n = u.row('NumFeathers');
       const { sim } = u;
       let aim = t;
       sim.every(
-        0.8 / n,
+        1.6 / n,
         () => {
           aim = keepAim(u, aim);
           if (!aim) return;
@@ -537,7 +548,7 @@ export const cost4: Record<string, Kit> = {
               physical(u, x);
               x.add({ armor: -Math.min(u.row('ArmorReduction'), Math.max(0, x.armor)) });
             },
-            { speed: 16 },
+            { speed: 12 },
           );
         },
         { owner: u, times: n },
@@ -546,6 +557,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Yasuo19: {
+    ...QUICK,
     castRange: 2,
     cast(u, t) {
       if (!t) return;
@@ -614,6 +626,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Yorick19: {
+    ...LONG,
     fidelity: 'approx',
     lock: 3,
     cast(u) {

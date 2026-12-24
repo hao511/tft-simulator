@@ -1,3 +1,6 @@
+/** Game units between the centers of two neighboring hexes. */
+export const HEX = 240;
+
 /**
  * Game rules that are not part of the exported data. `docs/MECHANICS.md` lists where each
  * number comes from and which ones are estimates.
@@ -14,18 +17,20 @@ export const RULES = {
 
   /** Attacks per second cannot exceed this. */
   maxAttackSpeed: 6,
-  /** Share of an attack cycle that passes before the hit or projectile is released. */
+  /** Seconds until a hit or projectile is released at base attack speed, for champions not in `timings.json`. */
   attackWindup: 0.3,
-  /** Hexes per second a basic attack projectile travels. */
-  projectileSpeed: 11,
-  /** Hexes per second. Champions walk 550 units/s and hexes are 180 units apart. */
-  moveSpeed: 550 / 180,
-  dashSpeed: 9,
+  /** Share of the attack cycle after the release during which the champion cannot cast or move yet. */
+  attackRecovery: 0.15,
+  /** Hexes per second. Champions walk 500 units/s and each hex adds 240 units of range. */
+  moveSpeed: 500 / HEX,
+  dashSpeed: 1800 / HEX,
+  /** Hexes per second of ability projectiles, and of basic attacks for champions not in `timings.json`. */
+  projectileSpeed: 2000 / HEX,
 
   /** Default time from the start of a cast to its effect, and until the champion can act again. */
-  castWindup: 0.3,
-  castTime: 0.6,
-  /** No mana is gained for this long after an ability goes off. */
+  castWindup: 0.35,
+  castTime: 1,
+  /** No mana is gained for at least this long after a cast starts, nor while the cast lasts. */
   manaLock: 1,
 
   /** Tanks gain mana from damage taken: share of pre- and post-mitigation damage, capped per hit. */

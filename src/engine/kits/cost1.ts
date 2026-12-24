@@ -16,7 +16,9 @@ import {
   missing,
   physical,
   pulse,
+  QUICK,
   ring,
+  SLOW,
   shield,
   stacksParam,
   stun,
@@ -75,6 +77,7 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Katarina19: {
+    ...QUICK,
     cast(u, t) {
       ring(u, u.cell, 1, 0.4);
       const time = u.row('CaptivateDuration');
@@ -89,6 +92,7 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Kayn19: {
+    ...QUICK,
     castRange: 2,
     init(u) {
       u.sim.onStart(() => {
@@ -179,6 +183,7 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Lillia19: {
+    ...SLOW,
     cast(u, t) {
       heal(u);
       if (!t) return;
@@ -388,6 +393,7 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Zoe19: {
+    ...SLOW,
     fidelity: 'approx',
     cast(u) {
       const { sim } = u;

@@ -3,6 +3,14 @@ import type { ParamDef } from '../script.ts';
 import type { DamageInput } from '../sim.ts';
 import type { DamageType, Hit, Unit } from '../unit.ts';
 
+/**
+ * How long casting takes. Exact cast times are not part of the public data, so abilities are
+ * grouped by the length of their animation; without a group they use the defaults in `rules.ts`.
+ */
+export const QUICK = { windup: 0.2, time: 0.5 };
+export const SLOW = { windup: 0.5, time: 1.5 };
+export const LONG = { windup: 0.5, time: 2 };
+
 /** Shared vocabulary for champion scripts. Amounts can be numbers or formula names. */
 type Amount = number | string;
 const value = (u: Unit, a: Amount): number => (typeof a === 'number' ? a : u.calc(a));

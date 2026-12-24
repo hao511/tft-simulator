@@ -6,6 +6,7 @@ import { RULES } from './rules.ts';
 import type { Kit, ParamValue } from './script.ts';
 import type { Sim, Team } from './sim.ts';
 import { type Bonus, type Buff, type BuffOptions, STAT_KEYS, type Stats, zeroStats } from './stats.ts';
+import { type AttackTiming, attackTiming } from './timing.ts';
 
 export type DamageType = 'physical' | 'magic' | 'true';
 /** `proc` covers items, traits and augments; `dot` is damage over time that cannot trigger anything. */
@@ -172,6 +173,7 @@ export class Unit implements CalcSource {
   ability: AbilityDef;
   base: { hp: number; ad: number } & Omit<UnitStats, 'hp' | 'ad'>;
   role: RoleRules | null;
+  readonly timing: AttackTiming;
 
   /** Id of the scenario entry this champion came from. */
   setupId = '';
@@ -217,6 +219,8 @@ export class Unit implements CalcSource {
   /** Progress of the attack cycle, 1 = ready. */
   cycle = 1;
   windingUp = false;
+  /** The follow-through of the last attack ends here. */
+  recoverUntil = 0;
   casting: { fireAt: number; target: Unit | null } | null = null;
   busyUntil = 0;
   manaLockUntil = 0;
@@ -268,6 +272,7 @@ export class Unit implements CalcSource {
     this.base = { ...def.stats, hp: def.stats.hp[i]!, ad: def.stats.ad[i]! };
     this.startMana = def.stats.manaStart;
     this.role = def.role ? sim.data.roles[def.role.cls] : null;
+    this.timing = attackTiming(def);
     this.traits = new Set(def.traits);
     this.cell = cell;
     this.startCell = cell;
@@ -421,6 +426,11 @@ export class Unit implements CalcSource {
     let sum = 0;
     for (const s of this.shields) sum += s.amount;
     return sum;
+  }
+
+  /** Share of the attack cycle that passes before the hit or projectile is released. */
+  get windup(): number {
+    return Math.min(0.6, this.timing.windup * this.base.as);
   }
 
   /** Bonus attributes compared to the champion's own. */

@@ -9,12 +9,15 @@ import {
   heal,
   isBias,
   isStrongest,
+  LONG,
   magic,
   maxBy,
   minBy,
   physical,
   pulse,
+  QUICK,
   ring,
+  SLOW,
   shield,
   stacksParam,
   strength,
@@ -36,6 +39,7 @@ export function cellBehind(u: Unit, t: Unit): number {
 
 export const cost3: Record<string, Kit> = {
   DA_Amumu19: {
+    ...QUICK,
     cast(u) {
       heal(u);
       for (const x of closest(u, u.row('NumTargets'))) {
@@ -75,6 +79,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Briar19: {
+    ...SLOW,
     lockEmpowered: true,
     cast(u, t) {
       const { sim } = u;
@@ -101,6 +106,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Draven19: {
+    ...SLOW,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -159,6 +165,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Evelynn19: {
+    ...QUICK,
     init(u) {
       const { sim } = u;
       sim.onStart(() => {
@@ -194,6 +201,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Galio19: {
+    ...SLOW,
     castRange: Number.POSITIVE_INFINITY,
     cast(u) {
       shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
@@ -311,6 +319,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Swain19: {
+    ...SLOW,
     castRange: 2,
     cast(u) {
       if (u.vars.demon) {
@@ -333,6 +342,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Syndra19: {
+    ...QUICK,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -390,6 +400,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Viego19: {
+    ...LONG,
     params: [stacksParam('Takedowns this game', '本場參與擊殺數', 200)],
     init(u) {
       u.stack = u.param('stacks', 0);

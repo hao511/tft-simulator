@@ -12,11 +12,14 @@ import {
   healOver,
   isBias,
   knockup,
+  LONG,
   magic,
   maxBy,
   physical,
   pulse,
+  QUICK,
   ring,
+  SLOW,
   shield,
   stun,
   toward,
@@ -121,6 +124,9 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Aphelios19: {
+    windup: 2,
+    time: 3,
+    lock: (u) => u.row('PostCaseASDuration'),
     init(u) {
       const max = u.row('HeartsteelStan_MaxChakrams');
       const equip = (n: number) => {
@@ -161,7 +167,8 @@ export const cost5: Record<string, Kit> = {
 
   DA_BaronNashor19: {
     fidelity: 'approx',
-    time: 1,
+    windup: 0.5,
+    time: 2,
     castRange: Number.POSITIVE_INFINITY,
     init(u) {
       u.setStatus('unstoppable', 1, 999, u);
@@ -220,6 +227,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Gwen19: {
+    windup: 0.8,
+    time: 2.5,
     init(u) {
       u.on('hit', (e) => {
         if (!e.main) return;
@@ -248,6 +257,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Janna19: {
+    ...SLOW,
     cast(u) {
       const { sim } = u;
       for (const x of closest(u, u.row('NumMissiles'))) {
@@ -334,7 +344,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Mordekaiser19: {
-    time: 0.9,
+    windup: 1,
+    time: 1.5,
     castRange: 3,
     cast(u, t) {
       const { sim } = u;
@@ -368,6 +379,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Nidalee19: {
+    ...SLOW,
     fidelity: 'approx',
     init(u) {
       const cat = u.sim.data.units.find((x) => x.id === COUGAR)?.stats;
@@ -428,6 +440,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Nunu19: {
+    ...QUICK,
     fidelity: 'approx',
     castRange: Number.POSITIVE_INFINITY,
     init(u) {
@@ -511,6 +524,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Rell19: {
+    ...LONG,
     castRange: 2,
     cast(u, t) {
       const { sim } = u;
@@ -588,6 +602,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Sona19: {
+    ...LONG,
     castRange: Number.POSITIVE_INFINITY,
     params: [
       {
@@ -626,7 +641,7 @@ export const cost5: Record<string, Kit> = {
             .filter((x) => x.counts)
             .sort((a, b) => a.hpFrac - b.hpFrac)
             .slice(0, u.row('PassiveNumAllies'));
-          for (const p of pals) shield(u, 'ShieldCalc1', u.row('PassiveDuration'), p);
+          for (const p of pals) sim.shield(u, p, u.calc('ShieldCalc1'), u.row('PassiveDuration'), 'passive');
         },
         { owner: u },
       );
@@ -644,6 +659,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Taliyah19: {
+    ...LONG,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -689,6 +705,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Teemo19: {
+    ...LONG,
     init(u) {
       const { sim } = u;
       const key = `viral${u.id}`;
