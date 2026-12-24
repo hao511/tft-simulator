@@ -40,6 +40,7 @@ export const MESSAGES = m({
   health: { en: 'Player health', zh: '玩家血量' },
   gold: { en: 'Gold', zh: '金幣' },
   onBoard: { en: '{n}/{max} on board', zh: '上場 {n}/{max}' },
+  teamFacts: { en: 'Lv. {level} · {health} HP', zh: '等級 {level} · 血量 {health}' },
   traits: { en: 'Traits', zh: '羈絆' },
   augments: { en: 'Augments', zh: '強化符文' },
   addAugment: { en: 'Add augment', zh: '新增強化符文' },
@@ -178,7 +179,7 @@ export const MESSAGES = m({
   enemyWins: { en: 'The opponent wins', zh: '敵方獲勝' },
   draw: { en: 'Draw: a loss for both', zh: '平手（雙方皆算落敗）' },
   survivors: { en: '{n} left', zh: '剩 {n} 位' },
-  playerDamage: { en: '−{n} player health', zh: '玩家扣 {n} 血' },
+  loses: { en: '{side} −{n} health', zh: '{side}扣 {n} 血' },
 
   stats: { en: 'Damage', zh: '數據' },
   log: { en: 'Log', zh: '紀錄' },
@@ -217,7 +218,7 @@ export const MESSAGES = m({
   evHit: { en: '{s} hits {d} for {v}', zh: '{s}對{d}造成 {v}' },
   evHeal: { en: '{d} heals {v}', zh: '{d}回復 {v}' },
   evShield: { en: '{d} gains a {v} shield', zh: '{d}獲得 {v} 護盾' },
-  evStatus: { en: '{d}: {k} for {v} s', zh: '{d}{k} {v} 秒' },
+  evStatus: { en: '{d}: {k} for {v} s', zh: '{d}：{k} {v} 秒' },
   evCrit: { en: 'critical', zh: '暴擊' },
 
   // series
@@ -240,6 +241,12 @@ export const MESSAGES = m({
   seconds: { en: '{n} s', zh: '{n} 秒' },
 
   // boards dialog
+  boardsHint: {
+    en: 'Keep boards for later or bring them in from elsewhere.',
+    zh: '保存盤面留待日後使用，或從其他地方匯入。',
+  },
+  loaded: { en: 'Loaded: {name}', zh: '已載入：{name}' },
+  saved: { en: 'Saved', zh: '已儲存' },
   saveCurrent: { en: 'Save current boards', zh: '儲存目前盤面' },
   boardName: { en: 'Name', zh: '名稱' },
   save: { en: 'Save', zh: '儲存' },
@@ -268,7 +275,21 @@ export const MESSAGES = m({
     zh: '有 {n} 項在此版本中不存在，已略過。',
   },
 
+  // about dialog
+  coverage: { en: 'What is simulated', zh: '模擬範圍' },
+  coverageFull: { en: 'Full', zh: '完整' },
+  coverageApprox: { en: 'Partly estimated', zh: '部分為估計' },
+  coverageNone: { en: 'No combat effect', zh: '不影響戰鬥' },
+  coverageMissing: { en: 'Missing', zh: '尚未支援' },
+  shortcuts: { en: 'Keyboard', zh: '鍵盤操作' },
+  dataSources: { en: 'Data and credits', zh: '資料來源' },
+  sourceCode: { en: 'Source code', zh: '原始碼' },
+
   // misc
+  previewFailed: {
+    en: 'These boards cannot be simulated. Please report this with a share link.',
+    zh: '這組盤面無法模擬，歡迎附上分享連結回報。',
+  },
   loading: { en: 'Loading game data…', zh: '正在載入遊戲資料…' },
   loadFailed: { en: 'The game data could not be loaded.', zh: '無法載入遊戲資料。' },
   retry: { en: 'Try again', zh: '重試' },

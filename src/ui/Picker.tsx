@@ -84,13 +84,6 @@ export function ChampionPicker({ data }: { data: GameData }) {
       <div className="filters">
         <SideSwitch />
         <SearchField value={query} onChange={setQuery} />
-        <TraitSelect
-          data={data}
-          value={trait}
-          label={t('allTraits')}
-          empty={t('allTraits')}
-          onChange={(x) => setTrait(x ?? '')}
-        />
         <Segmented
           className="cost-filter"
           label={t('cost', { n: '' })}
@@ -101,6 +94,13 @@ export function ChampionPicker({ data }: { data: GameData }) {
             ...[1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n), title: t('cost', { n }) })),
             { value: 0, label: t('other') },
           ]}
+        />
+        <TraitSelect
+          data={data}
+          value={trait}
+          label={t('allTraits')}
+          empty={t('allTraits')}
+          onChange={(x) => setTrait(x ?? '')}
         />
       </div>
       <div className="picker-list">

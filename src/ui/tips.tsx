@@ -6,7 +6,7 @@ import { traitFidelity } from '../engine/effects/traits.ts';
 import { kitFor } from '../engine/kits/index.ts';
 import type { TraitCount } from '../engine/roster.ts';
 import type { Unit } from '../engine/unit.ts';
-import { useLang } from '../i18n/index.ts';
+import { type Lang, useLang } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/messages.ts';
 import { AugmentArt, costClass, FidelityNote, ItemArt, TraitArt, UnitArt } from './common.tsx';
 import { abilityResolver, augmentResolver, Describe, itemResolver, traitResolver, unitResolver } from './Describe.tsx';
@@ -27,11 +27,8 @@ const ROLES: Record<string, Loc> = {
   Magic: { en: 'Magic', zh: '魔攻' },
   Hybrid: { en: 'Hybrid', zh: '混傷' },
 };
-export const roleName = (def: UnitDef, loc: (x: Loc) => string): string => {
-  if (!def.role) return '';
-  const space = loc({ en: ' ', zh: '' });
-  return `${loc(ROLES[def.role.dmg]!)}${space}${loc(ROLES[def.role.cls]!)}`;
-};
+export const roleName = (def: UnitDef, lang: Lang): string =>
+  def.role ? [def.role.dmg, def.role.cls].map((x) => ROLES[x]![lang]).join(lang === 'en' ? ' ' : '') : '';
 
 export function TraitNames({ data, ids }: { data: GameData; ids: readonly string[] }) {
   const { loc } = useLang();
@@ -52,7 +49,7 @@ export function TraitNames({ data, ids }: { data: GameData; ids: readonly string
 
 /** Name, picture and ability of a champion. With `unit`, the numbers are the ones it fights with. */
 export function UnitTip({ data, def, unit, variant }: UnitTipProps) {
-  const { loc, t } = useLang();
+  const { loc, t, lang } = useLang();
   const s = def.stats;
   const star = (list: number[]) => list.slice(0, 3).join('/');
   return (
@@ -62,7 +59,7 @@ export function UnitTip({ data, def, unit, variant }: UnitTipProps) {
         <div>
           <strong>{loc(def.name)}</strong>
           <span className="muted">
-            {[def.shop ? t('cost', { n: def.cost }) : t('notInShop'), roleName(def, loc)].filter(Boolean).join(' · ')}
+            {[def.shop ? t('cost', { n: def.cost }) : t('notInShop'), roleName(def, lang)].filter(Boolean).join(' · ')}
           </span>
           <TraitNames data={data} ids={unit ? [...unit.traits] : def.traits} />
         </div>

@@ -28,11 +28,13 @@ export function Art({ src, name, className }: { src: string | undefined; name: s
 
 export function UnitArt({ data, def }: { data: GameData; def: UnitDef }) {
   const { loc } = useLang();
-  return <Art src={unitImage(data, def)} name={loc(def.name)} />;
+  const { src, glyph } = unitImage(data, def);
+  return <Art src={src} name={loc(def.name)} className={glyph ? 'art-glyph' : ''} />;
 }
 export function ItemArt({ data, item }: { data: GameData; item: ItemDef }) {
   const { loc } = useLang();
-  return <Art src={itemImage(data, item)} name={loc(item.name)} className="art-item" />;
+  const { src, glyph } = itemImage(data, item);
+  return <Art src={src} name={loc(item.name)} className={`art-item ${glyph ? 'art-glyph' : ''}`} />;
 }
 export function AugmentArt({ data, augment }: { data: GameData; augment: AugmentDef }) {
   const { loc } = useLang();
@@ -82,7 +84,7 @@ export function IconButton(props: {
 
 export function Segmented<T extends string | number>(props: {
   value: T;
-  options: { value: T; label: ReactNode; title?: string }[];
+  options: { value: T; label: ReactNode; title?: string; disabled?: boolean }[];
   onChange: (v: T) => void;
   label: string;
   className?: string;
@@ -94,6 +96,7 @@ export function Segmented<T extends string | number>(props: {
           key={o.value}
           type="button"
           title={o.title}
+          disabled={o.disabled}
           aria-pressed={o.value === props.value}
           onClick={() => props.onChange(o.value)}
         >

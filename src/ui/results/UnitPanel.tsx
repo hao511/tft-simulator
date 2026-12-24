@@ -41,7 +41,7 @@ export function UnitPanel({ data, watched }: { data: GameData; watched: Watched 
           <strong>
             {loc(def.name)} <Stars n={unit.star} />
           </strong>
-          <span className="muted">{roleName(def, loc)}</span>
+          <span className="muted">{roleName(def, lang)}</span>
         </div>
         <div className="slots">
           {unit.items.map((id, i) => {

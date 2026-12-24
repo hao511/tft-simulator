@@ -36,90 +36,94 @@ export function SelectedStrip({ data, preview }: { data: GameData; preview: Prev
         <UnitArt data={data} def={def} />
       </span>
       <div className="strip-main">
-        <strong>{loc(def.name)}</strong>
-        <fieldset className="star-picker" aria-label={t('star')}>
-          {[1, 2, 3, 4].map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={`stars-${n}`}
-              aria-label={`${n}★`}
-              aria-pressed={unit.star === n}
-              onClick={() =>
+        <div className="strip-row">
+          <strong>{loc(def.name)}</strong>
+          <div className="strip-actions">
+            <IconButton
+              icon="copy"
+              label={t('duplicate')}
+              onClick={() => {
+                const uid = edit(
+                  (s) => duplicateUnit(s, selected, def),
+                  undefined,
+                  (r) => r !== null,
+                );
+                if (uid) select(uid);
+              }}
+            />
+            <IconButton
+              icon="swap"
+              label={t('switchSide')}
+              onClick={() => {
                 edit((s) => {
-                  findUnit(s, selected)!.unit.star = n;
-                })
-              }
-            >
-              {n}★
-            </button>
-          ))}
-        </fieldset>
-      </div>
-      <div className="slots">
-        {Array.from({ length: Math.max(MAX_ITEMS, unit.items.length) }, (_, i) => {
-          const item = data.items.find((x) => x.id === unit.items[i]);
-          const key = `${i}-${item?.id ?? ''}`;
-          if (!item) {
-            return (
+                  const spot = freeSpot(s, other, def);
+                  if (spot) moveUnit(s, selected, spot);
+                });
+                select(selected);
+              }}
+            />
+            <IconButton
+              icon="trash"
+              label={t('remove')}
+              onClick={() => {
+                edit((s) => removeUnit(s, selected));
+                select(null);
+              }}
+            />
+          </div>
+        </div>
+        <div className="strip-row">
+          <fieldset className="star-picker" aria-label={t('star')}>
+            {[1, 2, 3, 4].map((n) => (
               <button
-                key={key}
+                key={n}
                 type="button"
-                className="slot"
-                aria-label={t('emptySlot')}
-                title={t('emptySlot')}
-                onClick={() => setTab('items')}
-              />
-            );
-          }
-          return (
-            <button
-              key={key}
-              type="button"
-              className="slot filled"
-              aria-label={t('removeItem', { name: loc(item.name) })}
-              onClick={() => edit((s) => removeItem(findUnit(s, selected)!.unit, i))}
-              onPointerDown={(e) => press(e, { kind: 'item', id: item.id, from: { uid: selected, index: i } })}
-              {...tip(() => <ItemTip data={data} item={item} stage={scenario.stage} />)}
-            >
-              <ItemArt data={data} item={item} />
-              <FidelityDot value={itemFidelity(item)} />
-            </button>
-          );
-        })}
-      </div>
-      <div className="strip-actions">
-        <IconButton
-          icon="copy"
-          label={t('duplicate')}
-          onClick={() => {
-            const uid = edit(
-              (s) => duplicateUnit(s, selected, def),
-              undefined,
-              (r) => r !== null,
-            );
-            if (uid) select(uid);
-          }}
-        />
-        <IconButton
-          icon="swap"
-          label={t('switchSide')}
-          onClick={() => {
-            edit((s) => {
-              const spot = freeSpot(s, other, def);
-              if (spot) moveUnit(s, selected, spot);
-            });
-            select(selected);
-          }}
-        />
-        <IconButton
-          icon="trash"
-          label={t('remove')}
-          onClick={() => {
-            edit((s) => removeUnit(s, selected));
-            select(null);
-          }}
-        />
+                className={`stars-${n}`}
+                aria-label={`${n}★`}
+                aria-pressed={unit.star === n}
+                onClick={() =>
+                  edit((s) => {
+                    findUnit(s, selected)!.unit.star = n;
+                  })
+                }
+              >
+                {n}★
+              </button>
+            ))}
+          </fieldset>
+          <div className="slots">
+            {Array.from({ length: Math.max(MAX_ITEMS, unit.items.length) }, (_, i) => {
+              const item = data.items.find((x) => x.id === unit.items[i]);
+              const key = `${i}-${item?.id ?? ''}`;
+              if (!item) {
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="slot"
+                    aria-label={t('emptySlot')}
+                    title={t('emptySlot')}
+                    onClick={() => setTab('items')}
+                  />
+                );
+              }
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className="slot filled"
+                  aria-label={t('removeItem', { name: loc(item.name) })}
+                  onClick={() => edit((s) => removeItem(findUnit(s, selected)!.unit, i))}
+                  onPointerDown={(e) => press(e, { kind: 'item', id: item.id, from: { uid: selected, index: i } })}
+                  {...tip(() => <ItemTip data={data} item={item} stage={scenario.stage} />)}
+                >
+                  <ItemArt data={data} item={item} />
+                  <FidelityDot value={itemFidelity(item)} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -201,7 +205,7 @@ const GLOVES = /ThiefsGloves|HeavenlyPrayer/;
 
 /** Everything about the selected champion that can be changed or is worth knowing. */
 export function Details({ data, preview }: { data: GameData; preview: Preview }) {
-  const { t, loc } = useLang();
+  const { t, loc, lang } = useLang();
   const { scenario, selected, edit } = useStore();
   const [more, setMore] = useState(false);
   const found = findUnit(scenario, selected);
@@ -238,7 +242,7 @@ export function Details({ data, preview }: { data: GameData; preview: Preview })
     <div className="details">
       <p className="details-head">
         <span className="muted">
-          {[def.shop || r.base.shop ? t('cost', { n: def.cost }) : t('notInShop'), roleName(def, loc)]
+          {[def.shop || r.base.shop ? t('cost', { n: def.cost }) : t('notInShop'), roleName(def, lang)]
             .filter(Boolean)
             .join(' · ')}
         </span>

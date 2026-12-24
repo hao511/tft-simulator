@@ -1,0 +1,658 @@
+/* Colors, type and form controls. */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0e1418;
+  --panel: #151d23;
+  --raised: #1c262e;
+  --hover: #24303a;
+  --line: #2a3740;
+  --line-strong: #3b4b56;
+  --text: #e6ecef;
+  --muted: #93a3ad;
+  --ink: #0b1013;
+
+  --gold: #e3b75a;
+  --you: #3fc1a5;
+  --enemy: #ef6a5b;
+  --you-fill: #1fa386;
+  --enemy-fill: #e0594a;
+  --draw-fill: #7f8b94;
+  --bad: #ff8a7a;
+
+  --physical: #f08a4b;
+  --ap: #6fb7ff;
+  --as: #e8d27a;
+  --heal: #6fce8a;
+  --armor: #d9a066;
+  --mr: #7fb0e8;
+  --mana: #4f9ff5;
+  --crit: #f2c14e;
+  --vamp: #e0607a;
+  --shield: #dfe6ea;
+  --magic: #62b3ff;
+
+  /* Parts of damage bars. Physical, magic and true damage keep the colors they have in the game. */
+  --part-physical: #d9713a;
+  --part-magic: #3d8fe0;
+  --part-true: #cfd8dd;
+  --part-taken: #7a92a3;
+  --part-healing: #3fae6a;
+  --part-shielding: #b9c5cc;
+
+  --cost-0: #6f7d87;
+  --cost-1: #8b98a3;
+  --cost-2: #3fae6a;
+  --cost-3: #3f8fe0;
+  --cost-4: #b35be0;
+  --cost-5: #e8b23a;
+
+  --radius: 8px;
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px / 1.5 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+body.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+body.dragging * {
+  cursor: grabbing;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+fieldset {
+  min-width: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+h4 {
+  font-size: 13px;
+  font-weight: 600;
+}
+a {
+  color: var(--ap);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted);
+}
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.hint.warn {
+  color: var(--gold);
+}
+.panel-hint {
+  padding: 24px 12px;
+  text-align: center;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- buttons ---- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  white-space: nowrap;
+}
+.button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.button.primary {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: none;
+}
+.button.primary:hover:not(:disabled) {
+  background: #efc873;
+}
+.button.big {
+  min-height: 40px;
+  padding: 6px 22px;
+  font-size: 16px;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.icon-button:hover:not(:disabled),
+.icon-button.on {
+  background: var(--hover);
+  color: var(--text);
+}
+.icon-button.spinning .icon {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.segmented button {
+  flex: 1 1 auto;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 5px;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+}
+.segmented button:hover:not(:disabled) {
+  color: var(--text);
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 4px;
+  color: var(--muted);
+  text-align: center;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom-color: var(--gold);
+}
+.tabs button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---- fields ---- */
+
+select,
+input[type="text"],
+input[type="search"],
+.number {
+  min-height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+select {
+  max-width: 100%;
+  padding: 0 6px;
+  cursor: pointer;
+}
+input[type="text"],
+input[type="search"] {
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+}
+select:hover,
+input:hover,
+.number:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.number {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+}
+.number:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.number input {
+  width: 100%;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  text-align: center;
+  outline: none;
+  box-shadow: none;
+  appearance: textfield;
+}
+.number input::-webkit-inner-spin-button {
+  display: none;
+}
+.number button {
+  flex: none;
+  width: 26px;
+  height: 32px;
+  color: var(--muted);
+  text-align: center;
+}
+.number button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.number .suffix {
+  flex: none;
+  padding-right: 8px;
+  color: var(--muted);
+}
+
+.field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.field > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.switch .track {
+  flex: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--line);
+  transition: background 0.12s;
+}
+.switch .track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.12s;
+}
+.switch input:checked + .track {
+  background: var(--gold);
+}
+.switch input:checked + .track::after {
+  transform: translateX(14px);
+  background: var(--ink);
+}
+.switch input:focus-visible + .track {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 9px;
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px;
+}
+.chip .icon {
+  width: 10px;
+  height: 10px;
+}
+.chip-unit {
+  padding-left: 3px;
+}
+.chip-unit .art {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--gold) 22%, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+/* ---- pictures ---- */
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art-text {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: center;
+}
+.art-glyph {
+  object-fit: contain;
+  padding: 15%;
+  background: var(--raised);
+}
+.gicon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.13em;
+}
+
+.cost-0 {
+  --cost: var(--cost-0);
+}
+.cost-1 {
+  --cost: var(--cost-1);
+}
+.cost-2 {
+  --cost: var(--cost-2);
+}
+.cost-3 {
+  --cost: var(--cost-3);
+}
+.cost-4 {
+  --cost: var(--cost-4);
+}
+.cost-5 {
+  --cost: var(--cost-5);
+}
+.tier-silver {
+  --tier: #a9b8c4;
+}
+.tier-gold {
+  --tier: #e0b13d;
+}
+.tier-prismatic {
+  --tier: #c99cf0;
+}
+.team-0 {
+  --team: var(--you);
+  --team-fill: var(--you-fill);
+}
+.team-1 {
+  --team: var(--enemy);
+  --team-fill: var(--enemy-fill);
+}
+
+.stars {
+  color: #c08d62;
+  letter-spacing: -0.06em;
+}
+.stars-2 {
+  color: #cfdae0;
+}
+.stars-3 {
+  color: #f5cd55;
+}
+.stars-4 {
+  color: #7ef0cf;
+}
+
+.dot {
+  flex: none;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dot-approx,
+.dot-auto {
+  background: var(--gold);
+}
+.dot-noncombat {
+  background: var(--line-strong);
+}
+.dot-missing {
+  background: var(--bad);
+}
+.fidelity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.fidelity::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--heal);
+}
+.fidelity-approx::before,
+.fidelity-auto::before {
+  background: var(--gold);
+}
+.fidelity-noncombat::before {
+  background: var(--line-strong);
+}
+.fidelity-missing::before {
+  background: var(--bad);
+}
+
+/* Trait emblems: a hexagon in the color of the reached level. */
+.trait-art {
+  --style: #46545e;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 29px;
+  padding: 5px;
+  background: var(--style);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.trait-art .art {
+  object-fit: contain;
+  background: none;
+}
+.trait-art:not(.style-0) .art {
+  filter: brightness(0);
+}
+.trait-art .art-text {
+  color: var(--text);
+  font-size: 9px;
+}
+.style-1 {
+  --style: #b3805a;
+}
+.style-2 {
+  --style: #a9b8c4;
+}
+.style-3 {
+  --style: #e0b13d;
+}
+.style-4 {
+  --style: #e0b13d;
+}
+.trait-art.style-5 {
+  background: linear-gradient(135deg, #f7b7d3, #c5b3f7 45%, #9fe3e8);
+}
+.style-6 {
+  --style: #e8763a;
+}
+
+/* ---- text from the game ---- */
+
+.describe {
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.describe .val {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tx-magic {
+  color: #7cc0ff;
+}
+.tx-physical {
+  color: #ff9f68;
+}
+.tx-true {
+  color: #fff;
+}
+.tx-health {
+  color: #86dd9d;
+}
+.tx-mana {
+  color: #7fb8ff;
+}
+.tx-stat,
+.tx-bright {
+  color: #fff;
+}
+.tx-keyword {
+  color: #f3d48c;
+}
+.tx-radiant {
+  color: #ffe08a;
+}
+.tx-rules,
+.tx-conditional,
+.tx-dim,
+.tx-default {
+  color: var(--muted);
+}
+.tx-statreduced {
+  color: var(--bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

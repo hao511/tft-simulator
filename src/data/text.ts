@@ -56,6 +56,9 @@ const icons = (s: string | undefined): string[] =>
     .filter(Boolean);
 const styleName = (s: string): string => s.replace(/^color/, '').toLowerCase();
 
+/** Style of passages that are not shown at all. */
+const HIDDEN = 'hide';
+
 const cache = new Map<string, Token[]>();
 
 export function tokenize(source: string): Token[] {
@@ -63,7 +66,9 @@ export function tokenize(source: string): Token[] {
   if (known) return known;
   const out: Token[] = [];
   const styles: string[] = [];
+  const hidden = () => styles.includes(HIDDEN);
   const text = (v: string) => {
+    if (hidden()) return;
     const parts = v.split(/\r?\n|<br\s*\/?>/i);
     parts.forEach((p, i) => {
       if (i > 0) out.push({ t: 'break' });
@@ -81,6 +86,7 @@ export function tokenize(source: string): Token[] {
       continue;
     }
     const a = attributes(rest!);
+    if (self && hidden()) continue;
     if (name === 'TFTCurveTable' || name === 'TFTAttribute') {
       const ref = a.attributeid ?? '';
       const [group, id] = ref.includes('.') ? (ref.split('.') as [string, string]) : ['', ref];
@@ -99,8 +105,9 @@ export function tokenize(source: string): Token[] {
     } else if (name === 'br') {
       out.push({ t: 'break' });
     } else if (!self) {
-      // Conditional styles only matter while playing; the inactive look is the neutral one.
-      styles.push(name === 'TFTConditionalStyle' ? 'conditional' : styleName(name!));
+      // Some passages exist twice, for an active and an inactive upgrade. The latter is the neutral one.
+      const conditional = name === 'TFTConditionalStyle';
+      styles.push(conditional ? styleName(a.inactivestyle ?? styles[styles.length - 1] ?? '') : styleName(name!));
     }
   }
   if (last < source.length) text(source.slice(last));

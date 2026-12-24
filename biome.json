@@ -4,5 +4,11 @@
   "files": { "includes": ["**", "!public/data", "!dist"] },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
   "javascript": { "formatter": { "quoteStyle": "single" } },
-  "linter": { "rules": { "preset": "recommended", "style": { "noNonNullAssertion": "off" } } }
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "complexity": { "noImportantStyles": "off" },
+      "style": { "noNonNullAssertion": "off", "noDescendingSpecificity": "off" }
+    }
+  }
 }

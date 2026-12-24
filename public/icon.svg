@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>TFT Combat Simulator</title>
+  <path d="M16 1.500 28.600 8.800v14.400L16 30.500 3.400 23.200V8.800z" fill="#e3b75a" />
+  <path d="m9.500 9 13 13.500M22.500 9l-13 13.500" stroke="#0e1418" stroke-width="3" stroke-linecap="round" />
+</svg>

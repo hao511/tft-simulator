@@ -141,7 +141,7 @@ export function ReplayBar({ watched }: { watched: Watched }) {
   };
   const over = now >= end;
   const winner = result.winner < 0 ? t('draw') : result.winner ? t('enemyWins') : t('youWin');
-  const loser = result.winner === 0 ? 1 : 0;
+  const loss = (side: Side) => t('loses', { side: side ? t('enemy') : t('you'), n: result.playerDamage[side] });
   return (
     <div className="control-bar replay-bar">
       <Timeline watched={watched} />
@@ -175,11 +175,10 @@ export function ReplayBar({ watched }: { watched: Watched }) {
           <>
             <strong>{winner}</strong>
             <span>
-              {result.winner >= 0
-                ? `${t('survivors', { n: result.survivors[result.winner as Side] })} · ${
-                    loser ? t('enemy') : t('you')
-                  } ${t('playerDamage', { n: result.playerDamage[loser] })}`
-                : t('playerDamage', { n: result.playerDamage[0] })}
+              {(result.winner < 0
+                ? ([0, 1] as const).map(loss)
+                : [t('survivors', { n: result.survivors[result.winner as Side] }), loss(result.winner ? 0 : 1)]
+              ).join(' · ')}
             </span>
           </>
         )}
@@ -230,7 +229,7 @@ function Timeline({ watched }: { watched: Watched }) {
         aria-label={t('timeline')}
         min={0}
         max={end || 1}
-        step={0.01}
+        step="any"
         value={now}
         onPointerDown={() => {
           setResume(playing);

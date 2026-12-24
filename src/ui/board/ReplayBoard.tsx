@@ -2,15 +2,7 @@ import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
 import type { GameData, UnitDef } from '../../data/types.ts';
 import { findUnit } from '../../engine/extra.ts';
 import { direction, type Point } from '../../engine/hex.ts';
-import {
-  FLAG_CASTING,
-  FLAG_KEYS,
-  FRAME,
-  type FxEvent,
-  type Replay,
-  type ReplayEvent,
-  type ReplayUnit,
-} from '../../engine/recorder.ts';
+import { FLAG_CASTING, FLAG_KEYS, FRAME, type FxEvent, type Replay, type ReplayUnit } from '../../engine/recorder.ts';
 import { resolveTeam } from '../../engine/roster.ts';
 import { useLang } from '../../i18n/index.ts';
 import { STATUS_NAMES } from '../../i18n/messages.ts';
@@ -203,13 +195,15 @@ const COLORS: Record<string, string> = {
   fire: '#ff7b45',
 };
 const NUMBER_TIME = 0.8;
-/** Smaller numbers would only cover the board. */
-const MIN_NUMBER = 20;
+/** Numbers below this share of an average champion's health would only cover the board. */
+const MIN_NUMBER = 0.02;
+/** Room above the board, in hexes, for numbers of champions in the top row. */
+const HEADROOM = 0.45;
 
 /** Everything drawn on top of the arena that is not a champion. */
 function Effects({ replay }: { replay: Replay }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const numbers = useMemo(() => mergeNumbers(replay.events), [replay]);
+  const numbers = useMemo(() => mergeNumbers(replay), [replay]);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
@@ -227,6 +221,7 @@ function Effects({ replay }: { replay: Replay }) {
       const unit = w / BOARD.width;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, w, h);
+      ctx.translate(0, HEADROOM * unit);
       for (const f of replay.fx) {
         if (f.t > t) break;
         if (t - f.t < f.time) drawFx(ctx, unit, replay, f, t);
@@ -242,7 +237,7 @@ function Effects({ replay }: { replay: Replay }) {
       resize.disconnect();
     };
   }, [replay, numbers]);
-  return <canvas ref={ref} className="effects" />;
+  return <canvas ref={ref} className="effects" style={{ '--headroom': HEADROOM } as CSSProperties} />;
 }
 
 function drawFx(ctx: CanvasRenderingContext2D, u: number, replay: Replay, f: FxEvent, t: number): void {
@@ -275,7 +270,8 @@ function drawFx(ctx: CanvasRenderingContext2D, u: number, replay: Replay, f: FxE
     }
   } else if (f.k === 'area') {
     const r = Math.max(0.35, (f.r ?? 1) + 0.35) * u;
-    ctx.globalAlpha = 0.55 * (1 - p);
+    // The larger the area, the fainter, so that it never hides who stands in it.
+    ctx.globalAlpha = Math.min(0.5, 0.42 / Math.sqrt(f.r || 1)) * (1 - p);
     const glow = ctx.createRadialGradient(from.x * u, from.y * u, r * 0.2, from.x * u, from.y * u, r);
     glow.addColorStop(0, 'transparent');
     glow.addColorStop(1, color);
@@ -283,9 +279,6 @@ function drawFx(ctx: CanvasRenderingContext2D, u: number, replay: Replay, f: FxE
     ctx.beginPath();
     ctx.arc(from.x * u, from.y * u, r * (0.75 + 0.25 * Math.min(1, p * 3)), 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 0.03 * u;
-    ctx.strokeStyle = color;
-    ctx.stroke();
   } else {
     const to = boardPoint({ x: f.x2 ?? f.x, y: f.y2 ?? f.y });
     ctx.globalAlpha = 0.75 * (1 - p);
@@ -311,7 +304,7 @@ interface FloatingNumber {
 }
 
 /** Hits on the same champion within a blink are added up, otherwise fast attackers bury the board. */
-function mergeNumbers(events: ReplayEvent[]): FloatingNumber[] {
+function mergeNumbers({ events, frames }: Replay): FloatingNumber[] {
   const out: FloatingNumber[] = [];
   const open = new Map<string, FloatingNumber>();
   let lane = 0;
@@ -336,7 +329,11 @@ function mergeNumbers(events: ReplayEvent[]): FloatingNumber[] {
     open.set(key, n);
     out.push(n);
   }
-  return out.filter((n) => n.v >= MIN_NUMBER);
+  const start = frames[0]!.d;
+  let health = 0;
+  for (let o = 0; o < start.length; o += FRAME.size) health += start[o + FRAME.maxHp]!;
+  const min = (MIN_NUMBER * health * FRAME.size) / (start.length || 1);
+  return out.filter((n) => n.v >= min);
 }
 
 function drawNumbers(ctx: CanvasRenderingContext2D, u: number, replay: Replay, list: FloatingNumber[], t: number) {

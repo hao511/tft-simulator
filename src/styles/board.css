@@ -1,0 +1,304 @@
+/* The arena. Everything on it is sized in `--u`, the width of a hex. */
+
+.board {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  aspect-ratio: 7.5 / 7.2169;
+  container-type: inline-size;
+  isolation: isolate;
+  touch-action: manipulation;
+}
+.board > * {
+  --u: calc(100cqw / 7.5);
+}
+.board svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.board .effects {
+  position: absolute;
+  top: calc(var(--u) * var(--headroom) * -1);
+  left: 0;
+  z-index: 40;
+  width: 100%;
+  height: calc(100% + var(--u) * var(--headroom));
+  pointer-events: none;
+}
+
+.hex {
+  fill: #18222a;
+  stroke: #2c3a44;
+  stroke-width: 0.018;
+  transition: fill 0.1s;
+}
+.hex.side-1 {
+  fill: #211f26;
+  stroke: #3a363f;
+}
+.board .hex {
+  cursor: pointer;
+}
+.hex:hover {
+  fill: #22303a;
+}
+.hex.side-1:hover {
+  fill: #2d2a34;
+}
+.hex.spot {
+  stroke: var(--gold);
+  stroke-width: 0.035;
+}
+.hex.over {
+  fill: #3a4d5a;
+  stroke: var(--gold);
+}
+.overtime .hex {
+  stroke: #5a3a3a;
+}
+
+.token {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  width: calc(var(--u) * 0.8);
+  height: calc(var(--u) * 0.924);
+  margin: calc(var(--u) * -0.462) 0 0 calc(var(--u) * -0.4);
+  font-size: calc(var(--u) * 0.2);
+  line-height: 1;
+  touch-action: none;
+}
+button.token {
+  cursor: grab;
+}
+.token:focus-visible {
+  outline: none;
+}
+.token-hex {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--u) * 0.035);
+  background: var(--cost);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.token-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--raised);
+  clip-path: inherit;
+}
+.token-art .art-text {
+  font-size: calc(var(--u) * 0.22);
+}
+.token:focus-visible .token-hex,
+.token.selected .token-hex {
+  background: #fff;
+}
+.token.selected {
+  z-index: 30;
+  filter: drop-shadow(0 0 calc(var(--u) * 0.07) rgb(255 255 255 / 0.55));
+}
+.token.moving {
+  opacity: 0.3;
+}
+.token.ghost {
+  opacity: 0.6;
+}
+.token.untargetable,
+.token.shrouded {
+  opacity: 0.55;
+}
+.token.airborne .token-hex {
+  translate: 0 -8%;
+}
+.token.stunned .token-art .art {
+  filter: grayscale(0.8) brightness(0.75);
+}
+.token.casting .token-hex {
+  background: #bfe0ff;
+}
+.token.casting::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * -0.05);
+  background: #7fbcff;
+  clip-path: polygon(
+    50% 0,
+    100% 25%,
+    100% 75%,
+    50% 100%,
+    0 75%,
+    0 25%,
+    0 26%,
+    4% 73.5%,
+    50% 96%,
+    96% 73.5%,
+    96% 26.500%,
+    50% 4%,
+    4% 26.500%,
+    0 26%,
+    0 25%
+  );
+}
+
+.token .stars {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 0.2);
+  translate: -50% 0;
+  font-size: calc(var(--u) * 0.19);
+  text-shadow:
+    0 0 3px var(--ink),
+    0 0 2px var(--ink),
+    0 1px 1px var(--ink);
+  white-space: nowrap;
+}
+.token-items {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * -0.02);
+  translate: -50% 0;
+  display: flex;
+  gap: calc(var(--u) * 0.02);
+}
+.token-items .art {
+  width: calc(var(--u) * 0.225);
+  height: calc(var(--u) * 0.225);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--ink);
+  font-size: calc(var(--u) * 0.1);
+}
+
+.bars {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * -0.035);
+  width: calc(var(--u) * 0.76);
+  translate: -50% 0;
+  display: grid;
+  gap: 1px;
+  padding: 1px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.bars .fill,
+.bars .fill-shield {
+  display: block;
+  height: 100%;
+}
+.bar-hp {
+  position: relative;
+  display: flex;
+  height: calc(var(--u) * 0.085);
+  overflow: hidden;
+  border-radius: 2px;
+  background: #2a3138;
+}
+.bar-hp .fill {
+  background: var(--team);
+}
+.bar-hp .fill-shield {
+  background: var(--shield);
+}
+/* A tick every 300 health, as in the game. */
+.bar-hp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(100% / var(--ticks) - 1px),
+    rgb(11 16 19 / 0.65) calc(100% / var(--ticks) - 1px) calc(100% / var(--ticks))
+  );
+}
+.bar-mana {
+  height: calc(var(--u) * 0.045);
+  overflow: hidden;
+  border-radius: 2px;
+  background: #2a3138;
+}
+.bar-mana .fill {
+  background: var(--mana);
+}
+
+.dots {
+  position: absolute;
+  left: calc(var(--u) * -0.03);
+  top: 26%;
+  display: grid;
+  gap: 2px;
+}
+.dots i {
+  width: calc(var(--u) * 0.085);
+  height: calc(var(--u) * 0.085);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.dot-burn {
+  background: #ff7b45;
+}
+.dot-wound {
+  background: #c23b55;
+}
+.dot-shred {
+  background: #7fb0e8;
+}
+.dot-sunder {
+  background: #d9a066;
+}
+.dot-slow {
+  background: #8fe0f0;
+}
+.dot-weaken {
+  background: #b58be0;
+}
+.dot-vulnerable {
+  background: #f0d060;
+}
+.status-label {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  translate: -50% 0;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: rgb(11 16 19 / 0.82);
+  color: #ffe08a;
+  font-size: max(10px, calc(var(--u) * 0.14));
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.spot-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 0.3);
+  height: calc(var(--u) * 0.3);
+  margin: calc(var(--u) * -0.15);
+  background:
+    linear-gradient(var(--gold), var(--gold)) center / 100% 3px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) center / 3px 100% no-repeat;
+  pointer-events: none;
+}
+.board-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.board-hint p {
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: rgb(14 20 24 / 0.85);
+}
+.board-hint .button {
+  pointer-events: auto;
+}

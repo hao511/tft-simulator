@@ -6,7 +6,7 @@ export const SOURCES = {
   ddragon: (version: string, file: string) =>
     `https://ddragon.leagueoflegends.com/cdn/${version}/data/zh_TW/${file}.json`,
   ddragonImage: (version: string, group: string, file: string) =>
-    `https://ddragon.leagueoflegends.com/cdn/${version}/img/${group}/${file}`,
+    `https://ddragon.leagueoflegends.com/cdn/${version}/img/${group}/${encodeURIComponent(file)}`,
   dakgg: (set: number, kind: 'champions' | 'traits' | 'items' | 'augments', lang: 'en' | 'zh-tw' = 'zh-tw') =>
     `https://tft.dakgg.io/api/v1/data/${kind}?hl=${lang}&season=set${set}`,
 };
