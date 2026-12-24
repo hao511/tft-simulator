@@ -31,6 +31,8 @@ export interface ParamDef {
   trait?: string;
   /** For `champions` and `cells`: how many can be picked. */
   count?: number;
+  /** For `cells`: what stands on them. */
+  unit?: string;
   hint?: Loc;
 }
 
@@ -71,6 +73,19 @@ export interface ItemScript {
   apply(c: ItemCtx): void;
 }
 
+/** What a script gets before champions are set up, when it can still add to the board. */
+export interface PrepareCtx {
+  team: Team;
+  sim: Sim;
+  tier: number;
+  row: (name: string, fallback?: number) => number;
+  param: <T extends ParamValue>(key: string) => T;
+  /** Champions with the trait. */
+  holders: Unit[];
+  /** Hexes chosen by the player in a `cells` setting. */
+  cells: (key: string) => number[];
+}
+
 export interface TraitCtx {
   team: Team;
   foe: Team;
@@ -88,10 +103,13 @@ export interface TraitCtx {
   param: <T extends ParamValue>(key: string) => T;
   /** Champions chosen by the player in a `champions` setting, or the strongest ones by default. */
   picked: (key: string, from?: Unit[]) => Unit[];
+  cells: (key: string) => number[];
 }
 export interface TraitScript {
   fidelity?: Fidelity;
   params?: ParamDef[];
+  /** Adds allies that come with the trait, or changes champions before anything else is applied. */
+  prepare?(c: PrepareCtx): void;
   /** Runs before the fight when at least one breakpoint is active. */
   apply(c: TraitCtx): void;
   /** Counts something other than unique champions. */
@@ -107,9 +125,11 @@ export interface AugmentCtx {
   allies: Unit[];
   param: <T extends ParamValue>(key: string) => T;
   picked: (key: string, from?: Unit[]) => Unit[];
+  cells: (key: string) => number[];
 }
 export interface AugmentScript {
   fidelity?: Fidelity;
   params?: ParamDef[];
+  prepare?(c: PrepareCtx): void;
   apply(c: AugmentCtx): void;
 }

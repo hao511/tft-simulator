@@ -696,7 +696,7 @@ export const cost5: Record<string, Kit> = {
                 knockup(u, y, u.row('KnockupDuration'));
                 magic(u, y, u.calc('MagicDamageCalc1') + u.calc('GenericCalc1') * y.maxHp);
               },
-              { speed: 10 },
+              { speed: 10, echo: false },
             );
           }
         },

@@ -89,7 +89,7 @@ export function resolveTeam(team: TeamSetup, data: GameData): Resolved[] {
     }
   }
   for (const r of out) {
-    const traits = new Set(r.def.traits);
+    const traits = new Set([...r.def.traits, ...(r.setup.traits ?? [])]);
     for (const id of r.setup.items) {
       const trait = items.get(id)?.trait;
       if (trait) traits.add(trait);

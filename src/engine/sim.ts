@@ -1,7 +1,9 @@
 import type { GameData, UnitDef } from '../data/types.ts';
 import { BY_DISTANCE, CELLS, direction, distance, distanceToRay, gap, nextStep, type Point, pointOf } from './hex.ts';
+import { kitFor } from './kits/index.ts';
 import type { Recorder } from './recorder.ts';
 import { Rng } from './rng.ts';
+import { withVariant } from './roster.ts';
 import { DT, RULES } from './rules.ts';
 import type { Kit, ParamValue } from './script.ts';
 import { type AttackEvent, type DamageType, type Hit, type HitKind, type HookName, Unit } from './unit.ts';
@@ -53,6 +55,8 @@ export interface DamageInput {
   critBonus?: number;
   /** Forces or forbids a critical strike. */
   crit?: boolean;
+  /** The amount is a share of damage that was already amplified. */
+  fixed?: boolean;
 }
 
 export interface SummonInput {
@@ -60,7 +64,8 @@ export interface SummonInput {
   def: UnitDef;
   star: number;
   cell: number;
-  kit: Kit;
+  /** One of the unit's alternative kits. */
+  variant?: string;
   owner?: Unit | null;
   counts?: boolean;
 }
@@ -102,6 +107,8 @@ export class Sim {
   private order: Unit[] = [];
   private readonly startFns: (() => void)[] = [];
   private depth = 0;
+  /** Strength of the ability effect being resolved and whose it is. */
+  private echo: { src: Unit; mul: number } | null = null;
 
   constructor(data: GameData, o: { seed: number; stage: number; round: number; recorder?: Recorder | null }) {
     this.data = data;
@@ -120,6 +127,20 @@ export class Sim {
     team.units.push(u);
     this.grid[cell] = u;
     this.order.splice(this.rng.int(this.order.length + 1), 0, u);
+    return u;
+  }
+
+  /**
+   * Adds an ally that comes with a trait or augment before the fight. It gets team-wide bonuses like
+   * everyone else, but surviving ones do not hurt the enemy player.
+   */
+  enlist(o: SummonInput): Unit | null {
+    const cell = this.grid[o.cell] ? this.freeCell(o.cell) : o.cell;
+    if (cell < 0) return null;
+    const u = this.addUnit(o.team, withVariant(o.def, o.variant), o.star, cell, kitFor(o.def, o.variant));
+    u.summon = true;
+    u.owner = o.owner ?? null;
+    u.counts = o.counts ?? true;
     return u;
   }
 
@@ -292,6 +313,7 @@ export class Sim {
       critBonus: o.critBonus ?? 0,
       pen: o.pen ?? 0,
       keep: 1,
+      raw: 0,
       pre: 0,
       dealt: 0,
       lost: 0,
@@ -301,17 +323,18 @@ export class Sim {
     if (!tgt.alive || tgt.has('untargetable') || o.amount <= 0 || this.depth > 6) return h;
     this.depth++;
     try {
-      this.resolve(h, o.crit);
+      this.resolve(h, o);
     } finally {
       this.depth--;
     }
     return h;
   }
 
-  private resolve(h: Hit, forced?: boolean): void {
+  private resolve(h: Hit, { crit: forced, fixed }: DamageInput): void {
     const { src, tgt } = h;
     let amp = 1 + h.amp;
-    if (src) {
+    if (src && this.echo?.src === src && h.kind === 'ability') h.mul *= this.echo.mul;
+    if (src && !fixed) {
       if (h.kind !== 'dot') src.emit('deal', h);
       amp = 1 + h.amp + src.s.amp;
       const canCrit = h.kind === 'attack' || (h.kind === 'ability' && src.precision > 0);
@@ -319,11 +342,14 @@ export class Sim {
         h.crit = true;
         h.mul *= src.critMultiplier + h.critBonus;
       }
-      h.mul *= 1 - src.statusValue('weaken');
     }
-    if (this.overtimeStacks) h.mul *= 1 + this.overtimeStacks * RULES.overtime.damage;
+    h.raw = h.amount * h.mul;
+    if (!fixed) {
+      if (src) h.mul *= 1 - src.statusValue('weaken');
+      if (this.overtimeStacks) h.mul *= 1 + this.overtimeStacks * RULES.overtime.damage;
+      h.mul *= 1 + tgt.statusValue('vulnerable');
+    }
     if (h.kind !== 'dot') tgt.emit('take', h);
-    h.mul *= 1 + tgt.statusValue('vulnerable');
     h.pre = Math.max(0, h.amount * Math.max(0, amp) * h.mul);
 
     let post = h.pre;
@@ -382,6 +408,17 @@ export class Sim {
       if (tgt.alive) tgt.emit('taken', h);
     }
     if (tgt.alive) tgt.checkThresholds();
+  }
+
+  /** Everything `fn` makes the champion's ability deal is scaled by `mul`. */
+  weakened(src: Unit, mul: number, fn: () => void): void {
+    const before = this.echo;
+    this.echo = { src, mul };
+    try {
+      fn();
+    } finally {
+      this.echo = before;
+    }
   }
 
   /** Ability damage at the champion's current stats. */
@@ -446,6 +483,7 @@ export class Sim {
       critBonus: 0,
       pen: 0,
       keep: 1,
+      raw: amount,
       pre: amount,
       dealt: amount,
       lost: amount,
@@ -888,13 +926,22 @@ export class Sim {
     }
   }
 
-  /** Ability projectile. Nothing happens when the target dies first, unless `lost` is given. */
+  /**
+   * Ability projectile. Nothing happens when the target dies first, unless `lost` is given.
+   * Champions with `vars.encore` send a weaker copy after it, except when `echo` is false.
+   */
   missile(
     src: Unit,
     tgt: Unit,
-    hit: (t: Unit) => void,
-    o: { speed?: number; from?: Point; lost?: () => void; delay?: number } = {},
+    hit: (t: Unit, strength: number) => void,
+    o: { speed?: number; from?: Point; lost?: () => void; delay?: number; echo?: boolean } = {},
   ): void {
+    const encore = o.echo === false ? 0 : (src.vars.encore ?? 0);
+    if (encore > 0) {
+      const { lost: _, ...rest } = o;
+      const copy = (t: Unit) => this.weakened(src, encore, () => hit(t, encore));
+      this.missile(src, tgt, copy, { ...rest, delay: (o.delay ?? 0) + RULES.encoreDelay, echo: false });
+    }
     const launch = () => {
       if (!tgt.targetable) {
         o.lost?.();
@@ -904,7 +951,7 @@ export class Sim {
       const time = Math.max(0.05, gap(from, tgt.pos) / (o.speed ?? RULES.projectileSpeed));
       this.rec?.missile(this, from, tgt, time, 'ability', src);
       this.after(time, () => {
-        if (tgt.targetable) hit(tgt);
+        if (tgt.targetable) hit(tgt, 1);
         else o.lost?.();
       });
     };
@@ -914,17 +961,26 @@ export class Sim {
 
   // ---- summons -----------------------------------------------------------------------------
 
+  /** Adds an ally in the middle of the fight. */
   summon(o: SummonInput): Unit | null {
-    const cell = this.grid[o.cell] ? this.freeCell(o.cell) : o.cell;
-    if (cell < 0) return null;
-    const u = this.addUnit(o.team, o.def, o.star, cell, o.kit);
-    u.summon = true;
-    u.owner = o.owner ?? null;
-    u.counts = o.counts ?? true;
+    const u = this.enlist(o);
+    if (!u) return null;
+    u.kit.init?.(u);
     u.mana = u.startMana;
-    o.kit.init?.(u);
     u.hp = u.maxHp;
     this.rec?.spawn(this, u);
     return u;
+  }
+
+  /** Brings a fallen champion back close to where it died. */
+  revive(u: Unit, hpFrac: number): boolean {
+    const cell = this.grid[u.cell] ? this.freeCell(u.cell) : u.cell;
+    if (u.alive || this.over || cell < 0) return false;
+    u.alive = true;
+    u.reset(cell);
+    u.hp = u.maxHp * hpFrac;
+    this.grid[cell] = u;
+    this.rec?.spawn(this, u);
+    return true;
   }
 }

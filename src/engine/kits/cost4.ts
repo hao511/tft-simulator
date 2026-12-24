@@ -655,34 +655,39 @@ export const cost4: Record<string, Kit> = {
     init(u) {
       const { sim } = u;
       const key = `disc${u.id}`;
-      sim.every(
-        1,
-        () => {
-          for (const x of sim.foes(u)) {
-            const n = x.vars[key] ?? 0;
-            if (n > 0) x.add({ mr: -Math.min(n * u.row('MRShredPerSecond'), Math.max(0, x.mr)) });
-          }
-        },
-        {},
-      );
+      const weight = `${key}w`;
+      sim.every(1, () => {
+        for (const x of sim.foes(u)) {
+          const n = x.vars[key] ?? 0;
+          if (n > 0) x.add({ mr: -Math.min(n * u.row('MRShredPerSecond'), Math.max(0, x.mr)) });
+        }
+      });
       sim.on('death', (x) => {
         const n = x.vars[key] ?? 0;
         if (!n || x.team === u.team) return;
-        x.vars[key] = 0;
         const next = sim.byDistance(x.cell, sim.foes(u))[0];
-        if (next) next.vars[key] = (next.vars[key] ?? 0) + n;
+        if (next) {
+          next.vars[key] = (next.vars[key] ?? 0) + n;
+          next.vars[weight] = (next.vars[weight] ?? 0) + x.vars[weight]!;
+        }
+        x.vars[key] = 0;
+        x.vars[weight] = 0;
       });
     },
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
       const key = `disc${u.id}`;
-      sim.missile(u, t, (x) => {
+      const weight = `${key}w`;
+      sim.missile(u, t, (x, strength) => {
         magic(u, x);
         x.vars[key] = (x.vars[key] ?? 0) + 1;
+        x.vars[weight] = (x.vars[weight] ?? 0) + strength;
         if (!x.alive || x.vars[key]! < u.calc('GenericCalc1')) return;
-        const total = u.calc('MagicDamageCalc1') * x.vars[key]!;
+        // Undo the scaling of a weaker last disc: the toppling stack counts every disc at its own strength.
+        const total = (u.calc('MagicDamageCalc1') * x.vars[weight]!) / strength;
         x.vars[key] = 0;
+        x.vars[weight] = 0;
         ring(u, x.cell, 1, 0.4);
         const others = sim
           .byDistance(x.cell, sim.foes(u))

@@ -27,6 +27,11 @@ export const RULES = {
   /** Hexes per second of ability projectiles, and of basic attacks for champions not in `timings.json`. */
   projectileSpeed: 2000 / HEX,
 
+  /** Pause before the extra projectile of the Encore trait. */
+  encoreDelay: 0.15,
+  /** How far a ricochet can jump. */
+  ricochetRange: 3,
+
   /** Default time from the start of a cast to its effect, and until the champion can act again. */
   castWindup: 0.35,
   castTime: 1,

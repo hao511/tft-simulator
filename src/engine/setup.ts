@@ -1,16 +1,16 @@
 import { findRow, rowAt } from '../data/curves.ts';
-import type { GameData, ItemStats, Row } from '../data/types.ts';
+import type { GameData, ItemStats, Row, Rows } from '../data/types.ts';
 import { AUGMENTS } from './effects/augments.ts';
 import { ITEMS } from './effects/items.ts';
 import { TRAITS } from './effects/traits.ts';
-import { boardCell } from './hex.ts';
+import { boardCell, COLS } from './hex.ts';
 import { kitFor } from './kits/index.ts';
 import { strength } from './kits/lib.ts';
 import { Recorder } from './recorder.ts';
 import { countTraits, type Resolved, resolveTeam } from './roster.ts';
 import { FIGHTER_STAGES } from './rules.ts';
 import type { Scenario } from './scenario.ts';
-import type { ParamDef, ParamValue } from './script.ts';
+import type { AugmentScript, ParamDef, ParamValue, TraitScript } from './script.ts';
 import { Sim, type Team } from './sim.ts';
 import type { Unit } from './unit.ts';
 
@@ -48,6 +48,17 @@ function rowReader(
     return rowAt(r, key, interp);
   };
 }
+
+/** Hexes chosen by the player, given as row * 7 + column from their own side of the board. */
+const cellReader =
+  (param: Param, team: Team) =>
+  (key: string): number[] => {
+    const list = param<number[]>(key);
+    return Array.isArray(list) ? list.map((c) => boardCell(team.id, Math.floor(c / COLS), c % COLS)) : [];
+  };
+
+/** Everyone on the team that fights, including allies that come with a trait. */
+const fighters = (team: Team): Unit[] => team.units.filter((u) => u.def.role);
 
 /** Champions the player picked by hand, or the strongest candidates when nothing was picked. */
 function picker(param: Param, defs: ParamDef[] | undefined, pool: Unit[]) {
@@ -111,6 +122,8 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
     }
   }
 
+  for (const team of sim.teams) prepare(team, data, o.diagnose);
+
   // Champions first, then what they hold, then the team-wide effects that build on both.
   const starters = [...sim.units];
   for (const u of starters) u.kit.init?.(u);
@@ -150,12 +163,33 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
   return sim;
 }
 
+/** Lets traits and augments add to the board before anything is calculated. */
+function prepare(team: Team, data: GameData, diagnose?: Set<string>): void {
+  const run = (id: string, script: TraitScript | AugmentScript | undefined, rows: Rows | undefined, tier: number) => {
+    if (!script?.prepare || !rows) return;
+    const param = paramReader(team.params[id], script.params);
+    script.prepare({
+      team,
+      sim: team.sim,
+      tier,
+      row: rowReader(rows, tier, id in TRAITS ? 'linear' : 'step', id, diagnose),
+      param,
+      holders: fighters(team).filter((u) => u.traits.has(id)),
+      cells: cellReader(param, team),
+    });
+  };
+  for (const [id, { tier }] of team.traits) {
+    if (tier) run(id, TRAITS[id], data.traits.find((t) => t.id === id)?.rows, tier);
+  }
+  for (const id of team.augments) run(id, AUGMENTS[id], data.augments.find((a) => a.id === id)?.rows, 1);
+}
+
 function applyTraits(sim: Sim, team: Team, data: GameData, diagnose?: Set<string>): void {
   for (const [id, { count, tier }] of team.traits) {
     const script = TRAITS[id];
     const trait = data.traits.find((t) => t.id === id);
     if (!tier || !script || !trait) continue;
-    const allies = team.units.filter((u) => !u.summon && u.def.role);
+    const allies = fighters(team);
     const holders = allies.filter((u) => u.traits.has(id));
     const param = paramReader(team.params[id], script.params);
     script.apply({
@@ -170,6 +204,7 @@ function applyTraits(sim: Sim, team: Team, data: GameData, diagnose?: Set<string
       allies,
       param,
       picked: picker(param, script.params, holders),
+      cells: cellReader(param, team),
     });
   }
 }
@@ -179,7 +214,7 @@ function applyAugments(sim: Sim, team: Team, data: GameData, diagnose?: Set<stri
     const script = AUGMENTS[id];
     const augment = data.augments.find((a) => a.id === id);
     if (!script || !augment) continue;
-    const allies = team.units.filter((u) => !u.summon && u.def.role);
+    const allies = fighters(team);
     const param = paramReader(team.params[id], script.params);
     script.apply({
       team,
@@ -190,6 +225,7 @@ function applyAugments(sim: Sim, team: Team, data: GameData, diagnose?: Set<stri
       allies,
       param,
       picked: picker(param, script.params, allies),
+      cells: cellReader(param, team),
     });
   }
 }

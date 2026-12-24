@@ -13,6 +13,8 @@ export interface UnitSetup {
   row: number;
   col: number;
   items: string[];
+  /** Traits beyond the champion's own and those from emblems, such as this game's Collab members. */
+  traits?: string[];
   /** Starting health as a share of the maximum. */
   hpPct?: number;
   /** Starting mana, instead of the champion's own. */
@@ -75,6 +77,7 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
   const units = new Set(data.units.map((u) => u.id));
   const items = new Set(data.items.map((i) => i.id));
   const augments = new Set(data.augments.map((a) => a.id));
+  const traits = new Set(data.traits.map((t) => t.id));
   const team = (raw: unknown): TeamSetup => {
     const t = (raw ?? {}) as Partial<TeamSetup>;
     const taken = new Set<number>();
@@ -100,10 +103,11 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
         row,
         col,
         items: held.slice(0, 3),
+        ...(Array.isArray(u.traits) && u.traits.length ? { traits: u.traits.filter((x) => traits.has(x)) } : {}),
         ...(u.hpPct === undefined ? {} : { hpPct: clamp(u.hpPct, 0.01, 1, 1) }),
         ...(u.mana === undefined ? {} : { mana: clamp(u.mana, 0, 1000, 0) }),
         ...(u.bonus && typeof u.bonus === 'object' ? { bonus: cleanBonus(u.bonus) } : {}),
-        ...(u.params && typeof u.params === 'object' ? { params: u.params } : {}),
+        ...(u.params && typeof u.params === 'object' ? { params: cleanParams(u.params) } : {}),
       });
     }
     return {
@@ -119,7 +123,9 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
         })
         .slice(0, 8),
       traitBonus: t.traitBonus && typeof t.traitBonus === 'object' ? { ...t.traitBonus } : {},
-      params: t.params && typeof t.params === 'object' ? { ...t.params } : {},
+      params: Object.fromEntries(
+        Object.entries(t.params && typeof t.params === 'object' ? t.params : {}).map(([k, v]) => [k, cleanParams(v)]),
+      ),
     };
   };
   const list = Array.isArray(src.teams) ? src.teams : [];
@@ -132,6 +138,16 @@ export function cleanScenario(input: unknown, data: GameData): CleanReport {
     },
     dropped: [...new Set(dropped)],
   };
+}
+
+function cleanParams(params: unknown): Record<string, ParamValue> {
+  const out: Record<string, ParamValue> = {};
+  if (!params || typeof params !== 'object') return out;
+  const simple = (x: unknown) => typeof x === 'string' || typeof x === 'boolean' || Number.isFinite(x);
+  for (const [k, v] of Object.entries(params)) {
+    if (simple(v) || (Array.isArray(v) && v.length <= 64 && v.every(simple))) out[k] = v as ParamValue;
+  }
+  return out;
 }
 
 function cleanBonus(b: Bonus): Bonus {

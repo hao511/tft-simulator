@@ -32,6 +32,8 @@ export interface Hit {
   pen: number;
   /** What remains after extra durability for this hit (multiply into it). */
   keep: number;
+  /** The attacker's side only: base damage with critical strike and effect modifiers, without Damage Amp. */
+  raw: number;
   /** After amplification, before mitigation. */
   pre: number;
   /** After mitigation, including what shields absorbed. */
@@ -191,6 +193,8 @@ export class Unit implements CalcSource {
   mana = 0;
   /** Mana at the start of the fight. */
   startMana: number;
+  /** Weakened copies have a share of the original's maximum health. */
+  hpScale = 1;
   /** Never uses basic attacks. */
   noAttack = false;
   /** Attack speed never changes (the kit turns bonuses into something else). */
@@ -362,7 +366,7 @@ export class Unit implements CalcSource {
   get maxHp(): number {
     const s = this.s;
     const bonus = (this.base.hp + s.hp) * (1 + s.hpPct) - this.base.hp;
-    return Math.max(1, this.base.hp + bonus * (1 + s.hpMul));
+    return Math.max(1, (this.base.hp + bonus * (1 + s.hpMul)) * this.hpScale);
   }
   get hpFrac(): number {
     return this.hp / this.maxHp;
@@ -433,6 +437,30 @@ export class Unit implements CalcSource {
     return Math.min(0.6, this.timing.windup * this.base.as);
   }
 
+  /** Changes the star level before the fight. */
+  setStar(star: number): void {
+    this.star = star;
+    this.base.hp = this.def.stats.hp[star - 1]!;
+    this.base.ad = this.def.stats.ad[star - 1]!;
+    this.add({});
+  }
+
+  /** Clears everything that belongs to the moment: position, actions, status effects. */
+  reset(cell: number): void {
+    this.cell = cell;
+    this.pos = { ...pointOf(cell) };
+    this.move = null;
+    this.target = null;
+    this.tauntedBy = null;
+    this.casting = null;
+    this.windingUp = false;
+    this.cycle = 1;
+    this.recoverUntil = this.busyUntil = this.manaLockUntil = this.sim.t;
+    this.shields = [];
+    this.statuses.clear();
+    this.hurtBy.clear();
+  }
+
   /** Bonus attributes compared to the champion's own. */
   get bonusHp(): number {
     return this.maxHp - this.base.hp;
@@ -448,7 +476,7 @@ export class Unit implements CalcSource {
     return fallback;
   }
   hasRow(name: string): boolean {
-    return this.ability.rows[name] !== undefined;
+    return findRow(this.ability.rows, name) !== undefined;
   }
   /** Current value of one of the ability's formulas. */
   calc(name: string): number {
