@@ -642,12 +642,21 @@ kbd {
     display: flex;
     flex-direction: column;
   }
+  .arena {
+    padding: 8px 8px 12px;
+  }
   .side-panel {
+    order: 1;
     border-left: 0;
     border-top: 1px solid var(--line);
   }
-  .arena {
-    padding: 8px 8px 12px;
+  .teams {
+    order: 2;
+  }
+  /* Long lists scroll inside their panel, which keeps the board and the teams within reach. */
+  .tab-content {
+    max-height: 64dvh;
+    overflow-y: auto;
   }
   .app-header {
     flex-wrap: wrap;
@@ -655,7 +664,19 @@ kbd {
     padding: 8px 10px;
   }
   .app-header h1 {
-    font-size: 15px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .app-header h1 svg {
+    width: 22px;
+    height: 22px;
+  }
+  .app-header .patch {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  .app-header .patch select {
+    flex: 1;
   }
   .app-header nav {
     gap: 4px;
