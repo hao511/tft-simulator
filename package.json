@@ -24,9 +24,11 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "sim": "node scripts/simulate.ts",
     "data:update": "node scripts/update-data.ts",
-    "sim": "node scripts/sim-cli.ts",
-    "coverage:kits": "node scripts/kit-coverage.ts"
+    "data:check": "node scripts/check-coverage.ts",
+    "data:inspect": "node scripts/inspect.ts",
+    "data:timings": "node scripts/update-timings.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

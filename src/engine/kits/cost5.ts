@@ -198,6 +198,7 @@ export const cost5: Record<string, Kit> = {
 
   DA_DrMundo19: {
     castRange: 2,
+    lock: (u) => u.row('Duration'),
     init(u) {
       const pump = () => {
         if (u.vars.pumped || u.maxHp < u.row('PumpedUp_MaxHealthReq')) return;

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import type { AugmentDef, GameData, ItemDef, Manifest, RoleRules, TraitDef, UnitDef } from '../src/data/types.ts';
+import { loadSnapshot, readManifest } from '../scripts/snapshots.ts';
+import type { AugmentDef, GameData, ItemDef, RoleRules, TraitDef, UnitDef } from '../src/data/types.ts';
 import { DATA_SCHEMA } from '../src/data/types.ts';
 import { cellAt } from '../src/engine/hex.ts';
 import { emptyScenario, type Scenario, type UnitSetup } from '../src/engine/scenario.ts';
@@ -7,13 +7,9 @@ import type { Kit } from '../src/engine/script.ts';
 import { Sim } from '../src/engine/sim.ts';
 import type { Unit } from '../src/engine/unit.ts';
 
-const root = new URL('../public/data/', import.meta.url);
-export const readData = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, root), 'utf8')) as T;
-
-export const manifest = readData<Manifest>('manifest.json');
+export const manifest = readManifest();
 /** Snapshot of a patch as the app loads it, the live one by default. */
-export const loadPatch = (id = manifest.latest): GameData =>
-  readData<GameData>(manifest.versions.find((v) => v.id === id)!.file);
+export const loadPatch = (id?: string): GameData => loadSnapshot(id).data;
 
 const text = (s: string) => ({ en: s, zh: s });
 const role = (x: Partial<RoleRules> = {}): RoleRules => ({

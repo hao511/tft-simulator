@@ -1,17 +1,19 @@
 /**
  * Prints the raw material for writing a script: description, tunables and formulas.
  *
- *   node scripts/inspect.ts unit DA_Annie19 Jax      champions whose id contains any of the words
- *   node scripts/inspect.ts cost 3                   every shop champion of a cost
- *   node scripts/inspect.ts trait|item|augment WORD
+ *   npm run data:inspect -- unit Annie Jax            champions whose id contains any of the words
+ *   npm run data:inspect -- cost 3                    every shop champion of a cost
+ *   npm run data:inspect -- other                     champions that are not in the shop
+ *   npm run data:inspect -- trait|item|augment WORD   anything else by id
+ *   npm run data:inspect -- itemkind artifact         every item of a kind
+ *
+ * PATCH=19.3-pbe selects another snapshot than the live patch.
  */
-import { readFileSync } from 'node:fs';
 import { plainText } from '../src/data/text.ts';
-import type { Calcs, GameData, Row, Rows } from '../src/data/types.ts';
+import type { Calcs, Row, Rows } from '../src/data/types.ts';
+import { loadSnapshot } from './snapshots.ts';
 
-const manifest = JSON.parse(readFileSync('public/data/manifest.json', 'utf8'));
-const entry = manifest.versions.find((v: { id: string }) => v.id === manifest.latest);
-const data = JSON.parse(readFileSync(`public/data/${entry.file}`, 'utf8')) as GameData;
+const { data } = loadSnapshot(process.env.PATCH);
 
 const text = (s: string) => plainText(s).replace(/\s+/g, ' ');
 const row = (r: Row) => (typeof r === 'number' ? `${r}` : r.map((p) => `${p[0]}:${p[1]}`).join('/'));

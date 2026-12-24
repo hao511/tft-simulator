@@ -1,9 +1,6 @@
 import { useMemo } from 'react';
 import type { GameData } from '../data/types.ts';
-import { augmentFidelity } from '../engine/effects/augments.ts';
-import { itemFidelity } from '../engine/effects/items.ts';
-import { traitFidelity } from '../engine/effects/traits.ts';
-import { kitFor } from '../engine/kits/index.ts';
+import { CATEGORIES, coverage } from '../engine/coverage.ts';
 import type { Fidelity } from '../engine/script.ts';
 import { ACCURACY, CREDITS, DISCLAIMER, HOW_TO, REPOSITORY, SHORTCUTS } from '../i18n/about.ts';
 import { useLang } from '../i18n/index.ts';
@@ -12,8 +9,8 @@ import { useStore } from '../state/store.ts';
 import { Dialog } from './overlays.tsx';
 
 const COLUMNS: { label: MessageKey; values: Fidelity[] }[] = [
-  { label: 'coverageFull', values: ['full', 'auto'] },
-  { label: 'coverageApprox', values: ['approx'] },
+  { label: 'coverageFull', values: ['full'] },
+  { label: 'coverageApprox', values: ['approx', 'auto'] },
   { label: 'coverageNone', values: ['noncombat'] },
   { label: 'coverageMissing', values: ['missing'] },
 ];
@@ -22,15 +19,10 @@ export function AboutDialog({ data }: { data: GameData }) {
   const { t, loc } = useLang();
   const setDialog = useStore((s) => s.setDialog);
   const rows = useMemo(() => {
-    const list: [MessageKey, Fidelity[]][] = [
-      ['champions', data.units.filter((u) => u.shop).map((u) => kitFor(u, undefined).fidelity ?? 'full')],
-      ['traits', data.traits.map((x) => traitFidelity(x.id))],
-      ['items', data.items.map((x) => itemFidelity(x))],
-      ['augments', data.augments.map((x) => augmentFidelity(x))],
-    ];
-    return list.map(([label, all]) => ({
+    const all = coverage(data);
+    return CATEGORIES.map((label) => ({
       label,
-      counts: COLUMNS.map((c) => all.filter((x) => c.values.includes(x)).length),
+      counts: COLUMNS.map((c) => all[label].filter((x) => c.values.includes(x.fidelity)).length),
     }));
   }, [data]);
   const columns = COLUMNS.map((c, i) => ({ ...c, i })).filter((c) => rows.some((r) => r.counts[c.i]));

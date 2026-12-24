@@ -373,8 +373,12 @@ export function normalize(src: RawSources): GameData {
 export function applyRowOverride(unit: UnitDef, row: string, to: number[], source: string): Hotfix | null {
   const before = perStar(unit.ability.rows[row]);
   const values = [...to];
-  // Sources only list stars 1-3. Keep star 4 in proportion to star 3.
-  if (values.length < 4) values[3] = before[2] ? Math.round((before[3]! * values[2]!) / before[2]!) : values[2]!;
+  // Sources only list stars 1-3. Ability damage of 4-star champions is 1.7 times that of 3-star ones,
+  // other numbers are set by hand and stay as they are.
+  if (values.length < 4) {
+    const ratio = before[3]! / before[2]!;
+    values[3] = Math.abs(ratio - 1.7) < 0.02 ? Math.round(ratio * values[2]!) : before[3]!;
+  }
   if (values.every((v, i) => Math.abs(v - before[i]!) < 1e-6)) return null;
   unit.ability.rows[row] = compactRow(values.map((v, i) => [i + 1, v]));
   for (const terms of Object.values(unit.ability.calcs)) {

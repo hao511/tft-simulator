@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readData } from '../scripts/snapshots.ts';
 import { findRow } from '../src/data/curves.ts';
 import type { OverrideFile } from '../src/data/hotfix.ts';
 import { contentHash, sanityCheck } from '../src/data/live.ts';
 import { tokenize } from '../src/data/text.ts';
 import { DATA_SCHEMA } from '../src/data/types.ts';
-import { loadPatch, manifest, readData } from './helpers.ts';
+import { loadPatch, manifest } from './helpers.ts';
 
 describe('manifest', () => {
   it('points to existing snapshots of the current format', () => {

@@ -280,6 +280,35 @@ export function reconcileTexts(
   return { hotfixes, notes };
 }
 
+/**
+ * Applies the corrections of the live patch to the preview of the next one. The preview comes from
+ * the same export, so it has the same mistakes. Numbers that are different already are left alone.
+ */
+export function carryOver(next: GameData, hotfixes: Hotfix[]): Hotfix[] {
+  const carried: Hotfix[] = [];
+  for (const h of hotfixes) {
+    const stat = /^stats\.(\w+)$/.exec(h.row)?.[1] as keyof ItemStats | undefined;
+    const item = next.items.find((x) => x.id === h.id);
+    if (stat) {
+      if (!item || !near(item.stats[stat] ?? 0, h.from[0]!)) continue;
+      item.stats[stat] = h.to[0]!;
+      carried.push(h);
+      continue;
+    }
+    const unit = next.units.find((x) => x.id === h.id);
+    const trait = next.traits.find((x) => x.id === h.id);
+    const rows = (unit?.ability ?? trait ?? item ?? next.augments.find((x) => x.id === h.id))?.rows;
+    const row = rows && findRow(rows, h.row);
+    if (row === undefined) continue;
+    if (!h.from.every((v, i) => near(rowAt(row, i + 1, trait ? 'linear' : 'step'), v))) continue;
+    if (unit) applyRowOverride(unit, h.row, h.to, h.source);
+    else rows![h.row] = compactRow(h.to.map((v, i) => [i + 1, v]));
+    carried.push(h);
+  }
+  next.hotfixes.push(...carried);
+  return carried;
+}
+
 export interface OverrideFile {
   /** Hand-maintained corrections, keyed by patch. They stop applying when the patch is over. */
   [patch: string]: { id: string; row: string; to: number[]; source: string }[];

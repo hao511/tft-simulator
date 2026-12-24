@@ -475,12 +475,12 @@ export class Unit implements CalcSource {
 
   // ---- data --------------------------------------------------------------------------------
 
-  /** Tunable of the ability at the current star level. */
-  row(name: string, fallback = 0): number {
+  /** Tunable of the ability at the current star level. Ones that not every patch has get a fallback. */
+  row(name: string, fallback?: number): number {
     const r = findRow(this.ability.rows, name);
     if (r !== undefined) return rowAt(r, this.star);
-    this.sim.diagnose?.add(`${this.def.id}: row ${name}`);
-    return fallback;
+    if (fallback === undefined) this.sim.diagnose?.add(`${this.def.id}: row ${name}`);
+    return fallback ?? 0;
   }
   hasRow(name: string): boolean {
     return findRow(this.ability.rows, name) !== undefined;

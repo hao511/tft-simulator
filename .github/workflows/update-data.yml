@@ -1,0 +1,91 @@
+# Follows the live game: looks for new patches and mid-patch changes several times a day, stores
+# them as snapshots and publishes the app again. Effects whose script has to be looked at end up in
+# an issue. GitHub runs schedules on the default branch only.
+name: Update game data
+
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: update-data
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  FAILURE: The game data could not be updated
+  ATTENTION: Effects that need a look after a patch
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Fetch the current patch
+        id: update
+        run: |
+          npm run --silent data:update | tee update.log
+          { echo '```'; cat update.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$(git status --porcelain public/data)" ]; then echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
+
+      - name: Test the new data
+        if: steps.update.outputs.changed
+        run: npm test
+
+      - name: Store and publish it
+        if: steps.update.outputs.changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/data
+          git commit -m "Update game data to $(node -p 'require("./public/data/manifest.json").latest')"
+          git pull --rebase
+          git push
+          # Pushes made by a workflow do not start other workflows.
+          gh workflow run deploy.yml
+
+      - name: Look for scripts that no longer fit
+        if: steps.update.outputs.changed
+        run: |
+          if npm run --silent data:check -- --strict --markdown > report.md; then exit 0; fi
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          number=$(gh issue list --state open --search "\"$ATTENTION\" in:title" --limit 1 --json number --jq '.[].number')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file report.md
+          else
+            gh issue create --title "$ATTENTION" --body-file report.md
+          fi
+
+      - name: Report a failure, or that it is over
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          number=$(gh issue list --state open --search "\"$FAILURE\" in:title" --limit 1 --json number --jq '.[].number')
+          if [ "$STATUS" = success ]; then
+            if [ -n "$number" ]; then gh issue close "$number" --comment "It works again: $RUN_URL"; fi
+          elif [ "$STATUS" = failure ] && [ -z "$number" ]; then
+            gh issue create --title "$FAILURE" --body "$(cat <<EOF
+          The scheduled update failed: $RUN_URL
+
+          The app keeps working with the last snapshot, and browsers still look for newer numbers themselves. The usual reasons are a source that is down or has changed its format, and data that breaks a test.
+          EOF
+          )"
+          fi

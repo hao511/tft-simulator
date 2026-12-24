@@ -230,13 +230,14 @@ export const cost2: Record<string, Kit> = {
     cast(u, t) {
       const { sim } = u;
       const strike = (x: Unit | null, mul: number, depth: number) => {
-        if (!x || depth > 8) return;
+        if (!x || depth > 20) return;
         ring(u, x.cell, 0.5, 0.6);
         sim.after(0.6, () => {
           const v = x.targetable ? x : closest(u, 1)[0];
           if (!v) return;
           if (magic(u, v, 'MagicDamageCalc1', { mul }).killed) {
-            strike(closest(u, 1)[0] ?? null, mul * u.row('PercentDamageOfPreviousCast'), depth + 1);
+            const next = Math.max(mul * u.row('PercentDamageOfPreviousCast'), u.row('MinimumDamagePercent', 0));
+            strike(closest(u, 1)[0] ?? null, next, depth + 1);
           }
         });
       };

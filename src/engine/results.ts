@@ -178,3 +178,11 @@ export function mergeSeries(a: SeriesResult, b: SeriesResult): void {
     old.survived += u.survived;
   }
 }
+
+/** 95% confidence half-width of a share, in percent points (Wilson interval). */
+export function margin(share: number, n: number): number {
+  if (!n) return 0;
+  const z = 1.96;
+  const d = 1 + (z * z) / n;
+  return (100 * (z * Math.sqrt((share * (1 - share)) / n + (z * z) / (4 * n * n)))) / d;
+}

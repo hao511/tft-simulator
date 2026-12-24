@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { GameData } from '../../data/types.ts';
 import { findUnit } from '../../engine/extra.ts';
-import type { SeriesResult, UnitAverage } from '../../engine/results.ts';
+import { margin, type SeriesResult, type UnitAverage } from '../../engine/results.ts';
 import { useLang } from '../../i18n/index.ts';
 import type { Side } from '../../state/edit.ts';
 import { useStore } from '../../state/store.ts';
@@ -11,14 +11,6 @@ import { tip } from '../tip.tsx';
 import { Legend, type Part, PartsTip, StackedBar } from './Stats.tsx';
 
 export const SERIES_SIZES = [100, 300, 1000];
-
-/** 95% confidence half-width of a share, in percent points (Wilson interval). */
-export function margin(share: number, n: number): number {
-  if (!n) return 0;
-  const z = 1.96;
-  const d = 1 + (z * z) / n;
-  return (100 * (z * Math.sqrt((share * (1 - share)) / n + (z * z) / (4 * n * n)))) / d;
-}
 
 /** Results of many fights with the same boards. */
 export function SeriesPanel({ data }: { data: GameData }) {

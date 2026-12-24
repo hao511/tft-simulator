@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyOverrides, readValues, reconcileTexts, reconcileWithDakgg, repairTraits } from '../src/data/hotfix.ts';
+import {
+  applyOverrides,
+  carryOver,
+  readValues,
+  reconcileTexts,
+  reconcileWithDakgg,
+  repairTraits,
+} from '../src/data/hotfix.ts';
 import { contentHash, fetchLive, type GetJson, sanityCheck } from '../src/data/live.ts';
 import { applyRowOverride, normalize, parseRelease, parseStatLine } from '../src/data/normalize.ts';
 import { detectSet } from '../src/data/sources.ts';
@@ -158,10 +165,37 @@ describe('mid-patch changes', () => {
     const data = normalized();
     const { hotfixes } = reconcileWithDakgg(data, page('220 / 330 / 500'));
     expect(hotfixes).toEqual([
-      { id: 'DA_Hero19', row: 'Damage', from: [200, 300, 450, 900], to: [220, 330, 500, 1000], source: 'dak.gg' },
+      { id: 'DA_Hero19', row: 'Damage', from: [200, 300, 450, 900], to: [220, 330, 500, 900], source: 'dak.gg' },
     ]);
-    expect(data.units[0]!.ability.calcs.MagicDamageCalc1![0]!.k).toEqual([220, 330, 500, 1000]);
+    expect(data.units[0]!.ability.calcs.MagicDamageCalc1![0]!.k).toEqual([220, 330, 500, 900]);
     expect(data.hotfixes).toHaveLength(1);
+  });
+
+  it('scale the fourth star only where it follows the 1.7 rule', () => {
+    const unit = normalized().units[0]!;
+    applyRowOverride(unit, 'Damage', [200, 300, 480, 816], 'test');
+    expect(applyRowOverride(unit, 'Damage', [190, 285, 450], 'test')?.to).toEqual([190, 285, 450, 765]);
+  });
+
+  it('are carried over to the preview of the next patch unless it has its own number', () => {
+    const live = gameData({ items: [item('A', { stats: { hp: 100 }, rows: { Heal: 0.25, Amp: 0.1 } })] });
+    live.hotfixes = [
+      { id: 'A', row: 'stats.hp', from: [100], to: [150], source: 'x' },
+      { id: 'A', row: 'Heal', from: [0.25], to: [0.2], source: 'x' },
+      { id: 'A', row: 'Amp', from: [0.1], to: [0.2], source: 'x' },
+      { id: 'Gone', row: 'Amp', from: [0.1], to: [0.2], source: 'x' },
+    ];
+    const next = gameData({ items: [item('A', { stats: { hp: 100 }, rows: { Heal: 0.25, Amp: 0.4 } })] });
+    expect(carryOver(next, live.hotfixes)).toHaveLength(2);
+    expect(next.items[0]).toMatchObject({ stats: { hp: 150 }, rows: { Heal: 0.2, Amp: 0.4 } });
+    expect(next.hotfixes).toHaveLength(2);
+  });
+
+  it('of champions are carried over including their formulas', () => {
+    const next = normalized();
+    const fix = { id: 'DA_Hero19', row: 'Damage', from: [200, 300, 450, 900], to: [220, 330, 500, 900], source: 'x' };
+    expect(carryOver(next, [fix])).toHaveLength(1);
+    expect(next.units[0]!.ability.calcs.MagicDamageCalc1![0]!.k).toEqual([220, 330, 500, 900]);
   });
 
   it('are not invented when both sides agree or the change is implausible', () => {

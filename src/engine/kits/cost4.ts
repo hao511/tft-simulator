@@ -357,6 +357,7 @@ export const cost4: Record<string, Kit> = {
       const reach = sim.near(u.cell, u.row('SearchHexRange'), sim.foes(u)).filter((x) => !x.has('shroud'));
       const aim = farthest(u, reach) ?? t;
       if (!aim) return;
+      if (u.hasRow('Heal')) heal(u, 'HealthCalc1');
       const from = { ...u.pos };
       for (let i = 0; i < 3; i++) {
         sim.after(0.08 * i, () => {

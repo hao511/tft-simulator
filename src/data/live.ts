@@ -1,4 +1,11 @@
-import { applyOverrides, type OverrideFile, reconcileTexts, reconcileWithDakgg, repairTraits } from './hotfix.ts';
+import {
+  applyOverrides,
+  carryOver,
+  type OverrideFile,
+  reconcileTexts,
+  reconcileWithDakgg,
+  repairTraits,
+} from './hotfix.ts';
 import { normalize } from './normalize.ts';
 import { detectSet, SOURCES } from './sources.ts';
 import type { GameData, Hotfix } from './types.ts';
@@ -101,6 +108,7 @@ export async function fetchLive(getJson: GetJson, o: LiveOptions = {}): Promise<
   if (pbe && minor(pbe.data) > minor(data)) {
     repairTraits(pbe.data, { en: traitsEn, zh: traitsZh });
     reconcileTexts(pbe.data, texts, true);
+    carryOver(pbe.data, data.hotfixes);
     fillHealth(pbe.data);
   } else pbe = null;
 
