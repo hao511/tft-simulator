@@ -16,7 +16,7 @@ export const RULES = {
   overtime: { damage: 0.1, attackSpeed: 0.1, antiHeal: 0.1, antiHealCap: 0.7, ccCut: 0.1, ccCutCap: 0.7, speed: 0.5 },
 
   /** Attacks per second cannot exceed this. */
-  maxAttackSpeed: 6,
+  maxAttackSpeed: 5,
   /** Seconds until a hit or projectile is released at base attack speed, for champions not in `timings.json`. */
   attackWindup: 0.3,
   /** Share of the attack cycle after the release during which the champion cannot cast or move yet. */

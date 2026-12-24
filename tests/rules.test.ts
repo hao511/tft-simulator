@@ -189,6 +189,14 @@ describe('mana', () => {
     expect(mage.a.mana).toBeCloseTo(mage.a.attacks * 7 + 10, 0);
   });
 
+  it('is multiplied by every bonus to mana from all sources', () => {
+    const { a, sim } = duel(caster({ mana: 1000 }));
+    a.add({ manaMul: 0.2 });
+    a.add({ manaMul: 0.5 });
+    sim.gainMana(a, 100);
+    expect(a.mana).toBeCloseTo(180);
+  });
+
   it('comes from damage taken for Tanks, up to a limit per hit', () => {
     const { a, b } = duel(caster({ mana: 1000, armor: 100, hp: 1e6 }, 'Tank'));
     hit(b, a, 1000);

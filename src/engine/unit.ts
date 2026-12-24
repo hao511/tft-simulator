@@ -167,6 +167,16 @@ type AnyFn = (...args: any[]) => any;
 
 const NEVER = Number.POSITIVE_INFINITY;
 
+/** Adds a bonus to a set of attributes. Extra mana from all sources multiplies, the rest adds up. */
+function accumulate(s: Stats, b: Bonus, stacks = 1): void {
+  for (const k of STAT_KEYS) {
+    const v = b[k];
+    if (!v) continue;
+    if (k === 'manaMul') s.manaMul = (1 + s.manaMul) * (1 + v * stacks) - 1;
+    else s[k] += v * stacks;
+  }
+}
+
 export class Unit implements CalcSource {
   readonly sim: Sim;
   readonly id: number;
@@ -297,7 +307,7 @@ export class Unit implements CalcSource {
 
   /** Permanent bonus for this fight. */
   add(b: Bonus): void {
-    for (const k of STAT_KEYS) if (b[k]) this.perm[k] += b[k]!;
+    accumulate(this.perm, b);
     if (b.dur) this.permKeep *= 1 - b.dur;
     this.dirty = true;
     this.syncHealth();
@@ -344,14 +354,14 @@ export class Unit implements CalcSource {
     const now = this.sim.t;
     for (const b of this.buffs.values()) {
       const f = b.decay ? Math.max(0, (b.until - now) / (b.until - b.start)) * b.stacks : b.stacks;
-      for (const k of STAT_KEYS) if (b.stats[k]) s[k] += b.stats[k]! * f;
+      accumulate(s, b.stats, f);
       if (b.stats.dur) keep *= b.decay ? 1 - b.stats.dur * f : (1 - b.stats.dur) ** b.stacks;
     }
     this.stats = s;
     this.keep = keep;
     for (const fn of this.live) {
       const b = fn(this);
-      for (const k of STAT_KEYS) if (b[k]) s[k] += b[k]!;
+      accumulate(s, b);
       if (b.dur) this.keep *= 1 - b.dur;
     }
   }
