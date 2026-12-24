@@ -212,6 +212,21 @@ describe('mid-patch changes', () => {
     expect(applyOverrides(data, { '19.2': [fix] })).toHaveLength(1);
     expect(applyRowOverride(data.units[0]!, 'Damage', [210, 310, 460], 'again')).toBeNull();
   });
+
+  it('written by hand also reach items', () => {
+    const data = gameData({ items: [item('A', { stats: { hp: 100 }, rows: { Heal: 0.25 } })] });
+    const source = 'patch notes';
+    const fixes = [
+      { id: 'A', row: 'stats.hp', to: [150], source },
+      { id: 'A', row: 'heal', to: [0.2], source },
+      { id: 'A', row: 'Unknown', to: [1], source },
+    ];
+    expect(applyOverrides(data, { [data.patch]: fixes }).map((h) => [h.row, h.from, h.to])).toEqual([
+      ['stats.hp', [100], [150]],
+      ['Heal', [0.25], [0.2]],
+    ]);
+    expect(data.items[0]).toMatchObject({ stats: { hp: 150 }, rows: { Heal: 0.2 } });
+  });
 });
 
 describe('cross-checking printed texts', () => {

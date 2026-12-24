@@ -280,47 +280,74 @@ export function reconcileTexts(
   return { hotfixes, notes };
 }
 
+/** One number of a champion, trait, item or augment. */
+interface Slot {
+  /** Values for the first `n` star levels or breakpoints. */
+  read: (n: number) => number[];
+  /** Returns null when nothing changes. */
+  write: (to: number[], source: string) => Hotfix | null;
+}
+
+function findSlot(data: GameData, id: string, name: string): Slot | null {
+  const item = data.items.find((x) => x.id === id);
+  const stat = /^stats\.(\w+)$/.exec(name)?.[1] as keyof ItemStats | undefined;
+  if (stat) {
+    if (!item) return null;
+    const read = () => [item.stats[stat] ?? 0];
+    return {
+      read,
+      write(to, source) {
+        const from = read();
+        item.stats[stat] = to[0]!;
+        return from[0] === to[0] ? null : { id, row: name, from, to, source };
+      },
+    };
+  }
+  const unit = data.units.find((x) => x.id === id);
+  const trait = data.traits.find((x) => x.id === id);
+  const rows = (unit?.ability ?? trait ?? item ?? data.augments.find((x) => x.id === id))?.rows ?? {};
+  const row = Object.keys(rows).find((k) => k.trim().toLowerCase() === name.trim().toLowerCase());
+  if (row === undefined) return null;
+  const read = (n: number) => Array.from({ length: n }, (_, i) => rowAt(rows[row], i + 1, trait ? 'linear' : 'step'));
+  return {
+    read,
+    write(to, source) {
+      if (unit) return applyRowOverride(unit, row, to, source);
+      const from = read(to.length);
+      rows[row] = compactRow(to.map((v, i) => [i + 1, v]));
+      return from.every((v, i) => v === to[i]) ? null : { id, row, from, to, source };
+    },
+  };
+}
+
 /**
  * Applies the corrections of the live patch to the preview of the next one. The preview comes from
  * the same export, so it has the same mistakes. Numbers that are different already are left alone.
  */
 export function carryOver(next: GameData, hotfixes: Hotfix[]): Hotfix[] {
-  const carried: Hotfix[] = [];
-  for (const h of hotfixes) {
-    const stat = /^stats\.(\w+)$/.exec(h.row)?.[1] as keyof ItemStats | undefined;
-    const item = next.items.find((x) => x.id === h.id);
-    if (stat) {
-      if (!item || !near(item.stats[stat] ?? 0, h.from[0]!)) continue;
-      item.stats[stat] = h.to[0]!;
-      carried.push(h);
-      continue;
-    }
-    const unit = next.units.find((x) => x.id === h.id);
-    const trait = next.traits.find((x) => x.id === h.id);
-    const rows = (unit?.ability ?? trait ?? item ?? next.augments.find((x) => x.id === h.id))?.rows;
-    const row = rows && findRow(rows, h.row);
-    if (row === undefined) continue;
-    if (!h.from.every((v, i) => near(rowAt(row, i + 1, trait ? 'linear' : 'step'), v))) continue;
-    if (unit) applyRowOverride(unit, h.row, h.to, h.source);
-    else rows![h.row] = compactRow(h.to.map((v, i) => [i + 1, v]));
-    carried.push(h);
-  }
+  const carried = hotfixes.filter((h) => {
+    const slot = findSlot(next, h.id, h.row);
+    if (!slot?.read(h.from.length).every((v, i) => near(v, h.from[i]!))) return false;
+    slot.write(h.to, h.source);
+    return true;
+  });
   next.hotfixes.push(...carried);
   return carried;
 }
 
+/**
+ * Hand-maintained corrections, keyed by patch. They stop applying when the patch is over. `row` is
+ * a tunable of a champion, trait, item or augment, or `stats.<name>` of an item. `to` lists the
+ * values per star level or breakpoint; numbers that never change have a single one.
+ */
 export interface OverrideFile {
-  /** Hand-maintained corrections, keyed by patch. They stop applying when the patch is over. */
   [patch: string]: { id: string; row: string; to: number[]; source: string }[];
 }
 
 export function applyOverrides(data: GameData, file: OverrideFile): Hotfix[] {
-  const applied: Hotfix[] = [];
-  for (const o of file[data.patch] ?? []) {
-    const unit = data.units.find((u) => u.id === o.id);
-    const fix = unit ? applyRowOverride(unit, o.row, o.to, o.source) : null;
-    if (fix) applied.push(fix);
-  }
+  const applied = (file[data.patch] ?? [])
+    .map((o) => findSlot(data, o.id, o.row)?.write(o.to, o.source))
+    .filter((x) => x != null);
   data.hotfixes.push(...applied);
   return applied;
 }
