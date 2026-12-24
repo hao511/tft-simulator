@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest';
+import { fight } from '../src/engine/results.ts';
+import type { TeamSetup, UnitSetup } from '../src/engine/scenario.ts';
+import { createSim } from '../src/engine/setup.ts';
+import type { Unit } from '../src/engine/unit.ts';
+import { loadPatch, manifest, placed, scenario } from './helpers.ts';
+
+/**
+ * Compares effects with the numbers printed in the game. Pinned to one patch, because the numbers
+ * change with every new one. `content.test.ts` covers the patches that follow.
+ */
+const PATCH = '19.2b';
+
+describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patch ${PATCH}`, () => {
+  const data = loadPatch(manifest.versions.some((v) => v.id === PATCH) ? PATCH : undefined);
+  const inBand = (trait: string, n: number) =>
+    data.units
+      .filter((u) => u.shop && u.traits.includes(trait))
+      .slice(0, n)
+      .map((u) => u.id);
+  const tanks = data.units.filter((u) => u.shop && u.role?.cls === 'Tank').map((u) => u.id);
+
+  /** Starts a fight and returns the champions of the first team by their position in `own`. */
+  function start(own: UnitSetup[], more: Partial<TeamSetup> = {}, foe = [placed(tanks[0]!, 0, 3)], stage = 4) {
+    const s = scenario(own, foe, { stage });
+    Object.assign(s.teams[0], more);
+    const sim = createSim(data, s, { seed: 1 });
+    sim.start();
+    const units = own.map((o) => sim.units.find((u) => u.setupId === o.uid)!);
+    return { sim, units, foes: sim.teams[1].units };
+  }
+  /** The same champion with and without something, to look at the difference. */
+  const holding = (id: string, items: string[]): [without: Unit, holder: Unit] => [
+    start([placed(id, 3, 3)]).units[0]!,
+    start([placed(id, 3, 3, { items })]).units[0]!,
+  ];
+  const base = (id: string) => data.units.find((u) => u.id === id)!.stats;
+
+  describe('items', () => {
+    it("multiply Attack Damage and Ability Power with Deathblade and Rabadon's Deathcap", () => {
+      const [a, b] = holding('DA_Ezreal19', ['DA_Deathblade']);
+      expect(b.ad / b.base.ad).toBeCloseTo(1 + (a.adRatio - 1 + 0.6) * 1.15);
+      const [c, d] = holding('DA_Ezreal19', ['DA_RabadonsDeathcap']);
+      expect(d.ap).toBeCloseTo(1 + (c.ap - 1 + 0.6) * 1.15);
+    });
+
+    it("grow maximum health with Warmog's Armor", () => {
+      const [a, b] = holding(tanks[1]!, ['DA_WarmogsArmor']);
+      expect(b.maxHp).toBeCloseTo((a.maxHp + 550) * 1.18, 0);
+      expect(b.hp).toBeCloseTo(b.maxHp, 0);
+    });
+
+    it("speed up over time with Guinsoo's Rageblade", () => {
+      const own = placed('DA_Ezreal19', 3, 3, { items: ['DA_GuinsoosRageblade'] });
+      const { sim, units } = start([own]);
+      const before = units[0]!.bonusAs;
+      sim.run(5.05);
+      expect(units[0]!.bonusAs - before).toBeCloseTo(5 * 0.07);
+    });
+
+    it('shield once at half health with Bloodthirster', () => {
+      const own = placed('DA_Ezreal19', 3, 3, { items: ['DA_Bloodthirster'] });
+      const { sim, units, foes } = start([own]);
+      const u = units[0]!;
+      const vamp = u.s.vamp;
+      const wound = (amount: number) => sim.damage({ src: foes[0]!, tgt: u, amount, type: 'true', kind: 'proc' });
+      wound(u.maxHp * 0.45);
+      expect(u.shield).toBe(0);
+      wound(u.maxHp * 0.1);
+      expect(u.shield).toBeCloseTo(u.maxHp * 0.25, 0);
+      expect(u.s.vamp - vamp).toBeCloseTo(0.15);
+      u.shields = [];
+      wound(u.maxHp * 0.1);
+      expect(u.shield).toBe(0);
+    });
+
+    it('give abilities critical strikes with Infinity Edge', () => {
+      const [a, b] = holding('DA_Ezreal19', ['DA_InfinityEdge']);
+      expect(a.precision).toBe(0);
+      expect(b.precision).toBe(1);
+      expect(b.critChance - a.critChance).toBeCloseTo(0.35);
+      const [, c] = holding('DA_Ezreal19', ['DA_InfinityEdge', 'DA_InfinityEdge']);
+      const excess = (c.critChance - 1) * 0.5;
+      expect(excess).toBeGreaterThan(0);
+      expect(c.critMultiplier).toBeCloseTo(b.critMultiplier + 0.1 + excess);
+    });
+
+    it("draw random items for Thief's Gloves unless they are given", () => {
+      const own = placed('DA_Ezreal19', 3, 3, { items: ['DA_ThiefsGloves'] });
+      const drawn = start([own]).units[0]!.items;
+      expect(drawn).toHaveLength(3);
+      expect(start([own]).units[0]!.items).toEqual(drawn);
+      const known = { ...own, items: ['DA_ThiefsGloves', 'DA_Deathblade', 'DA_LastWhisper'] };
+      expect(start([known]).units[0]!.items).toEqual(known.items);
+    });
+
+    it('grant a trait with an emblem', () => {
+      const { units } = start([placed('DA_Ezreal19', 3, 3, { items: ['DA_Bodyguard19_Emblem'] })]);
+      expect(units[0]!.traits.has('DA_Bodyguard19')).toBe(true);
+    });
+  });
+
+  describe('traits', () => {
+    it('protect the team with Bodyguards', () => {
+      const [jax, kennen, ezreal] = start([
+        placed('DA_Jax19', 0, 0),
+        placed('DA_Kennen19', 0, 2),
+        placed('DA_Ezreal19', 3, 3),
+      ]).units;
+      expect(ezreal!.armor - base('DA_Ezreal19').armor).toBeCloseTo(15);
+      expect(jax!.armor - base('DA_Jax19').armor).toBeCloseTo(37);
+      expect(kennen!.mr - base('DA_Kennen19').mr).toBeCloseTo(37);
+    });
+
+    it('raise Ability Power with Arcanists', () => {
+      const ids = inBand('DA_Arcanist19', 2);
+      const { units } = start([...ids.map((id, i) => placed(id, 3, i)), placed(tanks[1]!, 0, 3)]);
+      expect(units[2]!.ap).toBeCloseTo(1.12);
+      expect(units[0]!.ap).toBeGreaterThan(units[2]!.ap);
+    });
+
+    it('do nothing below the first breakpoint', () => {
+      const [id] = inBand('DA_Bodyguard19', 1);
+      const { units, sim } = start([placed(id!, 0, 0)]);
+      expect(units[0]!.armor).toBeCloseTo(base(id!).armor);
+      expect(sim.teams[0].tier('DA_Bodyguard19')).toBe(0);
+    });
+  });
+
+  describe('augments', () => {
+    const ezreal = (more: Partial<UnitSetup> = {}, col = 3) => placed('DA_Ezreal19', 3, col, more);
+    const compare = (own: UnitSetup[], id: string, more: Partial<TeamSetup> = {}): [Unit[], Unit[]] => [
+      start(own, more).units,
+      start(own, { ...more, augments: [id] }).units,
+    ];
+
+    it('Solo Leveling helps a champion that fights alone', () => {
+      const [[a], [b]] = compare([ezreal()], 'DA_SoloLeveling');
+      expect(b!.maxHp - a!.maxHp).toBeCloseTo(525);
+      expect(b!.adRatio - a!.adRatio).toBeCloseTo(0.5);
+      expect(b!.durabilityKeep).toBeCloseTo(0.8);
+      const [c, d] = compare([ezreal(), placed(tanks[1]!, 0, 0)], 'DA_SoloLeveling');
+      expect(d[0]!.maxHp).toBeCloseTo(c[0]!.maxHp);
+    });
+
+    it('Twin Guardians needs exactly two champions in the first row', () => {
+      const row = (n: number) => [...tanks.slice(1, 1 + n).map((id, i) => placed(id, 0, i * 2)), ezreal()];
+      const [a, b] = compare(row(2), 'DA_TwinGuardians');
+      expect(b[0]!.maxHp - a[0]!.maxHp).toBeCloseTo(100);
+      expect(b[1]!.armor - a[1]!.armor).toBeCloseTo(35);
+      expect(b[2]!.armor).toBeCloseTo(a[2]!.armor);
+      const [c, d] = compare(row(3), 'DA_TwinGuardians');
+      expect(d[0]!.maxHp).toBeCloseTo(c[0]!.maxHp);
+    });
+
+    it('Double Trouble needs exactly two copies', () => {
+      const [a, b] = compare([ezreal({}, 0), ezreal({}, 2)], 'DA_DoubleTrouble');
+      expect(b[0]!.adRatio - a[0]!.adRatio).toBeCloseTo(0.3);
+      expect(b[1]!.mr - a[1]!.mr).toBeCloseTo(30);
+      const [c, d] = compare([ezreal({}, 0), ezreal({}, 2), ezreal({}, 4)], 'DA_DoubleTrouble');
+      expect(d[0]!.mr).toBeCloseTo(c[0]!.mr);
+    });
+
+    it('Solo Plate needs a holder without company in its row', () => {
+      const plate = placed(tanks[1]!, 0, 3, { items: ['DA_GargoyleStoneplate'] });
+      const [[a], [b]] = compare([plate, ezreal()], 'DA_SoloPlate');
+      expect(b!.maxHp / a!.maxHp).toBeCloseTo(1.17, 1);
+      const [[c], [d]] = compare([plate, placed(tanks[2]!, 0, 5)], 'DA_SoloPlate');
+      expect(d!.maxHp).toBeCloseTo(c!.maxHp);
+    });
+
+    it('Battle of the Bands counts active bands, Bronze For Life bronze traits', () => {
+      const bands = ['DA_KDA19', 'DA_Heartsteel19'];
+      const own = [...inBand(bands[0]!, 3), ...inBand(bands[1]!, 3)].map((id, i) =>
+        placed(id, Math.floor(i / 7), i % 7),
+      );
+      const [a, b] = compare([...new Map(own.map((u) => [u.id, u])).values()], 'DA_BattleOfTheBands');
+      expect(b[0]!.adRatio - a[0]!.adRatio).toBeCloseTo(0.18);
+      const guards = [...inBand('DA_Bodyguard19', 2), 'DA_Ezreal19'].map((id, i) => placed(id, 0, i * 2));
+      const [c, d] = compare(guards, 'DA_BronzeForLifeI');
+      const bronze = d[0]!.s.amp - c[0]!.s.amp;
+      expect(bronze).toBeGreaterThan(0);
+      expect(bronze / 0.025).toBeCloseTo(Math.round(bronze / 0.025));
+    });
+
+    it('Pain into Passion turns collected Bling into attributes', () => {
+      const ids = inBand('DA_TrueDamage19', 3);
+      const own = ids.map((id, i) => placed(id, 0, i * 2));
+      const params = { DA_TrueDamage19_PainIntoPassion: { stacks: 95 } };
+      const [a, b] = compare(own, 'DA_TrueDamage19_PainIntoPassion', { params });
+      expect(b[0]!.maxHp - a[0]!.maxHp).toBeCloseTo(30);
+      expect(b[0]!.bonusAs - a[0]!.bonusAs).toBeCloseTo(0.03);
+    });
+  });
+
+  describe('starting values set by hand', () => {
+    it('are used as they are', () => {
+      const own = placed('DA_Ezreal19', 3, 3, { hpPct: 0.4, mana: 17, bonus: { ad: 0.5, armor: 12 } });
+      const { units } = start([own]);
+      const plain = start([placed('DA_Ezreal19', 3, 3)]).units[0]!;
+      const u = units[0]!;
+      expect(u.hp).toBeCloseTo(u.maxHp * 0.4);
+      expect(u.mana).toBe(17);
+      expect(u.adRatio - plain.adRatio).toBeCloseTo(0.5);
+      expect(u.armor - plain.armor).toBeCloseTo(12);
+    });
+  });
+
+  it('player damage depends on the stage and the survivors', () => {
+    const strong = tanks.slice(1, 4).map((id, i) => placed(id, 0, i * 2, { star: 4 }));
+    for (const [stage, base] of [
+      [2, 2],
+      [4, 7],
+      [5, 9],
+    ] as const) {
+      const r = fight(data, scenario(strong, [placed('DA_Ezreal19', 3, 3, { star: 1 })], { stage }), 1);
+      expect(r).toMatchObject({ winner: 0, survivors: [3, 0], playerDamage: [0, base + 3] });
+    }
+  });
+});
