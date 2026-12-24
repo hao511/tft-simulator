@@ -1,0 +1,29 @@
+name: The game does it differently
+description: A fight, number or effect that does not match Teamfight Tactics
+labels: [accuracy]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Share link
+      description: Set up the boards in the app and choose Share. The link contains everything, including patch and seed.
+      placeholder: https://…/#s=…
+  - type: textarea
+    id: expected
+    attributes:
+      label: What happens in the game?
+      description: A short clip, screenshots or a link to the patch notes help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What does the simulator do?
+    validations:
+      required: true
+  - type: input
+    id: patch
+    attributes:
+      label: Patch
+      description: Shown in the top bar. Not needed when there is a share link.
+      placeholder: "19.2b"

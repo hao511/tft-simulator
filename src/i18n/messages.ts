@@ -36,7 +36,7 @@ export const MESSAGES = m({
   you: { en: 'You', zh: '我方' },
   enemy: { en: 'Opponent', zh: '敵方' },
   level: { en: 'Level', zh: '等級' },
-  health: { en: 'Player health', zh: '玩家血量' },
+  health: { en: 'Player HP', zh: '玩家血量' },
   gold: { en: 'Gold', zh: '金幣' },
   onBoard: { en: '{n}/{max} on board', zh: '上場 {n}/{max}' },
   teamFacts: { en: 'Lv. {level} · {health} HP', zh: '等級 {level} · 血量 {health}' },

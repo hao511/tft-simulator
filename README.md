@@ -1,1 +1,83 @@
-# tft-simulator
+# TFT Combat Simulator
+
+Set up any Teamfight Tactics fight, watch it, rewind it, and find out how often it goes the same way. Real champions, traits, items, augments and numbers of the live patch, for one round of combat. No shop, no economy.
+
+TFT has no replays and no custom games, so a fight cannot be looked at twice, let alone repeated with a small change. This simulator is for the questions that leaves open. Was that loss bad luck? Would Ahri have lived one hex further left? Does the third item do more on the carry or on the tank?
+
+![The editor: both boards, traits, and the details of the selected champion](docs/images/editor.webp)
+
+## What it does
+
+- **Set up everything that matters.** Both boards, star levels up to 4, items, emblems, augments, trait breakpoints, level, stage, player health and gold. Champions can start with less health, more mana, permanent stacks or any other extra attribute, and effects that depend on earlier rounds ask for the numbers they need.
+- **Watch the fight.** Play it at up to 4× speed, scrub through it, or go step by step. Damage by source, a combat log and the live attributes of every champion are next to the board.
+- **Change the past.** Stop anywhere and continue editing from that moment.
+- **Get a win rate.** Hundreds of fights take about a second. Every one of them can be opened and watched, and the same boards with the same seed always give the same fight.
+- **Take boards with you.** Share links contain the complete setup. Boards can also be saved in the browser, exported as files, and exchanged with the in-game Team Planner through its codes.
+- **English and Traditional Chinese**, switched with one click, on desktop and phone.
+
+![A replay with the damage chart](docs/images/replay.webp)
+
+![Win rate over 100 fights](docs/images/series.webp)
+
+## Getting started
+
+You need [Node.js](https://nodejs.org) 22.18 or newer.
+
+```bash
+git clone https://github.com/hao511/tft-simulator.git
+cd tft-simulator
+npm install
+npm run dev
+```
+
+There is no server part. `npm run build` puts a static site into `dist/` that runs from any web space.
+
+## Command line
+
+Boards exported from the app and share links can be simulated without a browser, for example to compare many variations in a script:
+
+```bash
+npm run sim -- board.json --fights 1000
+npm run sim -- "https://…/#s=…" --json
+```
+
+`npm run sim -- --help` lists all options.
+
+## Following the live game
+
+- **In the browser.** The app asks the public data sources for newer numbers when it starts, so an open tab picks up a patch or a mid-patch balance change on its own.
+- **In the repository.** A [scheduled workflow](.github/workflows/update-data.yml) does the same every four hours. It stores each version as a snapshot, runs the tests against it and publishes the app again. Older patches stay available in the patch menu.
+- **What needs a human.** Numbers, texts, new items and trait breakpoints update themselves. An effect that works differently after a patch needs a small change to its script, and the workflow opens an issue that lists those. Champions without a script fall back to an interpreter that reads their description.
+
+[docs/DATA.md](docs/DATA.md) explains the sources and how the numbers are checked.
+
+## How accurate is it?
+
+Numbers come from the game's own data. Combat rules follow Riot's patch notes. The game does not publish cast times, movement details or how it breaks ties between targets, so those are estimates, and win rates are close rather than exact.
+
+The app marks every champion, trait, item and augment as fully simulated, partly estimated or irrelevant for combat, and `npm run data:check` prints the same as a table. [docs/MECHANICS.md](docs/MECHANICS.md) lists every rule with its source and every estimate. If a fight in the game goes differently, please [open an issue](https://github.com/hao511/tft-simulator/issues/new/choose): a share link and a short clip are enough.
+
+## Publishing your own copy
+
+1. Fork the repository, or push it to your own account.
+2. Under **Settings → Pages**, choose **GitHub Actions** as the source.
+3. Push to `main`, or start the **Deploy** workflow by hand.
+
+Scheduled workflows run on the default branch only, and GitHub turns them off in forks until you enable them on the **Actions** tab.
+
+## Contributing
+
+Corrections are very welcome, from a single number to a whole trait. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to set the project up, how effects are written and what to do after a patch. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a tour of the code.
+
+## Credits
+
+- [MetaTFT](https://www.metatft.com/) for champion, trait, item and augment data
+- [DAK.GG](https://dak.gg/tft) for cross-checking mid-patch changes
+- [Riot Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) for official names and artwork
+- [CommunityDragon](https://www.communitydragon.org/) for attack timings and projectile speeds
+
+## License
+
+The code is available under the [MIT license](LICENSE). Game data, names and artwork belong to Riot Games and are not covered by it.
+
+TFT Combat Simulator is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
