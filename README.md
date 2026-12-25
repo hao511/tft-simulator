@@ -1,5 +1,7 @@
 # TFT Combat Simulator
 
+**[Open the simulator](https://hao511.github.io/tft-simulator/)**, nothing to install.
+
 Set up any Teamfight Tactics fight, watch it, rewind it, and find out how often it goes the same way. Real champions, traits, items, augments and numbers of the live patch, for one round of combat. No shop, no economy.
 
 TFT has no replays and no custom games, so a fight cannot be looked at twice, let alone repeated with a small change. This simulator is for the questions that leaves open. Was that loss bad luck? Would Ahri have lived one hex further left? Does the third item do more on the carry or on the tank?
