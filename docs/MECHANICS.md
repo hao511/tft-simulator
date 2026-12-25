@@ -151,13 +151,13 @@ How the simulator compared with independent sources in patch 19.2:
 
 | Compared with                                                                                                                          | Result                                                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                                        | Half of them are between 0.84 and 1.16 times the listed value, the median is 1.00                                                                         |
+| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                                        | Half of them are between 0.84 and 1.18 times the listed value, the median is 1.00                                                                         |
 | [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                                              | 22 of them are within 10% of the listed value, the median is 0.99                                                                                         |
-| Average placement of 136 boards at level 8 and 125 at level 9 in real matches (MetaTFT)                                                | Boards that win more often against the others place better, the correlation is 0.53 at level 8 and 0.43 at level 9                                        |
-| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each                      | Builds that win more simulated fights also place better in 82 pairs, the correlation is 0.28 on average (weak)                                            |
-| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition                | The simulated gain correlates with how often players choose them (0.57) and with how well they place (0.46)                                               |
-| Hexes that players use most in real matches (MetaTFT) for 42 boards at level 8, against random hexes, with the same team on both sides | They win more often on all 42 boards, 86% of the fights on average. When the other side at least has everybody in a sensible row, it is 41 boards and 71% |
-| Which of two comps places worse when the other one is in the same lobby (MetaTFT), 121 pairs with a difference of at least 0.3         | The simulator names the same winner in 60% of them, chance would give 50%                                                                                 |
+| Average placement of 136 boards at level 8 and 125 at level 9 in real matches (MetaTFT)                                                | Boards that win more often against the others place better, the correlation is 0.52 at level 8 and 0.41 at level 9                                        |
+| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each                      | Builds that win more simulated fights also place better in 84 pairs, the correlation is 0.30 on average (weak)                                            |
+| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition                | The simulated gain correlates with how often players choose them (0.48) and with how well they place (0.42)                                               |
+| Hexes that players use most in real matches (MetaTFT) for 42 boards at level 8, against random hexes, with the same team on both sides | They win more often on all 42 boards, 85% of the fights on average. When the other side at least has everybody in a sensible row, it is 41 boards and 71% |
+| Which of two comps places worse when the other one is in the same lobby (MetaTFT), 121 pairs with a difference of at least 0.3         | The simulator names the same winner in 59% of them, chance would give 50%                                                                                 |
 
 TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the rows that use them are rough checks.
 
@@ -185,8 +185,10 @@ They also show details of abilities that no text mentions:
 - **Nasus** splits the five seconds of his field into eleven parts, the first one at once.
 - **Miss Fortune** shoots a ball that flies at about 1500 units per second and turns around at the edge of the board. It hits about once per second, so its twelve hits take more than ten seconds. How close to a champion it has to come is an **estimate**.
 - **Nunu & Willump** roll straight through an enemy and a little further, then on to the next one.
-- **Syndra** leaps up for her spike: the ball leaves about 1.2 seconds after her mana is spent, and she attacks again after 1.85 seconds.
+- **Syndra** leaps up for her spike: the ball leaves about 1.2 seconds after her mana is spent, and she attacks again after 1.85 seconds. Two fights show it. TFTraits lists 0.19 seconds, so its value for her damage is higher.
 - **Bard** gains extra mana from attacks only while he holds his horn.
+
+Other games of the same broadcast were used to compare the time between two casts. Draven casts every 5.5 seconds with a Spear of Shojin and every 5.47 in the simulator, Renata Glasc every 6.8 seconds in both, and Ahri every 2.9 and 3.0. Kai'Sa casts after every third attack in both. Senna is about 0.3 seconds slower here than her four seconds in the game, which is not explained.
 
 Every fight of that game against another player from round 4-3 to 5-6 is rebuilt here, with the champions, stars, items, hexes and augments in the picture. The links open the boards in the simulator.
 
@@ -207,7 +209,7 @@ The side that won is the clear favorite in six of the eight fights and a slight 
 
 Changing one estimate at a time shows how far a result can be trusted. The changes were: Assassins walk as slowly as everyone else, any of the equally close enemies can become the target, no pause or twice the pause after an attack, and casts that take 1.3 seconds instead of 1.
 
-- **Win rates** of 15 even matchups moved by 8 points on average, and by less than 23 points in nine of ten cases. Smaller differences between two boards say little. The largest change was 41 points.
+- **Win rates** of 15 even matchups moved by 8 points on average, and by at most 23 points in nine of ten cases. Smaller differences between two boards say little. The largest change was 41 points.
 - **Front and back rows** kept their effect. A carry with range in the front row, or tanks in the last one, did worse in 88 of 90 cases, and about as well in the other two.
 - **Left and right** matter as well, mostly because they decide who is attacked first. This is less certain: the effect stayed in 42 of 50 cases and faded to about even in the other eight.
 
@@ -219,13 +221,13 @@ The [search for positions](ARCHITECTURE.md#finding-positions) was tried on 24 ma
 
 | The other side                 | Before | Suggested |
 | ------------------------------ | -----: | --------: |
-| stands as it did in the search |    26% |       83% |
-| has moved one champion         |    33% |       68% |
-| has moved three champions      |    34% |       55% |
-| has swapped left and right     |    40% |       57% |
-| lines up in a different way    |    37% |       43% |
+| stands as it did in the search |    25% |       88% |
+| has moved one champion         |    29% |       73% |
+| has moved three champions      |    32% |       58% |
+| has swapped left and right     |    45% |       52% |
+| lines up in a different way    |    37% |       47% |
 
-With the changes named above, again one at a time, the suggestions still won between 77% and 80% of the fights. They never fell behind the first positions.
+With the changes named above, again one at a time, the suggestions still won between 79% and 89% of the fights. They never fell behind the first positions.
 
 So a suggestion is an answer to one particular board and holds up well against the estimates. It is not a better formation in general: once the other side has lined up in a different way, hardly anything of the advantage is left.
 
