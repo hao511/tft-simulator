@@ -41,8 +41,6 @@ export const RULES = {
   /** Default time from the start of a cast to its effect, and until the champion can act again. */
   castWindup: 0.35,
   castTime: 1,
-  /** No mana is gained for at least this long after a cast starts, nor while the cast lasts. */
-  manaLock: 1,
 
   /** Tanks gain mana from damage taken: share of pre- and post-mitigation damage, capped per hit. */
   damageMana: { pre: 0.01, post: 0.03, cap: 42.5 },

@@ -447,7 +447,7 @@ export class Sim {
 
     if (tgt.role?.damageMana && tgt.def.role?.resource === 'Mana') {
       const r = RULES.damageMana;
-      this.gainMana(tgt, Math.min(r.cap, h.pre * r.pre + post * r.post), true);
+      this.gainMana(tgt, Math.min(r.cap, h.pre * r.pre + post * r.post), 'damage');
     }
     const lethal = tgt.hp <= 0.001;
     if (lethal) h.killed = true;
@@ -603,13 +603,19 @@ export class Sim {
     this.kill(u, null);
   }
 
-  gainMana(u: Unit, amount: number, passive = false): void {
+  /**
+   * Mana above the maximum is kept for the next cast, but only from the gain that fills the bar and
+   * never from damage taken. A full bar gains nothing until the cast.
+   */
+  gainMana(u: Unit, amount: number, from: 'attack' | 'regen' | 'damage' | 'effect' = 'effect'): void {
     if (!u.alive || amount <= 0 || !u.base.mana || u.def.role?.resource === 'None') return;
     if (u.casting || this.t < u.manaLockUntil || (u.kit.lockEmpowered && u.empowered.length)) return;
     // Champions behind a shield from their own ability do not gain mana.
     if (u.shields.some((s) => s.src === u && s.by === 'ability')) return;
-    if (passive && u.def.role && u.def.role.resource !== 'Mana') return;
-    u.mana = Math.min(u.maxMana * 2, u.mana + amount * (1 + u.s.manaMul));
+    if (from !== 'effect' && u.def.role && u.def.role.resource !== 'Mana') return;
+    const max = u.maxMana;
+    if (u.mana >= max) return;
+    u.mana = Math.min(from === 'damage' ? max : max * 2, u.mana + amount * (1 + u.s.manaMul));
   }
 
   // ---- status effects ----------------------------------------------------------------------
@@ -672,7 +678,7 @@ export class Sim {
 
   private tickUnit(u: Unit): void {
     const regen = u.s.regen + (u.role?.regen ?? 0);
-    if (regen > 0) this.gainMana(u, regen * DT, true);
+    if (regen > 0) this.gainMana(u, regen * DT, 'regen');
     if (u.has('burn')) {
       if (this.t >= u.nextBurn) {
         u.nextBurn += RULES.burnTick;
@@ -893,7 +899,7 @@ export class Sim {
     const time = Math.max(windup, pickNumber(u, kit.time, RULES.castTime));
     u.casting = { fireAt: this.t + windup, target: u.target };
     u.busyUntil = this.t + time;
-    u.manaLockUntil = Math.max(this.t + RULES.manaLock, u.busyUntil);
+    u.manaLockUntil = u.busyUntil;
     if (time > 0) {
       // The next attack starts right after the cast.
       u.windingUp = false;
@@ -941,7 +947,7 @@ export class Sim {
     }
     const handled = u.kit.attack?.(u, e) === false;
     u.emit('attack', e);
-    this.gainMana(u, u.attackMana, true);
+    this.gainMana(u, u.attackMana, 'attack');
     if (!handled) this.fire(e);
   }
 

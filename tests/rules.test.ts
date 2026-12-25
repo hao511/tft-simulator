@@ -216,22 +216,54 @@ describe('mana', () => {
     expect(a.mana).toBeCloseTo(RULES.damageMana.cap);
   });
 
-  it('is spent on casting, keeps the excess and is locked for a second', () => {
+  it('is spent on casting and locked until the cast ends', () => {
     let casts = 0;
-    const kit: Kit = { cast: () => void casts++ };
+    const kit: Kit = { cast: () => void casts++, time: 0.5 };
     const { a, sim, until } = duel(caster({ manaStart: 65 }), champion('B', { hp: 1e6 }), { kit });
     until(0.2);
     expect(a.casting).not.toBeNull();
     expect(a.mana).toBeCloseTo(15);
     sim.gainMana(a, 20);
     expect(a.mana).toBeCloseTo(15);
-    until(0.9);
+    until(0.45);
     expect(casts).toBe(1);
     sim.gainMana(a, 20);
     expect(a.mana).toBeCloseTo(15);
-    until(1.2);
+    until(0.6);
     sim.gainMana(a, 20);
     expect(a.mana).toBeCloseTo(35);
+  });
+
+  it('is locked for longer by abilities that go on after the cast', () => {
+    const { a, sim, until } = duel(caster({ manaStart: 50 }), champion('B', { hp: 1e6, ad: 0 }), {
+      kit: { cast: () => {}, windup: 0.5, time: 1, lock: 3 },
+    });
+    a.noAttack = true;
+    until(3.4);
+    sim.gainMana(a, 20);
+    expect(a.mana).toBe(0);
+    until(3.7);
+    sim.gainMana(a, 20);
+    expect(a.mana).toBeCloseTo(20);
+  });
+
+  it('above the maximum is kept only from the gain that fills the bar', () => {
+    const { a, sim } = duel(caster());
+    a.mana = 40;
+    sim.gainMana(a, 30);
+    expect(a.mana).toBeCloseTo(70);
+    sim.gainMana(a, 30);
+    expect(a.mana).toBeCloseTo(70);
+    a.mana = 0;
+    sim.gainMana(a, 500);
+    expect(a.mana).toBeCloseTo(100);
+  });
+
+  it('above the maximum is never kept from damage taken', () => {
+    const { a, b } = duel(caster({ hp: 1e6 }, 'Tank'));
+    a.mana = 40;
+    hit(b, a, 1000);
+    expect(a.mana).toBeCloseTo(50);
   });
 
   it('can pay for an ability that does not interrupt attacks', () => {

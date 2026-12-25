@@ -312,6 +312,7 @@ export const cost2: Record<string, Kit> = {
   DA_Nasus19: {
     ...LONG,
     castRange: 2,
+    lock: (u) => u.row('FieldDuration'),
     cast(u) {
       const { sim } = u;
       const at = u.cell;
