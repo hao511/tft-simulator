@@ -244,7 +244,8 @@ export const MESSAGES = m({
     zh: '把盤面上的隊伍存起來，之後就能一鍵匯入任一方。組合只會保存在這個瀏覽器中。',
   },
   compName: { en: 'Name of the comp', zh: '組合名稱' },
-  saveSide: { en: 'Save {side}', zh: '儲存{side}' },
+  saveYou: { en: 'Save your team', zh: '儲存我方' },
+  saveEnemy: { en: 'Save opponent', zh: '儲存敵方' },
   strongComps: { en: 'Strong comps of this patch', zh: '本版本強勢陣容' },
   strongCompsFrom: {
     en: 'Ranked games of the last days, Diamond and above. Updated daily, last on {date}. Source:',

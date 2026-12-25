@@ -11,7 +11,7 @@ export const HOW_TO: Loc[] = [
     zh: '點選棋盤上的英雄，可以調整星級、裝備、生命、魔力、層數，以及該英雄專屬的設定。',
   },
   {
-    en: 'Boards at the top holds the strong comps of the patch and your own ones, ready to be put on either side.',
+    en: 'Boards at the top has the strong comps of the patch and the ones you saved, ready to go onto either side.',
     zh: '上方的「盤面」裡有本版本的強勢陣容，也能存下自己的常用組合，一鍵匯入任一方。',
   },
   {

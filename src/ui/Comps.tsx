@@ -72,7 +72,7 @@ export function Comps({ data, onOpen }: { data: GameData; onOpen: (scenario: Sce
               disabled={!full.includes(side)}
               onClick={(e) => save(e, side)}
             >
-              {t('saveSide', { side: side ? t('enemy') : t('you') })}
+              {t(side ? 'saveEnemy' : 'saveYou')}
             </button>
           ))}
         </form>
@@ -105,7 +105,7 @@ export function Comps({ data, onOpen }: { data: GameData; onOpen: (scenario: Sce
         <ul className="comps">
           {strong.map(({ place, team, units }) => (
             <Row
-              key={units.map((u) => u.id).join()}
+              key={JSON.stringify(units)}
               data={data}
               name={nameOf(team)}
               note={t('avgPlace', { n: place.toFixed(2) })}

@@ -578,7 +578,7 @@
 .comp-units {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 4px;
+  gap: 16px 4px;
 }
 .comp-units > span {
   position: relative;
@@ -642,8 +642,8 @@
     height: 32px;
   }
   .comp-items .art {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
   }
   .comp-actions {
     grid-area: 1 / 2;
