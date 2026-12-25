@@ -152,7 +152,8 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Ezreal19: {
-    ...QUICK,
+    windup: 0.2,
+    time: 1,
     cast(u, t) {
       if (!t) return;
       const bias = isBias(u);

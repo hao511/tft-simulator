@@ -49,9 +49,6 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Bard19: {
-    init(u) {
-      u.sim.onStart(() => u.addLive(() => ({ attackMana: u.row('ManaPerAttack') * u.ap }), 3));
-    },
     cast(u, t) {
       if (!t) return;
       let mul = 1;

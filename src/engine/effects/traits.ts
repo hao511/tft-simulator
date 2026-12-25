@@ -440,9 +440,8 @@ const bands: Record<string, TraitScript> = {
         if (emblem && u.items.includes(emblem.id)) give(u, rowAt(findRow(emblem.rows, 'BiasStatPercentage'), 1));
       }
       if (tier < 4) return;
-      // The tooltip rounds this from a separate, newer tunable.
-      const extra = Math.max(row('StanPercentIncrease'), row('StanIncreaseTooltip1', 0));
-      for (const u of holders) give(u, extra);
+      // The tooltip promises more than this ("StanIncreaseTooltip1"), the live game does not give it.
+      for (const u of holders) give(u, row('StanPercentIncrease'));
       if (tier < 5) return;
       for (const u of holders) {
         u.add({

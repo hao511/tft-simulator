@@ -871,9 +871,11 @@ const emblems: Record<string, ItemScript> = {
 const special: Record<string, ItemScript> = {
   DA_Bard19_UniqueItem: {
     fidelity: 'approx',
-    apply({ u, row }) {
+    apply({ u, sim, row }) {
       if (u.baseId !== 'DA_Bard19') return;
       u.add({ manaCostFlat: -row('BonusMaxManaWhileEquiiped') });
+      // His attacks only give the extra mana of his passive while he holds the horn.
+      sim.onStart(() => u.addLive(() => ({ attackMana: u.row('ManaPerAttack') * u.ap }), 3));
       u.kit = { ...u.kit, cast() {} };
     },
   },

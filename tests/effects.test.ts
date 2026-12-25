@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gap } from '../src/engine/hex.ts';
 import { fight } from '../src/engine/results.ts';
 import type { TeamSetup, UnitSetup } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
@@ -138,6 +139,68 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     });
   });
 
+  /** Seconds from the start of a cast until mana from outside counts again. */
+  const locked = (id: string) => {
+    const { sim, units } = start([placed(id, 0, 3)], {}, [placed('DA_TrainingDummy', 0, 3)]);
+    const u = units[0]!;
+    let from = -1;
+    u.on('castStart', () => {
+      if (from < 0) from = sim.t;
+    });
+    u.noAttack = true;
+    u.mana = u.maxMana;
+    for (;;) {
+      sim.step();
+      if (from < 0) continue;
+      const before = u.mana;
+      sim.gainMana(u, 0.01);
+      if (u.mana > before) return sim.t - from;
+      if (sim.t > 20) return Number.POSITIVE_INFINITY;
+    }
+  };
+
+  // Read off the mana bars in broadcasts of this patch.
+  it.each([
+    ['DA_Ezreal19', 1],
+    ['DA_Yone19', 1.75],
+    ['DA_Zac19', 3.3],
+    ['DA_Nasus19', 5.5],
+    ['DA_Aphelios19', 7.2],
+  ])('the mana of %s stands still for %f seconds from the start of a cast', (id, time) => {
+    expect(locked(id)).toBeCloseTo(time, 1);
+  });
+
+  it('Nunu rolls through the enemies, no matter who stands in his way', () => {
+    const dummies = [0, 2, 4, 6].flatMap((col) => [
+      placed('DA_TrainingDummy', 0, col),
+      placed('DA_TrainingDummy', 3, col),
+    ]);
+    const { sim, units, foes } = start([placed('DA_Nunu19', 0, 3)], {}, dummies);
+    const nunu = units[0]!;
+    const hits = foes.map(() => [] as number[]);
+    foes.forEach((x, i) => {
+      x.on('taken', (h) => void (h.by === 'ability' && hits[i]!.push(sim.t)));
+    });
+    sim.run(1 / 30);
+    const from = { ...nunu.pos };
+    sim.run(1);
+    // 250 units per second and 75 more to begin with, in a straight line.
+    expect(gap(from, nunu.pos)).toBeCloseTo(325 / 240, 1);
+    sim.run(20);
+    expect(sim.grid).not.toContain(nunu);
+    expect(foes.every((x) => sim.grid[x.cell] === x)).toBe(true);
+    expect(hits.filter((list) => list.length > 1).length).toBeGreaterThan(5);
+    for (const list of hits)
+      for (let i = 1; i < list.length; i++) expect(list[i]! - list[i - 1]!).toBeGreaterThan(0.99);
+  });
+
+  it('Bard gains extra mana from attacks only while he holds his horn', () => {
+    const [without, holder] = holding('DA_Bard19', ['DA_Bard19_UniqueItem']);
+    expect(without.attackMana).toBe(10);
+    expect(holder.attackMana).toBe(17);
+    expect(holder.maxMana - without.maxMana).toBe(130);
+  });
+
   describe('traits', () => {
     it('protect the team with Bodyguards', () => {
       const [jax, kennen, ezreal] = start([
@@ -172,6 +235,16 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(ap([mage, malzahar, baron])).toBeCloseTo(alone + 0.15);
       expect(ap([mage, malzahar, baron], instruments(2))).toBeCloseTo(alone + 0.06);
       expect(ap([mage, malzahar], instruments(5))).toBeCloseTo(alone + 0.15);
+    });
+
+    // The tooltip promises 140%. Health bars in broadcasts of this patch show 120%.
+    it('give seven Heartsteel champions 120% more of their bonuses', () => {
+      const ids = inBand('DA_Heartsteel19', 7);
+      expect(ids).toHaveLength(7);
+      const { units } = start([...ids.map((id, i) => placed(id, 3, i)), placed('DA_Kennen19', 0, 3)]);
+      const caster = units.find((u) => u.baseId === 'DA_Ezreal19')!;
+      expect(units[7]!.s.vamp).toBeCloseTo(0.05);
+      expect(caster.s.vamp).toBeCloseTo(0.05 * 2.2);
     });
 
     it('do nothing below the first breakpoint', () => {

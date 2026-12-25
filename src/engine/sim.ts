@@ -3,6 +3,7 @@ import {
   boardCell,
   CELLS,
   COLS,
+  cellNear,
   direction,
   distance,
   distanceToRay,
@@ -740,6 +741,13 @@ export class Sim {
     u.windingUp = false;
   }
 
+  /** Puts a champion that roams at any point of the arena. */
+  drift(u: Unit, to: Point): void {
+    if (this.grid[u.cell] === u) this.grid[u.cell] = null;
+    u.pos = to;
+    u.cell = cellNear(to);
+  }
+
   /** Moves on for one step. Returns the share of a hex that is left of the step after arriving on foot. */
   private advance(u: Unit): number {
     const m = u.move!;
@@ -899,8 +907,9 @@ export class Sim {
       }
       return;
     }
-    if (!inRange) this.walk(u, ahead);
-    else if (u.cycle >= 1 && !u.noAttack && !u.has('disarm')) {
+    if (!inRange) {
+      if (!u.roams) this.walk(u, ahead);
+    } else if (u.cycle >= 1 && !u.noAttack && !u.has('disarm')) {
       u.windingUp = true;
       u.cycle -= 1;
     }

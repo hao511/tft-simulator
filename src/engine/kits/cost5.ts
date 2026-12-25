@@ -1,4 +1,5 @@
 import { cellAt, direction, distance, distanceToRay, gap, type Point, pointOf, rowOf } from '../hex.ts';
+import { DT, HEX } from '../rules.ts';
 import type { Kit } from '../script.ts';
 import type { Unit } from '../unit.ts';
 import { cellBehind } from './cost3.ts';
@@ -26,10 +27,22 @@ import {
   toward,
 } from './lib.ts';
 
+/** The direction `way` turned towards `to` by no more than `most` radians. */
+const steer = (way: Point, to: Point, most: number): Point => {
+  const from = Math.atan2(way.y, way.x);
+  const full = Math.atan2(to.y, to.x) - from;
+  const turn = Math.atan2(Math.sin(full), Math.cos(full));
+  const angle = from + Math.max(-most, Math.min(most, turn));
+  return { x: Math.cos(angle), y: Math.sin(angle) };
+};
+
 const aimAt = (u: Unit, t: Unit | null): Unit | null => (t?.targetable ? t : (closest(u, 1)[0] ?? null));
 
 /** Nidalee swaps between two kits; the cougar entry only provides its own base attributes. */
 const COUGAR = 'TFT19_Nidalee_Cougar';
+
+/** Seconds from the bolts of Aphelios until he attacks again. */
+const APHELIOS_RECOVERY = 1.1;
 
 export const cost5: Record<string, Kit> = {
   DA_AkaliKDA19: {
@@ -121,9 +134,10 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Aphelios19: {
-    windup: 2,
-    time: 3,
-    lock: (u) => u.row('PostCaseASDuration'),
+    windup: 2.1,
+    time: 2.1 + APHELIOS_RECOVERY,
+    // His attack speed rises, and his mana stands still, from the end of the cast.
+    lock: (u) => APHELIOS_RECOVERY + u.row('PostCaseASDuration'),
     init(u) {
       const max = u.row('HeartsteelStan_MaxChakrams');
       const equip = (n: number) => {
@@ -158,7 +172,9 @@ export const cost5: Record<string, Kit> = {
           ring(u, at, 2.5, 0.3, 'physical');
         });
       }
-      u.buff('chakram', { as: u.row('PostCaseAS'), time: u.row('PostCaseASDuration') });
+      sim.after(APHELIOS_RECOVERY, () => {
+        u.buff('chakram', { as: u.row('PostCaseAS'), time: u.row('PostCaseASDuration') });
+      });
     },
   },
 
@@ -438,6 +454,11 @@ export const cost5: Record<string, Kit> = {
     },
   },
 
+  /**
+   * Broadcasts of patch 19.2b show how Nunu moves: he rolls straight through an enemy, goes on for a
+   * little more than a hex, turns and picks another one. Nobody stands in his way. There is no visible
+   * rule for whom he picks, but it is nobody he is next to already.
+   */
   DA_Nunu19: {
     ...QUICK,
     fidelity: 'approx',
@@ -446,21 +467,44 @@ export const cost5: Record<string, Kit> = {
       const { sim } = u;
       u.add({ regen: u.row('ManaRegen') });
       u.noAttack = true;
+      u.roams = true;
       const cooldown = u.row('DamageCooldown', 1);
       const last = new Map<Unit, number>();
-      let spin = sim.rng.next() * 2 * Math.PI;
+      let goal: Unit | null = null;
+      let passed: Unit | null = null;
+      let beyond = 0;
+      let way: Point | null = null;
       sim.every(
-        1 / 15,
-        () => {
-          if (u.disabled) return;
-          // The ball circles Nunu; its reach and speed grow with every cast.
-          const size = 0.55 + 0.12 * Math.min(8, u.stack);
-          const speed = Math.min(u.row('MaxMovementSpeed'), 250 + u.row('MoveSpeed') * u.stack) / 180;
-          const orbit = 1.1;
-          spin += (speed / orbit) * (1 / 15);
-          const at = { x: u.pos.x + Math.cos(spin) * orbit, y: u.pos.y + Math.sin(spin) * orbit };
+        DT,
+        (i) => {
+          if (u.disabled || u.move || u.has('root')) return;
+          const speed = u.row('MinMovementSpeed') + u.row('MoveSpeed') * (u.stack + 1);
+          const step = (Math.min(u.row('MaxMovementSpeed'), speed) / HEX) * DT;
+          if (beyond <= 0) {
+            if (!goal?.targetable) {
+              const others = sim.foes(u).filter((x) => x !== passed);
+              const far = others.filter((x) => gap(u.pos, x.pos) >= 2);
+              goal = sim.rng.pick(far.length ? far : others) ?? passed;
+            }
+            if (!goal?.targetable) return;
+            const to = direction(u.pos, goal.pos);
+            way = way ? steer(way, to, step / 0.35) : to;
+            if (gap(u.pos, goal.pos) < 0.5) {
+              passed = goal;
+              goal = null;
+              beyond = 1.2;
+            }
+          }
+          beyond -= step;
+          const at = { x: u.pos.x + way!.x * step, y: u.pos.y + way!.y * step };
+          sim.drift(u, at);
+          if (gap(at, pointOf(u.cell)) > 1) beyond = 0;
+          if (i % 2) return;
+          const size = 0.5 * (1 + u.row('SizeDamageIncrease') * u.stack);
+          const ball = { x: at.x + way!.x * (0.3 + size), y: at.y + way!.y * (0.3 + size) };
+          if (i % 6 === 0) ring(u, ball, size, 0.25);
           for (const x of sim.foes(u)) {
-            if (gap(at, x.pos) > size + 0.35 || sim.t - (last.get(x) ?? -9) < cooldown) continue;
+            if (gap(ball, x.pos) > size + 0.35 || sim.t - (last.get(x) ?? -9) < cooldown) continue;
             last.set(x, sim.t);
             magic(u, x);
           }

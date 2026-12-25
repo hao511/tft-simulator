@@ -202,6 +202,8 @@ export class Unit implements CalcSource {
   summon = false;
   /** Stands still and never acts. */
   passive = false;
+  /** Moves on its own instead of walking, over everybody else and without taking up a hex. */
+  roams = false;
 
   hp = 0;
   mana = 0;

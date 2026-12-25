@@ -590,7 +590,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Yone19: {
-    time: 0.7,
+    time: 1.75,
     windup: 0.2,
     init(u) {
       const spirit = () => u.ap > u.adRatio;
@@ -717,10 +717,11 @@ export const cost4: Record<string, Kit> = {
 
   DA_Zac19: {
     windup: 0.1,
-    time: (u) => u.row('ChargeDuration') + 0.3,
+    time: (u) => u.row('ChargeDuration') + 1.3,
     cast(u, t) {
       const { sim } = u;
       const time = u.row('ChargeDuration');
+      const leap = 0.9;
       const total = u.calc('HealthCalc1');
       const now = u.row('HealPercentInitial');
       u.buff('charge', { dur: u.row('Durability'), time });
@@ -730,16 +731,18 @@ export const cost4: Record<string, Kit> = {
         if (!u.alive) return;
         const x = keepAim(u, t);
         if (!x) return;
-        const crash = () => {
+        const cell = distance(u.cell, x.cell) <= 1 ? u.cell : sim.freeCell(x.cell, u.pos);
+        if (cell !== u.cell) sim.dash(u, cell, { speed: gap(u.pos, pointOf(cell)) / leap });
+        // He is in the air for as long when he lands where he stood.
+        sim.after(leap, () => {
+          if (!u.alive) return;
           const r = u.row('HexRangeAOE');
           ring(u, u.cell, r, 0.4);
           for (const y of new Set([...sim.foesNear(u, u.cell, r), ...(x.targetable ? [x] : [])])) {
             knockup(u, y, u.row('KnockupDuration'));
             magic(u, y);
           }
-        };
-        const cell = distance(u.cell, x.cell) <= 1 ? u.cell : sim.freeCell(x.cell, u.pos);
-        sim.dash(u, cell, { speed: 12, done: crash });
+        });
       });
     },
   },
