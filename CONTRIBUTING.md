@@ -13,6 +13,7 @@ You need [Node.js](https://nodejs.org) 22.18 or newer.
 ```bash
 git clone https://github.com/hao511/tft-simulator.git
 cd tft-simulator
+git switch dev
 npm install
 npm run dev
 ```
@@ -34,7 +35,7 @@ The command line tools run the TypeScript files directly, there is nothing to co
 | `npm run data:inspect -- unit Annie` | Prints description, tunables and formulas of a champion, trait, item or augment |
 | `npm run data:timings`               | Reads attack timings for a new set                                              |
 
-Before you open a pull request, please run `npm run lint`, `npm run typecheck` and `npm test`. The same checks run on GitHub.
+Work on the `dev` branch and open pull requests against it. Before you do, please run `npm run lint`, `npm run typecheck` and `npm test`. The same checks run on GitHub.
 
 ## Writing an effect
 
@@ -110,3 +111,9 @@ Snapshots of earlier patches use the same scripts. If a tunable was renamed, let
 - One topic per pull request, with a sentence or two on where a number or rule comes from.
 
 By contributing you agree that your work is published under the [MIT license](LICENSE).
+
+## Releasing
+
+`main` holds only what is published: the app, its data, the documentation, and the scripts and workflows that keep them up to date. Tests and other development files stay on `dev`.
+
+`npm run release` moves the current commit of `dev` to `main`. It first takes over data that the scheduled update has stored on `main` in the meantime, then adds one commit to `main` and names the `dev` commit in `.release`. The push to `main` publishes the app. Do not merge `main` into `dev` with `git merge`: that would delete the tests.

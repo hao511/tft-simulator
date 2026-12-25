@@ -343,6 +343,17 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(reach([1, 3], [3, 3], 1)).toBe(false);
   });
 
+  it('Syndra leaps before she spikes the ball, and does not attack meanwhile', () => {
+    const { sim, units } = start([placed('DA_Syndra19', 3, 3)]);
+    const [syndra] = units as [Unit];
+    const at: Record<string, number[]> = { castStart: [], cast: [], attack: [] };
+    for (const name of ['castStart', 'cast', 'attack'] as const) syndra.on(name, () => at[name]!.push(sim.t));
+    sim.run(12);
+    const begin = at.castStart![0]!;
+    expect(at.cast![0]! - begin).toBeCloseTo(1.2, 1);
+    expect(at.attack!.find((t) => t > begin)! - begin).toBeGreaterThan(1.85);
+  });
+
   it('Bard gains extra mana from attacks only while he holds his horn', () => {
     const [without, holder] = holding('DA_Bard19', ['DA_Bard19_UniqueItem']);
     expect(without.attackMana).toBe(10);

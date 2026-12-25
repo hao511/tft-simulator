@@ -57,7 +57,13 @@ jobs:
 
       - name: Test the new data
         if: steps.update.outputs.changed
-        run: npm test
+        # `main` holds the release only. Its tests are in the development commit that `.release` names.
+        run: |
+          if [ ! -d tests ]; then
+            git fetch --depth 1 origin "$(cat .release)"
+            git archive FETCH_HEAD tests | tar x
+          fi
+          npm test
 
       - name: Store and publish it
         if: steps.update.outputs.changed

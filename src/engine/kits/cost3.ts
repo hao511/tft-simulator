@@ -336,8 +336,9 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Syndra19: {
-    windup: 0.1,
-    time: 0.2,
+    // She leaps up and spikes the ball from the air. Measured on three casts of a broadcast.
+    windup: 1.2,
+    time: 1.85,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;

@@ -28,7 +28,8 @@
     "data:update": "node scripts/update-data.ts",
     "data:check": "node scripts/check-coverage.ts",
     "data:inspect": "node scripts/inspect.ts",
-    "data:timings": "node scripts/update-timings.ts"
+    "data:timings": "node scripts/update-timings.ts",
+    "release": "bash scripts/release.sh"
   },
   "dependencies": {
     "react": "^19.3.1",

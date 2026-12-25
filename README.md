@@ -75,7 +75,7 @@ Scheduled workflows run on the default branch only, and GitHub turns them off in
 
 ## Contributing
 
-Corrections are very welcome, from a single number to a whole trait. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to set the project up, how effects are written and what to do after a patch. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a tour of the code.
+Corrections are very welcome, from a single number to a whole trait. Development happens on the [`dev`](https://github.com/hao511/tft-simulator/tree/dev) branch, which also has the tests; `main` holds what is published. [CONTRIBUTING.md](https://github.com/hao511/tft-simulator/blob/dev/CONTRIBUTING.md) shows how to set the project up, how effects are written and what to do after a patch. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a tour of the code.
 
 ## Credits
 
