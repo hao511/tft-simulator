@@ -54,7 +54,8 @@ An attack has a windup, then the hit or projectile is released, then the cycle c
 - Mana above the maximum is kept for the next cast, up to one more bar ([14.15], [wiki][mana]).
 - No mana is gained during a cast, and for at least one second after it starts ([wiki][mana]).
 - No mana is gained behind a shield from the champion's own ability ([14.15]), nor while attacks that were improved by the ability remain or a transformation lasts (**estimate**, applies to a few champions).
-- **Cast times are estimates.** They are not published anywhere. By default the effect comes 0.35 s after the start of a cast and the champion acts again after 1 s. Depending on the kind of ability, a script can choose a quick (0.2 s and 0.5 s), slow (0.5 s and 1.5 s) or long (0.5 s and 2 s) cast. Channelled abilities last as long as their description says.
+- **Cast times are rounded.** The data export has none, so abilities are grouped by the lengths that [TFTraits][casts] lists for the current set. By default the effect comes 0.35 s after the start of a cast and the champion acts again after 1 s. Other groups are quick (0.2 s and 0.5 s), slow (0.5 s and 1.5 s) and long (0.5 s and 2 s), and a script can set its own times. Channelled abilities last as long as their description says.
+- Abilities without an animation take effect at once and do not interrupt attacks ([TFTraits][casts]).
 - A stun pauses a cast that has already started.
 
 ## Damage
@@ -130,7 +131,7 @@ The app marks these with a yellow dot. Numbers are official, but the listed deta
 | Trickshot                                                                                                 | Ricochets reach 3 hexes and deal a share of the damage before mitigation                                                                                                           |
 | Ionic Spark                                                                                               | Personal gifts reach one member at a time, those with the most items first. The prismatic form sends 3 fans every 4 seconds                                                        |
 | Illbeats                                                                                                  | Health and attack speed per decibel follow [community](https://www.hexandroll.com/en/guides/tft-illbeats-guide/) [tables](https://blitz.gg/tft/articles/tft-set-19-illbeats-guide) |
-| Rock                                                                                                      | How the health of the Rock Idol grows with star levels                                                                                                                             |
+| Rock                                                                                                      | Health of the Rock Idol by stage, and its Attack Damage and Ability Power for every star level, approximate the values on [TFTraits][rock]                                         |
 | Collab                                                                                                    | Inspiration comes once per fight after 8 instances of damage                                                                                                                       |
 | Windblessed, Boy Band                                                                                     | Path of the tornado, behavior of the clones                                                                                                                                        |
 | Heartsteel                                                                                                | The tour car arrives 2 seconds into the fight                                                                                                                                      |
@@ -140,6 +141,8 @@ The app marks these with a yellow dot. Numbers are official, but the listed deta
 Effects that depend on earlier rounds, such as permanent stacks, start at a typical value and can be set in the app.
 
 [mana]: https://wiki.leagueoflegends.com/en-us/TFT:Mana
+[casts]: https://tftraits.com/cast-timelines/
+[rock]: https://tftraits.com/traits/rock/
 [cdragon]: https://www.communitydragon.org/
 [as]: https://wiki.leagueoflegends.com/en-us/TFT:Attack_Speed
 [wiki]: https://wiki.leagueoflegends.com/en-us/Teamfight_Tactics_(game)

@@ -250,6 +250,13 @@ const HEARTSTEEL: Record<string, (row: TraitCtx['row']) => Bonus> = {
 };
 
 const IDOL = 'TFT19_Demonvision_InfernalIdol';
+/**
+ * The export has no table for these. They approximate the values on https://tftraits.com/traits/rock/:
+ * share of its base health that the Infernal Idol gains with every stage, by breakpoint, and its
+ * attack damage and ability power for every Rock star level.
+ */
+const IDOL_GROWTH = [0.6, 0.85, 1.05, 1.4];
+const IDOL_POWER = 0.1;
 
 /** Traits that belong to a single champion. */
 export const isUnique = (t: TraitDef): boolean => t.tiers.every((x) => x.style === 6);
@@ -335,9 +342,10 @@ const bands: Record<string, TraitScript> = {
       const u = enlist(c, IDOL, cell ?? auto, Math.min(4, c.tier), 'DA_Demonvision19_InfernalIdol');
       if (!u) return;
       const stars = c.holders.reduce((s, x) => s + x.star, 0);
-      u.base.hp = u.def.stats.hp[0]! * (1 + u.row('HPPerTraitTotalStarlevel') * stars);
+      const growth = IDOL_GROWTH[u.star - 1]! * c.sim.stage;
+      u.base.hp = u.def.stats.hp[0]! * (growth + u.row('HPPerTraitTotalStarlevel') * stars);
       u.base.ad = u.row('ADPerTier');
-      u.add({});
+      u.add(both(IDOL_POWER * stars));
       c.sim.onStart(() => u.setStatus('invulnerable', 1, u.row('SpawnInvulnerableTime'), u));
     },
     apply({ trait, sim, team, tier, holders, row }) {
