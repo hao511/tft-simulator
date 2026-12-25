@@ -6,7 +6,7 @@ The constants on this page live in `src/engine/rules.ts`. A rule marked **estima
 
 - [Time](#time) · [Attributes](#attributes) · [Roles](#roles) · [Basic attacks](#basic-attacks) · [Mana and casting](#mana-and-casting)
 - [Damage](#damage) · [Healing, shields and Burn](#healing-shields-and-burn) · [Status effects](#status-effects) · [Movement and targeting](#movement-and-targeting)
-- [Overtime and the end of a round](#overtime-and-the-end-of-a-round) · [Partly estimated effects](#partly-estimated-effects)
+- [Overtime and the end of a round](#overtime-and-the-end-of-a-round) · [Partly estimated effects](#partly-estimated-effects) · [Cross-checks](#cross-checks)
 
 ## Time
 
@@ -139,6 +139,18 @@ The app marks these with a yellow dot. Numbers are official, but the listed deta
 | Electrocharge, Dummify, The Tower, Immortalized in Theater                                                | Range, or health of the dummy at each stage ([17.3], [18.4], [19.1])                                                                                                               |
 
 Effects that depend on earlier rounds, such as permanent stacks, start at a typical value and can be set in the app.
+
+## Cross-checks
+
+How the simulator compared with independent sources in patch 19.2:
+
+| Compared with                                                                                      | Result                                                                                                         |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits    | Half of them are between 0.90 and 1.17 times the listed value, the median is 0.99                              |
+| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits          | 20 of them are within 10% of the listed value, the median is 0.99                                              |
+| Placements in real matches with 5 to 14 item builds for the same champion, 110 cases, from MetaTFT | Builds that win more simulated fights also place better in 80 cases, the correlation is 0.25 on average (weak) |
+
+TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the last row is a rough check at best.
 
 [mana]: https://wiki.leagueoflegends.com/en-us/TFT:Mana
 [casts]: https://tftraits.com/cast-timelines/

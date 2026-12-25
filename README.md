@@ -53,9 +53,9 @@ npm run sim -- "https://…/#s=…" --json
 
 ## How accurate is it?
 
-Numbers come from the game's own data. Combat rules follow Riot's patch notes. The game does not publish cast times, movement details or how it breaks ties between targets, so those are estimates, and win rates are close rather than exact.
+Numbers come from the game's own data. Combat rules follow Riot's patch notes. Cast times, movement details and how the game breaks ties between targets are not part of that data, so those are approximations. Expect win rates to be close rather than exact.
 
-The app marks every champion, trait, item and augment as fully simulated, partly estimated or irrelevant for combat, and `npm run data:check` prints the same as a table. [docs/MECHANICS.md](docs/MECHANICS.md) lists every rule with its source and every estimate. If a fight in the game goes differently, please [open an issue](https://github.com/hao511/tft-simulator/issues/new/choose): a share link and a short clip are enough.
+The app marks every champion, trait, item and augment as fully simulated, partly estimated or irrelevant for combat, and `npm run data:check` prints the same as a table. [docs/MECHANICS.md](docs/MECHANICS.md) lists every rule with its source, every estimate, and [how the results compare](docs/MECHANICS.md#cross-checks) with independent calculations and real matches. If a fight in the game goes differently, please [open an issue](https://github.com/hao511/tft-simulator/issues/new/choose): a share link and a short clip are enough.
 
 ## Publishing your own copy
 
