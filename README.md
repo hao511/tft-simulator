@@ -84,7 +84,7 @@ Corrections are very welcome, from a single number to a whole trait. Development
 - [tactics.tools](https://tactics.tools/team-compositions) for the match statistics behind the strong comps
 - [Riot Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) for official names and artwork
 - [CommunityDragon](https://www.communitydragon.org/) for attack timings and projectile speeds
-- [TFTraits](https://tftraits.com/) for the length of casts and the growth of the Rock Idol, which are rounded here
+- [TFTraits](https://tftraits.com/) for the length of casts, which are rounded here, and the health of the Rock Idol
 
 ## License
 

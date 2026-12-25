@@ -133,19 +133,16 @@ The same effect from two sources does not add up: the stronger one counts for as
 
 The app marks these with a yellow dot. Numbers are official, but the listed detail is not public.
 
-| Effect                                                                                          | What is estimated                                                                                                                                                                  |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nidalee, Zoe, Nunu & Willump, Baron Nashor, Thresh, Akali (K/DA), Lulu, Seraphine, Miss Fortune | Paths, delays or the choice of targets of an ability with several parts                                                                                                            |
-| Encore                                                                                          | The copy of a projectile follows 0.15 s later                                                                                                                                      |
-| Trickshot                                                                                       | Ricochets reach 3 hexes and deal a share of the damage before mitigation                                                                                                           |
-| Ionic Spark                                                                                     | Personal gifts reach one member at a time, those with the most items first. The prismatic form sends 3 fans every 4 seconds                                                        |
-| Illbeats                                                                                        | Health and attack speed per decibel follow [community](https://www.hexandroll.com/en/guides/tft-illbeats-guide/) [tables](https://blitz.gg/tft/articles/tft-set-19-illbeats-guide) |
-| Rock                                                                                            | Health of the Rock Idol by stage, and its Attack Damage and Ability Power for every star level, approximate the values on [TFTraits][rock]                                         |
-| Collab                                                                                          | Inspiration comes once per fight after 8 instances of damage                                                                                                                       |
-| Windblessed, Boy Band                                                                           | Path of the tornado, behavior of the clones                                                                                                                                        |
-| Heartsteel                                                                                      | The tour car arrives 2 seconds into the fight. Seven members gain 120% more of their bonuses, as the broadcast shows, while the tooltip promises 140%                              |
-| Aegis of Dawn and Dusk, Zz'Rot Portal, The Indomitable, Bard's Horn                             | Growth by stage, how enemies are pulled, or a cast without a combat effect                                                                                                         |
-| Electrocharge, Dummify, The Tower, Immortalized in Theater                                      | Range, or health of the dummy at each stage ([17.3], [18.4], [19.1])                                                                                                               |
+| Effect                                                                                          | What is estimated                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nidalee, Zoe, Nunu & Willump, Baron Nashor, Thresh, Akali (K/DA), Lulu, Seraphine, Miss Fortune | Paths, delays or the choice of targets of an ability with several parts                                                                                                                                                                                                                         |
+| Trickshot                                                                                       | Ricochets reach 4 hexes and go to the closest other enemy                                                                                                                                                                                                                                       |
+| Ionic Spark                                                                                     | The prismatic form. That there are three waves, 1.5 seconds apart, is listed by [TFTraits][ionic], their damage of 700 and that they ignore half of the magic resist by the [notes][19.2]. How they "ramp up over combat" is not public: here they deal 50%, 100% and 150% of it to every enemy |
+| Collab                                                                                          | Inspiration comes once per fight after 8 instances of damage                                                                                                                                                                                                                                    |
+| Boy Band                                                                                        | The clones fight on when Rakan dies                                                                                                                                                                                                                                                             |
+| Heartsteel                                                                                      | The tour car arrives 2 seconds into the fight. Seven members gain 120% more of their bonuses, as the broadcast shows, while the tooltip promises 140%                                                                                                                                           |
+| Aegis of Dawn and Dusk, Zz'Rot Portal, The Indomitable, Bard's Horn                             | Growth by stage, how enemies are pulled, or a cast without a combat effect                                                                                                                                                                                                                      |
+| Electrocharge, Dummify, The Tower, Immortalized in Theater                                      | Range, or health of the dummy at each stage ([17.3], [18.4], [19.1])                                                                                                                                                                                                                            |
 
 Effects that depend on earlier rounds, such as permanent stacks, start at a typical value and can be set in the app.
 
@@ -192,6 +189,12 @@ They also show details of abilities that no text mentions:
 - **Miss Fortune** shoots a ball that flies at about 1500 units per second and turns around at the edge of the board. It hits about once per second, so its twelve hits take more than ten seconds. How close to a champion it has to come is an **estimate**.
 - **Nunu & Willump** roll straight through an enemy and a little further, then on to the next one.
 - **Syndra** leaps up for her spike: the ball leaves about 1.2 seconds after her mana is spent, and she attacks again after 1.85 seconds. Two fights show it. TFTraits lists 0.19 seconds, so its value for her damage is higher.
+- **Encore** projectiles leave 0.1 to 0.15 seconds after the ones they copy, 0.15 here.
+- **Trickshot** ricochets deal their share of the damage before mitigation, then the armor of the new target counts: attacks that deal 30, or 38 once the target is sundered, both send on a 6. They need about 0.06 seconds per hex and jump over 3.7 hexes if nobody is closer. In two of three fights they skipped a closer enemy, for which no rule was found, so the choice is an **estimate**.
+- **Janna**'s tornado sets out 0.2 seconds into the fight, crosses the whole board in her column at 5.5 hexes per second and lifts champions about half a hex from its middle, but not those 0.85 hexes away. Two fights show it.
+- The **Infernal Idol** of Rock has the health that [TFTraits][rock] lists for the stage and the stars: 760, 960, 1080 and 1670 were read off its bar in stages 2, 3 and 5, where the simulator gives 735, 963, 1085 and 1680.
+- **Illbeats** shows 13% health and 24% Attack Damage for 8 decibels, as in the table that the community measured.
+- **Rakan**'s clones have their own mana and start with his items.
 - **Bard** gains extra mana from attacks only while he holds his horn.
 - **Vi** stands behind her fists until the last slam. The first one lands 0.8 seconds after her mana is spent, the others 0.38 seconds apart. With EDM she attacks again after 3.5 to 3.8 seconds, in four casts from three fights.
 - **Smeech** hits the ground 0.6 seconds after he starts to cast and strikes four times, half a second apart. Only then do the four seconds until the next cast begin, so he casts every seven seconds. Two fights show it.
@@ -209,16 +212,16 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [4-3][r4-3] | lost               |             0% |               22 s |           21.3 s |
-| [4-5][r4-5] | lost               |            27% |             29.5 s |           30.4 s |
-| [4-6][r4-6] | lost               |             0% |               22 s |           21.1 s |
-| [5-1][r5-1] | lost               |            43% |               26 s |           26.0 s |
-| [5-2][r5-2] | won                |            79% |             24.4 s |           27.9 s |
+| [4-3][r4-3] | lost               |             0% |               22 s |           22.0 s |
+| [4-5][r4-5] | lost               |            25% |             29.5 s |           30.4 s |
+| [4-6][r4-6] | lost               |             0% |               22 s |           21.6 s |
+| [5-1][r5-1] | lost               |            34% |               26 s |           25.9 s |
+| [5-2][r5-2] | won                |            95% |             24.4 s |           28.2 s |
 | [5-3][r5-3] | won                |            99% |             24.5 s |           23.8 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           21.3 s |
-| [5-6][r5-6] | lost               |            51% |               26 s |           27.0 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           21.2 s |
+| [5-6][r5-6] | lost               |            57% |               26 s |           27.2 s |
 
-The side that won is the clear favorite in six of the eight fights and a slight one in round 5-1. Round 5-6 is even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
+The side that won is the clear favorite in six of the eight fights and a slight one in round 5-1. In round 5-6 the side that lost is slightly ahead. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
 ## How much the estimates matter
 
@@ -260,6 +263,7 @@ So a suggestion is an answer to one particular board and holds up well against t
 [mana]: https://wiki.leagueoflegends.com/en-us/TFT:Mana
 [casts]: https://tftraits.com/cast-timelines/
 [rock]: https://tftraits.com/traits/rock/
+[ionic]: https://tftraits.com/traits/ionic-spark/
 [cdragon]: https://www.communitydragon.org/
 [as]: https://wiki.leagueoflegends.com/en-us/TFT:Attack_Speed
 [wiki]: https://wiki.leagueoflegends.com/en-us/Teamfight_Tactics_(game)

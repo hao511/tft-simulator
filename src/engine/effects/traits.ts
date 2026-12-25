@@ -69,7 +69,6 @@ const classes: Record<string, TraitScript> = {
   },
 
   DA_Encore19: {
-    fidelity: 'approx',
     apply({ holders, row }) {
       for (const u of holders) u.vars.encore = row('RecastEffectiveness');
     },
@@ -203,7 +202,7 @@ const classes: Record<string, TraitScript> = {
       ) => {
         const next = sim.byDistance(from.cell, sim.foesNear(u, from.cell, RULES.ricochetRange)).find((x) => x !== from);
         if (!next) return;
-        const time = Math.max(0.05, 0.12 * distance(from.cell, next.cell));
+        const time = Math.max(0.05, distance(from.cell, next.cell) / RULES.ricochetSpeed);
         sim.rec?.missile(sim, { ...from.pos }, next, time, 'ricochet', u);
         sim.after(time, () => {
           if (!next.targetable) return;
@@ -251,12 +250,44 @@ const HEARTSTEEL: Record<string, (row: TraitCtx['row']) => Bonus> = {
 
 const IDOL = 'TFT19_Demonvision_InfernalIdol';
 /**
- * The export has no table for these. They approximate the values on https://tftraits.com/traits/rock/:
- * share of its base health that the Infernal Idol gains with every stage, by breakpoint, and its
- * attack damage and ability power for every Rock star level.
+ * The export has no table for these, so they come from https://tftraits.com/traits/rock/. Health of the
+ * Infernal Idol by breakpoint as [stage, share of its base health], and its attack damage and ability
+ * power for every Rock star level.
  */
-const IDOL_GROWTH = [0.6, 0.85, 1.05, 1.4];
+const IDOL_HEALTH: [number, number][][] = [
+  [
+    [1, 0.75],
+    [3, 1.35],
+    [4, 2.4],
+    [5, 3.05],
+    [6, 3.75],
+  ],
+  [
+    [1, 1],
+    [3, 1.45],
+    [4, 2.6],
+    [5, 3.85],
+    [6, 5.25],
+  ],
+  [
+    [1, 0.8],
+    [3, 1.7],
+    [4, 3.3],
+    [5, 5],
+    [6, 6.5],
+  ],
+  [
+    [1, 1.2],
+    [3, 3.25],
+    [4, 4.75],
+    [5, 7.5],
+    [6, 8.5],
+  ],
+];
 const IDOL_POWER = 0.1;
+
+/** The fans of the Ionic Spark prismatic: three waves run over the board, 1.5 seconds apart. */
+const FANS = { damage: 700, pen: 0.5, every: 1.5, ramp: [0.5, 1, 1.5], cross: 1 };
 
 /** Traits that belong to a single champion. */
 export const isUnique = (t: TraitDef): boolean => t.tiers.every((x) => x.style === 6);
@@ -325,7 +356,6 @@ const bands: Record<string, TraitScript> = {
   },
 
   DA_DemonVision19: {
-    fidelity: 'approx',
     params: [
       {
         key: 'idol',
@@ -342,7 +372,7 @@ const bands: Record<string, TraitScript> = {
       const u = enlist(c, IDOL, cell ?? auto, Math.min(4, c.tier), 'DA_Demonvision19_InfernalIdol');
       if (!u) return;
       const stars = c.holders.reduce((s, x) => s + x.star, 0);
-      const growth = IDOL_GROWTH[u.star - 1]! * c.sim.stage;
+      const growth = rowAt(IDOL_HEALTH[u.star - 1], c.sim.stage, 'linear');
       u.base.hp = u.def.stats.hp[0]! * (growth + u.row('HPPerTraitTotalStarlevel') * stars);
       u.base.ad = u.row('ADPerTier');
       u.add(both(IDOL_POWER * stars));
@@ -482,7 +512,6 @@ const bands: Record<string, TraitScript> = {
   },
 
   DA_Illbeats19: {
-    fidelity: 'approx',
     params: [
       channel('hp', 'Health decibels', '生命分貝'),
       channel('ad', 'Attack Damage decibels', '物攻分貝'),
@@ -522,7 +551,7 @@ const bands: Record<string, TraitScript> = {
         def: false,
       },
     ],
-    apply({ trait, sim, team, tier, holders, row }) {
+    apply({ trait, sim, team, foe, tier, holders, row }) {
       for (const u of holders) u.add({ hp: row('BonusHealth') });
       const queue = [...holders].sort((a, b) => b.items.length - a.items.length || strength(b) - strength(a));
       let next = 0;
@@ -533,28 +562,33 @@ const bands: Record<string, TraitScript> = {
           u.add({ as: row('LetterASGain') });
         }
         if (tier < 2) return;
-        // Personal gifts reach one member at a time, best equipped first.
-        for (let i = 0; i < queue.length; i++) {
-          const u = queue[next++ % queue.length]!;
+        // Personal gifts reach one member at a time, best equipped first, and nobody twice.
+        while (next < queue.length) {
+          const u = queue[next++]!;
           if (!u.alive) continue;
           u.add(u.def.role?.dmg === 'Magic' ? { ap: row('PersonalGiftAP') } : { ad: row('PersonalGiftAD') });
           break;
         }
       });
       if (tier < 4) return;
-      const fan = sim.data.units.find((u) => u.id === 'DA_19_IonicSparkFan');
-      if (!fan) return;
-      let wave = 0;
-      const rush = () => {
-        wave++;
-        for (let i = 0; i < 3; i++) {
-          const col = sim.rng.int(7);
-          const u = sim.summon({ team, def: fan, star: 1, cell: cellAt(team.id ? 0 : 7, col), counts: false });
-          u?.add({ ad: 0.15 * (wave - 1) });
-        }
-      };
-      sim.onStart(rush);
-      sim.every(row('LetterFrequency'), rush);
+      const back = team.id === 0 ? 7 : 0;
+      sim.every(
+        FANS.every,
+        (n) => {
+          const [from, to] = [pointOf(cellAt(back, 3)), pointOf(cellAt(7 - back, 3))];
+          sim.rec?.line(sim, team.id, from, to, 3.5, FANS.cross, 'wind');
+          for (const x of foe.alive) {
+            // The crowd starts behind its own team and reaches the front row first.
+            const way = Math.abs(rowOf(x.cell) - back) / 7;
+            sim.after(FANS.cross * way, () => {
+              if (!x.targetable) return;
+              const amount = FANS.damage * FANS.ramp[n]!;
+              sim.damage({ src: null, tgt: x, amount, type: 'magic', kind: 'proc', by: trait.id, pen: FANS.pen });
+            });
+          }
+        },
+        { times: FANS.ramp.length },
+      );
     },
   },
 
@@ -842,15 +876,15 @@ const solo: Record<string, TraitScript> = {
   },
 
   DA_Janna19_UniqueTrait: {
-    fidelity: 'approx',
     apply({ sim, team, holders }) {
       const janna = strongest(holders);
       if (!janna) return;
-      sim.onStart(() => {
-        const from = janna.pos;
+      // It sets out a moment after the start and leaves at the far edge, as seen in recordings.
+      sim.after(0.2, () => {
+        const from = { ...janna.pos };
         const up = team.id === 0 ? -1 : 1;
         const dir = { x: 0, y: up };
-        const speed = 6;
+        const speed = 5.5;
         const reach = Math.abs((up < 0 ? 0 : pointOf(cellAt(7, 0)).y) - from.y) + 0.5;
         sim.rec?.line(sim, team.id, from, { x: from.x, y: from.y + up * reach }, 0.6, reach / speed, 'wind');
         const hit = new Set<Unit>();
