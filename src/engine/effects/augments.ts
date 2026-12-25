@@ -478,7 +478,10 @@ const general: Record<string, AugmentScript> = {
     prepare(c) {
       const u = bring(c, DUMMY);
       if (!u) return;
-      const estimate = c.row('StartingHealth') + c.row('HealthGainPerStage') * Math.max(0, c.sim.stage - 2);
+      // Its health depends on the champions given up. In 19.2b broadcasts, where it was taken in stage 3,
+      // it had 6300 in 3-6, 8900 in 4-2, and 7600 and 9200 in stage 5.
+      const past = c.sim.stage - 2;
+      const estimate = past > 0 ? 5400 + c.row('HealthGainPerStage') * past : c.row('StartingHealth');
       u.base.hp = c.param<number>('hp') || estimate;
       u.add({});
     },
@@ -756,7 +759,7 @@ const general: Record<string, AugmentScript> = {
           give(team.alive, { ad: row('CombatStartAdBoost'), ap: row('CombatStartApBoost') });
           if (i === n - 1) done = true;
         },
-        { times: n },
+        { first: 0, times: n },
       );
       for (const u of allies) {
         u.on('dealt', (h) => {
@@ -837,8 +840,9 @@ const general: Record<string, AugmentScript> = {
     prepare(c) {
       const tower = bring(c, 'DA_TheTower_TrainingDummy');
       if (!tower) return;
-      // Health by stage as of patch 17.3, the last time it was published.
-      const byStage = [450, 450, 700, 1250, 1600];
+      // 400 in stage 2 and 1400 in stage 5 were read off the health bars of 19.2b broadcasts. That is an
+      // eighth less than in patch 17.3, the last time it was published, so stages 3 and 4 follow that.
+      const byStage = [400, 400, 600, 1100, 1400];
       tower.base.hp = byStage[Math.min(byStage.length, c.sim.stage) - 1]!;
       tower.add({});
     },

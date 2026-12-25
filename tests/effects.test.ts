@@ -578,6 +578,49 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(bronze / 0.025).toBeCloseTo(Math.round(bronze / 0.025));
     });
 
+    // 25/40/60/80 according to the patch notes. The curve leaves out the third value.
+    it.each([
+      [2, 40],
+      [3, 60],
+      [4, 80],
+      [6, 80],
+    ])('Electrocharge in stage %i deals %i damage', (stage, amount) => {
+      const own = [placed(tanks[1]!, 0, 3, { bonus: { hp: 1e6 } })];
+      const { sim, foes } = start(own, { augments: ['DA_ElectrochargeI'] }, undefined, stage);
+      const seen = new Set<number>();
+      for (const x of foes) x.on('taken', (h) => void (h.by === 'DA_ElectrochargeI' && seen.add(Math.round(h.raw))));
+      sim.run(20);
+      expect([...seen]).toEqual([amount]);
+    });
+
+    it.each([
+      ['DA_TheTower', 'DA_TheTower_TrainingDummy', {}, [400, 600, 1100, 1400]],
+      ['DA_Dummify', 'DA_TrainingDummy', {}, [1500, 6550, 7700, 8850]],
+      ['DA_Dummify', 'DA_TrainingDummy', { hp: 7000 }, [7000, 7000, 7000, 7000]],
+    ])('%s brings a dummy with health by stage', (id, unit, params, hp) => {
+      const at = (stage: number) =>
+        start(
+          [ezreal()],
+          { augments: [id], params: { [id]: { unit: [21], ...params } } },
+          undefined,
+          stage,
+        ).sim.units.find((u) => u.def.id === unit)?.maxHp;
+      expect([2, 3, 4, 5].map(at)).toEqual(hp);
+    });
+
+    it('Soul Awakening starts with the fight and has all of its stacks after nine seconds', () => {
+      const own = [ezreal({ bonus: { hp: 1e6 } })];
+      const power = (t: number, augments: string[]) => {
+        const { sim, units } = start(own, { augments }, [placed(tanks[0]!, 0, 0, { bonus: { hp: 1e6 } })]);
+        sim.run(t);
+        return units[0]!.adRatio;
+      };
+      const gain = (t: number) => power(t, ['DA_SoulAwakening']) - power(t, []);
+      expect(gain(0.5)).toBeCloseTo(0.015);
+      expect(gain(9.1)).toBeCloseTo(0.15);
+      expect(gain(15)).toBeCloseTo(0.15);
+    });
+
     it('Pain into Passion turns collected Bling into attributes', () => {
       const ids = inBand('DA_TrueDamage19', 3);
       const own = ids.map((id, i) => placed(id, 0, i * 2));

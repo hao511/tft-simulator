@@ -8,12 +8,13 @@ import {
   traitFights,
 } from '../scripts/content.ts';
 import type { GameData } from '../src/data/types.ts';
+import { AUGMENTS } from '../src/engine/effects/augments.ts';
 import { TRAITS } from '../src/engine/effects/traits.ts';
 import { toBoard } from '../src/engine/hex.ts';
 import { type FightResult, fight, summarize } from '../src/engine/results.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { RULES } from '../src/engine/rules.ts';
-import { emptyScenario, type Scenario } from '../src/engine/scenario.ts';
+import { emptyScenario, type Scenario, type UnitSetup } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
 import { loadPatch, manifest, placed } from './helpers.ts';
 
@@ -86,6 +87,77 @@ describe.each([live, next].filter((id) => id !== undefined))('patch %s', (id) =>
     }
     expect(idle).toEqual([]);
     expect(n).toBeGreaterThan(50);
+  });
+
+  it('changes the fight with every augment that has a script', () => {
+    const shop = data.units.filter((u) => u.shop);
+    const some = (cost: number, cls = '') =>
+      (shop.find((u) => u.cost === cost && u.role?.cls === cls) ?? shop.find((u) => u.cost === cost))!.id;
+    const holding = (id: string, row: number, col: number, ...items: string[]) => placed(id, row, col, { items });
+    const emblem = data.items.find((i) => i.kind === 'emblem')!.id;
+    // Between them, these meet the condition of every augment that is not tied to a trait.
+    const boards: UnitSetup[][] = [
+      [
+        holding(some(2, 'Tank'), 0, 3, 'DA_SteadfastHeart', 'DA_GargoyleStoneplate', 'DA_ProtectorsVow'),
+        holding(some(3, 'Tank'), 1, 3, 'DA_SpiritVisage', 'DA_Artifact_MogulsMail', 'DA_HandOfJustice'),
+        holding(some(3, 'Marksman'), 3, 1, 'DA_Deathblade', 'DA_HextechGunblade', 'DA_Artifact_InfinityForce'),
+        holding(some(3, 'Caster'), 3, 5, 'DA_RabadonsDeathcap', 'DA_ArchangelsStaff', emblem),
+        holding(
+          some(1, 'Marksman'),
+          3,
+          6,
+          ...['BFSword', 'NeedlesslyLargeRod', 'GiantsBelt'].map((x) => `DA_Component_${x}`),
+        ),
+        holding(some(1, 'Caster'), 3, 0, 'DA_Component_Spatula'),
+      ],
+      [
+        placed(some(5), 3, 6),
+        holding(some(4, 'Tank'), 0, 3, 'DA_SpiritVisage'),
+        placed(some(4, 'Tank'), 0, 4),
+        placed(some(3, 'Fighter'), 1, 0),
+        placed(some(3, 'Fighter'), 2, 0),
+      ],
+      [placed(some(4, 'Marksman'), 3, 3, { star: 3 })],
+    ];
+    const pair = ['DA_Kaisa19', 'DA_Evelynn19'].map((id, i) => placed(id, 3 - i * 3, 3));
+    const sturdy = (units: UnitSetup[]) => units.map((u) => ({ ...u, bonus: { hp: 8000 } }));
+    const idle: string[] = [];
+    for (const a of data.augments) {
+      const script = AUGMENTS[a.id];
+      if (!script || script.fidelity === 'noncombat') continue;
+      const own = shop.filter((u) => a.traits.some((t) => u.traits.includes(t)));
+      const crew = (n: number) => own.slice(0, n).map((u, i) => placed(u.id, i % 2 ? 3 : 0, i));
+      // All of the bands at once for whoever counts them, few members and many for the rest.
+      const bands = ['DA_KDA19', 'DA_Heartsteel19'].flatMap((t) =>
+        shop.filter((u) => u.traits.includes(t)).slice(0, 4),
+      );
+      const mixed = bands.map((u, i) => placed(u.id, Math.floor(i / 4), i % 4));
+      // Once so that somebody dies early, once long enough for everything that takes time.
+      const tries = [crew(3), crew(7), ...boards, pair, mixed].flatMap((x) => [x, sturdy(x)]);
+      const changes = tries.some((units) => {
+        if (!units.length) return false;
+        const s = emptyScenario();
+        Object.assign(s, { stage: 4 });
+        Object.assign(s.teams[0], { units, health: 60, level: 8, params: { [a.id]: { stacks: 100 } } });
+        s.teams[1].units = [0, 2, 4, 6].map((c) => ({
+          ...placed(some(2, c % 4 ? 'Fighter' : 'Tank'), 0, c),
+          uid: `f${c}`,
+        }));
+        for (const u of s.teams[1].units) if (units[0]!.bonus) u.bonus = { hp: 4000 };
+        const outcome = () => {
+          const sim = createSim(data, s, { seed: 1 });
+          sim.start();
+          const before = sim.teams[0].units.map((u) => [u.def.id, u.maxHp, u.adRatio, u.ap, u.bonusAs, u.armor, u.s]);
+          sim.run();
+          return JSON.stringify([before, sim.t, sim.units.map((u) => [u.def.id, u.hpFrac, u.tally])]);
+        };
+        const without = outcome();
+        s.teams[0].augments = [a.id];
+        return without !== outcome();
+      });
+      if (!changes) idle.push(a.id);
+    }
+    expect(idle).toEqual([]);
   });
 
   it('puts allies that come with something on the same hexes for both sides', () => {
