@@ -129,19 +129,19 @@ The same effect from two sources does not add up: the stronger one counts for as
 
 The app marks these with a yellow dot. Numbers are official, but the listed detail is not public.
 
-| Effect                                                                                                  | What is estimated                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nidalee, Zoe, Nunu & Willump, Baron Nashor, Smeech, Thresh, Akali (K/DA), Lulu, Seraphine, Miss Fortune | Paths, delays or the choice of targets of an ability with several parts                                                                                                            |
-| Encore                                                                                                  | The copy of a projectile follows 0.15 s later                                                                                                                                      |
-| Trickshot                                                                                               | Ricochets reach 3 hexes and deal a share of the damage before mitigation                                                                                                           |
-| Ionic Spark                                                                                             | Personal gifts reach one member at a time, those with the most items first. The prismatic form sends 3 fans every 4 seconds                                                        |
-| Illbeats                                                                                                | Health and attack speed per decibel follow [community](https://www.hexandroll.com/en/guides/tft-illbeats-guide/) [tables](https://blitz.gg/tft/articles/tft-set-19-illbeats-guide) |
-| Rock                                                                                                    | Health of the Rock Idol by stage, and its Attack Damage and Ability Power for every star level, approximate the values on [TFTraits][rock]                                         |
-| Collab                                                                                                  | Inspiration comes once per fight after 8 instances of damage                                                                                                                       |
-| Windblessed, Boy Band                                                                                   | Path of the tornado, behavior of the clones                                                                                                                                        |
-| Heartsteel                                                                                              | The tour car arrives 2 seconds into the fight. Seven members gain 120% more of their bonuses, as the broadcast shows, while the tooltip promises 140%                              |
-| Aegis of Dawn and Dusk, Zz'Rot Portal, The Indomitable, Bard's Horn                                     | Growth by stage, how enemies are pulled, or a cast without a combat effect                                                                                                         |
-| Electrocharge, Dummify, The Tower, Immortalized in Theater                                              | Range, or health of the dummy at each stage ([17.3], [18.4], [19.1])                                                                                                               |
+| Effect                                                                                          | What is estimated                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nidalee, Zoe, Nunu & Willump, Baron Nashor, Thresh, Akali (K/DA), Lulu, Seraphine, Miss Fortune | Paths, delays or the choice of targets of an ability with several parts                                                                                                            |
+| Encore                                                                                          | The copy of a projectile follows 0.15 s later                                                                                                                                      |
+| Trickshot                                                                                       | Ricochets reach 3 hexes and deal a share of the damage before mitigation                                                                                                           |
+| Ionic Spark                                                                                     | Personal gifts reach one member at a time, those with the most items first. The prismatic form sends 3 fans every 4 seconds                                                        |
+| Illbeats                                                                                        | Health and attack speed per decibel follow [community](https://www.hexandroll.com/en/guides/tft-illbeats-guide/) [tables](https://blitz.gg/tft/articles/tft-set-19-illbeats-guide) |
+| Rock                                                                                            | Health of the Rock Idol by stage, and its Attack Damage and Ability Power for every star level, approximate the values on [TFTraits][rock]                                         |
+| Collab                                                                                          | Inspiration comes once per fight after 8 instances of damage                                                                                                                       |
+| Windblessed, Boy Band                                                                           | Path of the tornado, behavior of the clones                                                                                                                                        |
+| Heartsteel                                                                                      | The tour car arrives 2 seconds into the fight. Seven members gain 120% more of their bonuses, as the broadcast shows, while the tooltip promises 140%                              |
+| Aegis of Dawn and Dusk, Zz'Rot Portal, The Indomitable, Bard's Horn                             | Growth by stage, how enemies are pulled, or a cast without a combat effect                                                                                                         |
+| Electrocharge, Dummify, The Tower, Immortalized in Theater                                      | Range, or health of the dummy at each stage ([17.3], [18.4], [19.1])                                                                                                               |
 
 Effects that depend on earlier rounds, such as permanent stacks, start at a typical value and can be set in the app.
 
@@ -163,7 +163,7 @@ TFTraits calculates its values as well, so this shows that two independent model
 
 ## Real fights
 
-Two recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b.
+Recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b.
 
 | Measured                                                           | In the game                                      | In the simulator                                           |
 | ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------- |
@@ -187,6 +187,13 @@ They also show details of abilities that no text mentions:
 - **Nunu & Willump** roll straight through an enemy and a little further, then on to the next one.
 - **Syndra** leaps up for her spike: the ball leaves about 1.2 seconds after her mana is spent, and she attacks again after 1.85 seconds. Two fights show it. TFTraits lists 0.19 seconds, so its value for her damage is higher.
 - **Bard** gains extra mana from attacks only while he holds his horn.
+- **Vi** stands behind her fists until the last slam. The first one lands 0.8 seconds after her mana is spent, the others 0.38 seconds apart. With EDM she attacks again after 3.5 to 3.8 seconds, in four casts from three fights.
+- **Smeech** hits the ground 0.6 seconds after he starts to cast and strikes four times, half a second apart. Only then do the four seconds until the next cast begin, so he casts every seven seconds. Two fights show it.
+- **Zeri** runs around the edge of the arena, comes back to her hex and only then fires, 2.2 seconds after her mana is spent.
+- **Akali** (True Damage) is gone for the whole shroud. Her bomb goes off about half a second after she comes back.
+- **Akali** (K/DA) needs about 0.6 seconds for her ride across the board and attacks again 1.45 seconds after her mana is spent. The paint covers the hexes within half a hex of her line, as it does here.
+- **Briar** lands 0.9 seconds after her mana is spent, slashes three times without gaining mana, and hits normally again after 2.9 to 3 seconds. Two casts show it.
+- **Sona**, **Rakan**, **Taliyah**, **Thresh**, **Lux** and **Katarina** have cast times measured in recordings, not the ones of their group. **Wukong** heals in five parts after the first one.
 
 Other games of the same broadcast were used to compare the time between two casts. Draven casts every 5.5 seconds with a Spear of Shojin and every 5.47 in the simulator, Renata Glasc every 6.8 seconds in both, and Ahri every 2.9 and 3.0. Kai'Sa casts after every third attack in both. Senna is about 0.3 seconds slower here than her four seconds in the game, which is not explained.
 

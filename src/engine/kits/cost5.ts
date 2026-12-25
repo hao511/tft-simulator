@@ -48,6 +48,8 @@ const APHELIOS_RECOVERY = 1.1;
 export const cost5: Record<string, Kit> = {
   DA_AkaliKDA19: {
     fidelity: 'approx',
+    windup: 0.2,
+    time: 1.45,
     init(u) {
       const paint = `paint${u.id}`;
       const cells = new Set<number>();
@@ -81,9 +83,10 @@ export const cost5: Record<string, Kit> = {
       const reach = Math.max(...hits.map((x) => gap(from, x.pos)), gap(from, aim.pos)) + 1;
       const end = toward(from, aim.pos, reach);
       beam(u, from, end, 0.5, 0.6, 'paint');
+      const speed = 10;
       for (const x of hits) {
-        physical(u, x);
         x.vars[paint] = 1;
+        sim.after(gap(from, x.pos) / speed, () => void physical(u, x));
       }
       const line = sim.grid.flatMap((_, c) => (distanceToRay(pointOf(c), from, dir, reach) > 0.5 ? [] : [c]));
       for (const c of line) cells.add(c);
@@ -91,7 +94,7 @@ export const cost5: Record<string, Kit> = {
         sim.freeCells().filter((c) => line.includes(c)),
         (c) => gap(from, pointOf(c)),
       );
-      sim.dash(u, landing ?? u.cell, { speed: 14 });
+      sim.dash(u, landing ?? u.cell, { speed });
       if (u.casts % u.row('NumCastsForMegaCast') === 0) {
         sim.after(0.6, () => {
           for (const x of sim.foes(u)) {
@@ -595,7 +598,6 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Smeech19: {
-    fidelity: 'approx',
     init(u) {
       const { sim } = u;
       u.stack = 0;

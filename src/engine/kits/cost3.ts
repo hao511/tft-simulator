@@ -73,7 +73,8 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Briar19: {
-    ...SLOW,
+    windup: 0.5,
+    time: 1,
     lockEmpowered: true,
     cast(u, t) {
       const { sim } = u;
