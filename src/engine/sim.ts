@@ -231,6 +231,8 @@ export class Sim {
     }
     this.started = true;
     for (const fn of this.startFns) fn();
+    // Nobody has moved yet when champions with range choose their first target.
+    for (const u of this.order) if (u.range > 1) u.target = this.pickTarget(u);
     this.rec?.frame(this, true);
   }
 
@@ -731,7 +733,8 @@ export class Sim {
     u.windingUp = false;
   }
 
-  private advance(u: Unit): void {
+  /** Moves on for one step. Returns the share of a hex that is left of the step after arriving on foot. */
+  private advance(u: Unit): number {
     const m = u.move!;
     const to = pointOf(m.to);
     const length = Math.max(0.01, gap(m.from, to));
@@ -739,16 +742,18 @@ export class Sim {
     m.p += (m.speed * boost * DT) / length;
     if (m.p < 1) {
       u.pos = { x: m.from.x + (to.x - m.from.x) * m.p, y: m.from.y + (to.y - m.from.y) * m.p };
-      return;
+      return 0;
     }
     u.pos = { ...to };
     u.move = null;
     m.done?.();
     // Take a fresh look around after every hex.
     if (!m.dash && u.target && distance(u.cell, u.target.cell) > u.range) u.target = this.pickTarget(u) ?? u.target;
+    return m.dash ? 0 : (m.p - 1) * length;
   }
 
-  private walk(u: Unit): void {
+  /** Sets out for the next hex, of which the share `ahead` is already behind the champion. */
+  private walk(u: Unit, ahead: number): void {
     if (this.t < u.stuckUntil || u.has('root')) return;
     const blocked = (c: number) => this.grid[c] !== null;
     const around = this.rng.shuffle(NEIGHBORS[u.cell]!);
@@ -771,7 +776,7 @@ export class Sim {
     this.grid[u.cell] = null;
     this.grid[step] = u;
     u.cell = step;
-    u.move = { from: { ...u.pos }, to: step, p: 0, speed: RULES.moveSpeed, dash: false };
+    u.move = { from: { ...u.pos }, to: step, p: ahead, speed: RULES.moveSpeed, dash: false };
   }
 
   // ---- targeting ---------------------------------------------------------------------------
@@ -822,9 +827,10 @@ export class Sim {
   // ---- actions -----------------------------------------------------------------------------
 
   private act(u: Unit): void {
+    let ahead = 0;
     if (u.move) {
       if (u.disabled && !u.move.dash) return;
-      this.advance(u);
+      ahead = this.advance(u);
       if (u.move || !u.alive) return;
     }
     if (u.disabled) {
@@ -861,7 +867,7 @@ export class Sim {
       }
       return;
     }
-    if (!inRange) this.walk(u);
+    if (!inRange) this.walk(u, ahead);
     else if (u.cycle >= 1 && !u.noAttack && !u.has('disarm')) {
       u.windingUp = true;
       u.cycle -= 1;

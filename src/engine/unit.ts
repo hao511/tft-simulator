@@ -2,7 +2,7 @@ import { findRow, rowAt } from '../data/curves.ts';
 import type { AbilityDef, RoleRules, UnitDef, UnitStats } from '../data/types.ts';
 import { type CalcSource, evalCalc } from './calc.ts';
 import { type Point, pointOf } from './hex.ts';
-import { RULES } from './rules.ts';
+import { RULES, WALK_SPEED } from './rules.ts';
 import type { Kit, ParamValue } from './script.ts';
 import type { Sim, Team } from './sim.ts';
 import { type Bonus, type Buff, type BuffOptions, STAT_KEYS, type Stats, zeroStats } from './stats.ts';
@@ -293,6 +293,7 @@ export class Unit implements CalcSource {
     this.base = { ...def.stats, hp: def.stats.hp[i]!, ad: def.stats.ad[i]! };
     this.startMana = def.stats.manaStart;
     this.role = def.role ? sim.data.roles[def.role.cls] : null;
+    if (def.role) this.perm.speed = (RULES.roleSpeed[def.role.cls] ?? 0) / WALK_SPEED;
     this.timing = attackTiming(def);
     this.traits = new Set(def.traits);
     this.cell = cell;

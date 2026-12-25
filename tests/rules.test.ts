@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitDef } from '../src/data/types.ts';
-import { boardCell, cellAt } from '../src/engine/hex.ts';
-import { DT, RULES } from '../src/engine/rules.ts';
+import { boardCell, cellAt, distance, rowOf } from '../src/engine/hex.ts';
+import { DT, HEX, RULES } from '../src/engine/rules.ts';
 import type { Kit } from '../src/engine/script.ts';
 import type { Unit } from '../src/engine/unit.ts';
 import { arena, champion, PLAIN } from './helpers.ts';
@@ -350,16 +350,45 @@ describe('targeting and movement', () => {
     }
   });
 
-  it('walks one hex after another until the target is in range', () => {
+  it.each([
+    ['Tank', 550],
+    ['Caster', 550],
+    ['Fighter', 750],
+    ['Assassin', 750],
+  ] as const)('walks at the speed of a %s, %i units per second, until the target is in range', (cls, speed) => {
     const x = arena();
-    const a = x.put(0, champion('A', { ad: 0.001 }), 7, 3);
+    const a = x.put(0, champion('A', { ad: 0.001 }, { role: { cls, dmg: 'Attack', resource: 'Mana' } }), 7, 3);
     const b = x.put(1, champion('B', { ad: 0.001 }), 1, 3);
     b.passive = true;
-    x.until(1);
-    expect(7 - a.pos.y / (Math.sqrt(3) / 2)).toBeCloseTo(RULES.moveSpeed / 1, 0);
+    // The first step is taken to set out.
+    x.until(1 + DT);
+    expect(7 - a.pos.y / (Math.sqrt(3) / 2)).toBeCloseTo(speed / HEX, 3);
     x.until(6);
     expect(a.move).toBeNull();
     expect(a.attacks).toBeGreaterThan(0);
+  });
+
+  it('loses no time between two hexes', () => {
+    const x = arena();
+    const a = x.put(0, champion('A'), 7, 3);
+    x.put(1, champion('B'), 0, 3).passive = true;
+    // Six hexes take 2.62 seconds. Rounding every hex up to whole steps would make it 2.8.
+    x.until((6 * HEX) / 550 + 2 * DT);
+    expect(rowOf(a.cell)).toBe(1);
+    expect(a.move).toBeNull();
+  });
+
+  it('has champions with range choose a target before anybody moves', () => {
+    for (let seed = 1; seed < 10; seed++) {
+      const x = arena({ seed });
+      const archer = x.put(0, champion('A', { range: 4, ad: 0.001 }), 7, 3);
+      const near = x.put(1, champion('N', { ad: 0.001 }), 3, 3);
+      // Would come closer than the other one with its first step.
+      const runner = x.put(1, champion('R', { ad: 0.001 }), 2, 3);
+      expect(distance(archer.cell, near.cell)).toBeLessThan(distance(archer.cell, runner.cell));
+      x.until(DT);
+      expect(archer.target).toBe(near);
+    }
   });
 
   it('never puts two champions on the same hex', () => {

@@ -1,5 +1,9 @@
+import type { RoleClass } from '../data/types.ts';
+
 /** Game units between the centers of two neighboring hexes. */
 export const HEX = 240;
+/** Game units a champion walks per second. */
+export const WALK_SPEED = 550;
 
 /**
  * Game rules that are not part of the exported data. `docs/MECHANICS.md` lists where each
@@ -21,8 +25,10 @@ export const RULES = {
   attackWindup: 0.3,
   /** Share of the attack cycle after the release during which the champion cannot cast or move yet. */
   attackRecovery: 0.15,
-  /** Hexes per second. Champions walk 500 units/s and each hex adds 240 units of range. */
-  moveSpeed: 500 / HEX,
+  /** Hexes per second. */
+  moveSpeed: WALK_SPEED / HEX,
+  /** Game units per second that a role walks faster. The role texts do not mention it. */
+  roleSpeed: { Fighter: 200, Assassin: 200 } as Partial<Record<RoleClass, number>>,
   dashSpeed: 1800 / HEX,
   /** Hexes per second of ability projectiles, and of basic attacks for champions not in `timings.json`. */
   projectileSpeed: 2000 / HEX,
