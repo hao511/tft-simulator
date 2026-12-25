@@ -54,7 +54,6 @@ const classes: Record<string, TraitScript> = {
 
   // Every game a different group of champions collaborates; the player marks them on the board.
   DA_Collab19: {
-    fidelity: 'approx',
     apply({ holders, row }) {
       const need = row('CollabDamageInstancesToTrigger');
       for (const u of holders) {
@@ -190,7 +189,6 @@ const classes: Record<string, TraitScript> = {
   },
 
   DA_Trickshot19: {
-    fidelity: 'approx',
     apply({ trait, sim, holders, row }) {
       const share = row('RichochetDamage');
       const bounce = (
@@ -942,7 +940,6 @@ const solo: Record<string, TraitScript> = {
   },
 
   DA_Rakan19_UniqueTrait: {
-    fidelity: 'approx',
     params: [
       {
         key: 'clones',
