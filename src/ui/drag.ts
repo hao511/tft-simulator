@@ -20,8 +20,12 @@ interface DragState {
 }
 export const useDrag = create<DragState>(() => ({ payload: null, x: 0, y: 0, over: null }));
 
-/** Width of the board in hexes, including the half-hex offset and a margin. */
-export const BOARD = { width: 7.5, height: 7 * (Math.sqrt(3) / 2) + 2 / Math.sqrt(3) };
+/** Size of the board in hexes, including the half-hex offset. `half` is the height of one side. */
+export const BOARD = {
+  width: 7.5,
+  height: 7 * (Math.sqrt(3) / 2) + 2 / Math.sqrt(3),
+  half: 3 * (Math.sqrt(3) / 2) + 2 / Math.sqrt(3),
+};
 /** Position of a hex center inside the board, in hex widths. */
 export const boardPoint = (p: { x: number; y: number }) => ({ x: p.x + 0.5, y: p.y + 1 / Math.sqrt(3) });
 

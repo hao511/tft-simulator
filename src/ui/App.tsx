@@ -13,6 +13,7 @@ import { Header } from './Header.tsx';
 import { Details, SelectedStrip } from './Inspector.tsx';
 import { DragGhost, ToastLayer } from './overlays.tsx';
 import { AugmentPicker, ChampionPicker, ItemPicker } from './Picker.tsx';
+import { PositionsDialog } from './PositionsDialog.tsx';
 import { Log } from './results/Log.tsx';
 import { SeriesPanel } from './results/Series.tsx';
 import { Stats } from './results/Stats.tsx';
@@ -88,15 +89,16 @@ function Workspace({ data }: { data: GameData }) {
       </main>
       <DragGhost data={data} />
       {dialog === 'boards' && <BoardsDialog data={data} preview={preview} />}
+      {dialog === 'positions' && <PositionsDialog data={data} />}
       {dialog === 'about' && <AboutDialog data={data} />}
     </>
   );
 }
 
-/** Switch between editing and the last fight, and the undo history. */
+/** Switch between editing and the last fight, the search for positions and the undo history. */
 function Toolbar({ preview }: { preview: Preview }) {
   const { t } = useLang();
-  const { mode, setMode, watched, past, future, undo, redo } = useStore();
+  const { mode, setMode, watched, past, future, undo, redo, scenario, setDialog } = useStore();
   return (
     <div className="toolbar">
       <Segmented
@@ -111,6 +113,14 @@ function Toolbar({ preview }: { preview: Preview }) {
       {preview.error && <p className="preview-error">{t('previewFailed')}</p>}
       {mode === 'edit' && (
         <span className="tools">
+          <button
+            type="button"
+            className="button"
+            disabled={scenario.teams.some((x) => !x.units.length)}
+            onClick={() => setDialog('positions')}
+          >
+            {t('findPositions')}
+          </button>
           <IconButton icon="undo" label={t('undo')} disabled={!past.length} onClick={undo} />
           <IconButton icon="redo" label={t('redo')} disabled={!future.length} onClick={redo} />
         </span>

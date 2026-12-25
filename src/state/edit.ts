@@ -199,3 +199,19 @@ export function setTeam(s: Scenario, side: Side, team: Partial<TeamSetup> & Pick
 
 /** Gives the opponent the same board. */
 export const mirrorTeam = (s: Scenario): void => setTeam(s, 1, s.teams[0]);
+
+/** Moves a whole team: one hex of its half for every champion, in their order. */
+export function lineUp(s: Scenario, side: Side, hexes: readonly { row: number; col: number }[]): void {
+  s.teams[side].units.forEach((u, i) => {
+    Object.assign(u, hexes[i]);
+  });
+}
+
+/** Whether nothing but the positions of one team differs. Champions beyond the middle do not count as part of it. */
+export function sameButPositions(a: Scenario, b: Scenario, side: Side): boolean {
+  const rest = (s: Scenario) => {
+    const units = s.teams[side].units.map((u) => (u.row < 0 ? u : { ...u, row: 0, col: 0 }));
+    return JSON.stringify([s.stage, s.round, s.teams[side ? 0 : 1], { ...s.teams[side], units }]);
+  };
+  return a === b || rest(a) === rest(b);
+}

@@ -14,7 +14,7 @@ flowchart LR
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/data`    | Fetching, normalizing and cross-checking game data. Runs in Node and in the browser.                                                    |
 | `src/engine`  | The fight itself. Plain TypeScript without dependencies; the same code runs in the page, in a worker, in tests and on the command line. |
-| `src/worker`  | Runs series of fights off the main thread.                                                                                              |
+| `src/worker`  | Runs fights off the main thread.                                                                                                        |
 | `src/state`   | Application state: loaded patch, boards, comps, undo history, replay clock, saves, share links.                                         |
 | `src/ui`      | React components. `board/` draws the hexes, `results/` everything next to a replay.                                                     |
 | `src/i18n`    | Interface texts in English and Traditional Chinese. Names and descriptions come with the data.                                          |
@@ -64,6 +64,12 @@ Content without a script still works. `kits/auto.ts` reads the English descripti
 With `record: true` the `Recorder` writes down position, health, mana and status of every champion 15 times per second, and every event in between. A replay is a plain object, so the interface can jump to any moment without simulating again. `src/state/moment.ts` turns such a moment back into a scenario.
 
 Series do not record anything. They only keep the seed and the outcome of each fight, and a fight is recorded when somebody opens it.
+
+## Finding positions
+
+`src/engine/finder.ts` looks for a placement that wins more often. It starts with random ones that put every champion into a sensible row, then keeps changing the best of them and tests the results in a few fights each. The winners are played again with new seeds, because whoever comes out on top of many short tests has been lucky as well. In half of the fights the other side has moved. Otherwise the search settles on placements that only work against one exact board.
+
+The search is a generator: it yields the fights it wants to see and is given their outcomes. It knows nothing about workers and does not care which fight ends first, so the same seed always gives the same suggestions. `runFinder` in `src/state/runner.ts` hands the fights to the workers, a few at a time.
 
 ## Interface
 

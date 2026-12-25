@@ -26,6 +26,10 @@ export const HOW_TO: Loc[] = [
     en: 'Simulate many fights to get a win rate, then click any square to watch that exact fight.',
     zh: '模擬多場可以得到勝率，點選任一格就能觀看那一場戰鬥。',
   },
+  {
+    en: 'Find positions tries more than two hundred ways to line up either side and lists the ones that win more often. One click puts one of them on the board, and Undo takes it back.',
+    zh: '「自動找站位」會替任一方試兩百多種擺法，列出勝率更高的幾種；按「套用」就會換上，也可以復原。',
+  },
 ];
 
 export const SHORTCUTS: { keys: string[]; text: Loc }[] = [

@@ -15,7 +15,7 @@ export const SERIES_SIZES = [100, 300, 1000];
 /** Results of many fights with the same boards. */
 export function SeriesPanel({ data }: { data: GameData }) {
   const { t } = useLang();
-  const { series, scenario, startSeries, stopSeries, mode } = useStore();
+  const { series, scenario, startSeries, stop, mode } = useStore();
   const [size, setSize] = useState(SERIES_SIZES[0]!);
   const total = series?.total;
   return (
@@ -29,7 +29,7 @@ export function SeriesPanel({ data }: { data: GameData }) {
           ))}
         </select>
         {series?.running ? (
-          <button type="button" className="button" onClick={stopSeries}>
+          <button type="button" className="button" onClick={stop}>
             {t('cancel')}
           </button>
         ) : (

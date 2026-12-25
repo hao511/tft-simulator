@@ -166,6 +166,22 @@ Changing one estimate at a time shows how far a result can be trusted. The chang
 
 The last two were measured with the [strong comps](DATA.md#strong-comps) of 25 December 2026 against themselves, so that nothing but the hexes was different.
 
+## How good suggested positions are
+
+The [search for positions](ARCHITECTURE.md#finding-positions) was tried on 24 matchups of the same strong comps, beginning with the positions they are imported with. In 12 of them its first suggestion was clearly better, by at least 20 points on average of the two win rates it shows. These are the win rates of the 12, measured again with other seeds:
+
+| The other side                 | Before | Suggested |
+| ------------------------------ | -----: | --------: |
+| stands as it did in the search |    28% |       93% |
+| has moved one champion         |    32% |       74% |
+| has moved three champions      |    36% |       58% |
+| has swapped left and right     |    45% |       55% |
+| lines up in a different way    |    39% |       41% |
+
+With other walking speeds, pauses after an attack and cast times, one change at a time as above, the suggestions still won between 88% and 93% of the fights. They stayed ahead of the first positions in every case.
+
+So a suggestion is an answer to one particular board and holds up well against the estimates. It is not a better formation in general: once the other side has lined up in a different way, nothing of the advantage is left.
+
 [mana]: https://wiki.leagueoflegends.com/en-us/TFT:Mana
 [casts]: https://tftraits.com/cast-timelines/
 [rock]: https://tftraits.com/traits/rock/

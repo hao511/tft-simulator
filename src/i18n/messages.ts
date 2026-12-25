@@ -150,6 +150,31 @@ export const MESSAGES = m({
   },
   random: { en: 'random', zh: '隨機' },
   needBoth: { en: 'Both sides need at least one champion.', zh: '雙方都至少要有一位英雄。' },
+
+  // positions
+  findPositions: { en: 'Find positions', zh: '自動找站位' },
+  findWhat: {
+    en: 'Tries {n} ways to line up the same champions with the same items and lists the ones that win more often.',
+    zh: '英雄和裝備都不變，試 {n} 種擺法，列出勝率更高的幾種。',
+  },
+  findStart: { en: 'Start', zh: '開始尋找' },
+  findAgain: { en: 'Search again', zh: '重新尋找' },
+  findRunning: { en: 'Searching', zh: '尋找中' },
+  findNothing: {
+    en: 'Nothing clearly better turned up.',
+    zh: '沒有找到明顯更好的站位。',
+  },
+  findLimits: {
+    en: 'Each win rate comes from {n} fights, ±{m}%. The second one is for small changes: one champion of the other side stands elsewhere, or its left and right are swapped. Search again when more has changed. A difference below about 20 points may not hold in the game.',
+    zh: '每個勝率各打 {n} 場，誤差約 ±{m}%。「換位置」是指小幅變動：另一方有一位英雄站到別處，或整隊左右對調；變動更大時請重新尋找。差距在 20 個百分點以內時，實戰不一定如此。',
+  },
+  placementBefore: { en: 'Before the search', zh: '原本的站位' },
+  placementFound: { en: 'Suggestion {n}', zh: '建議 {n}' },
+  placementNow: { en: 'On the board', zh: '使用中' },
+  placementUse: { en: 'Use', zh: '套用' },
+  placementApplied: { en: 'Champions moved', zh: '已套用站位' },
+  otherStays: { en: 'other side stays', zh: '另一方站位不變' },
+  otherMoves: { en: 'other side moves', zh: '另一方換位置' },
   swapSides: { en: 'Swap sides', zh: '交換雙方' },
   mirror: { en: 'Copy your board to the opponent', zh: '將我方盤面複製給敵方' },
   clearSide: { en: 'Clear', zh: '清空' },

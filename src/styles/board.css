@@ -12,6 +12,11 @@
 .board > * {
   --u: calc(100cqw / 7.5);
 }
+/* One side, for pictures of placements. */
+.board.half {
+  aspect-ratio: 7.5 / 3.7528;
+  pointer-events: none;
+}
 .board svg {
   display: block;
   width: 100%;

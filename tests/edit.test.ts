@@ -7,12 +7,14 @@ import {
   duplicateUnit,
   findUnit,
   freeSpot,
+  lineUp,
   MAX_AUGMENTS,
   mirrorTeam,
   moveUnit,
   occupant,
   removeItem,
   removeUnit,
+  sameButPositions,
   setTeam,
   toggleAugment,
 } from '../src/state/edit.ts';
@@ -184,5 +186,58 @@ describe('items and augments', () => {
     removeItem(u, 0);
     expect(u.items).toEqual(['Slayer']);
     expect(u.params).toEqual({ stacks: 1 });
+  });
+});
+
+describe('lining a team up', () => {
+  const boards = () =>
+    scenario([placed('Melee', 0, 3), placed('Ranged', 3, 0)], [placed('Melee', 0, 1), placed('Ranged', 3, 5)]);
+
+  it('gives every champion its hex and leaves the rest alone', () => {
+    const s = boards();
+    const before = structuredClone(s);
+    lineUp(s, 0, [
+      { row: 1, col: 6 },
+      { row: 0, col: 3 },
+    ]);
+    expect(s.teams[0].units.map((u) => [u.id, u.row, u.col])).toEqual([
+      ['Melee', 1, 6],
+      ['Ranged', 0, 3],
+    ]);
+    expect(s.teams[1]).toEqual(before.teams[1]);
+    expect(sameButPositions(s, before, 0)).toBe(true);
+    expect(sameButPositions(s, before, 1)).toBe(false);
+  });
+
+  it('notices every other change', () => {
+    const s = boards();
+    const changes: ((x: Scenario) => void)[] = [
+      (x) => {
+        x.stage++;
+      },
+      (x) => {
+        x.teams[0].units[0]!.star++;
+      },
+      (x) => {
+        x.teams[0].units.pop();
+      },
+      (x) => {
+        x.teams[0].augments.push('Any');
+      },
+      (x) => {
+        x.teams[1].units[0]!.col++;
+      },
+    ];
+    for (const change of changes) {
+      const x = structuredClone(s);
+      change(x);
+      expect(sameButPositions(x, s, 0), String(change)).toBe(false);
+    }
+    // Champions that have crossed the middle are not moved by a search, so moving them counts.
+    const crossed = structuredClone(s);
+    crossed.teams[0].units[0]!.row = -1;
+    const elsewhere = structuredClone(crossed);
+    elsewhere.teams[0].units[0]!.col++;
+    expect(sameButPositions(crossed, elsewhere, 0)).toBe(false);
   });
 });

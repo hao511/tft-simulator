@@ -1,21 +1,22 @@
 import { create } from 'zustand';
 import type { CompFile } from '../data/comps.ts';
 import type { GameData, Manifest, ManifestEntry } from '../data/types.ts';
+import type { FinderResult, Placement } from '../engine/finder.ts';
 import { emptySeries, type SeriesResult } from '../engine/results.ts';
 import { cleanScenario, emptyScenario, type Scenario } from '../engine/scenario.ts';
 import type { Lang } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/messages.ts';
 import { cachedLive, checkLive, LIVE_ID, loadComps, loadManifest, loadVersion } from './data.ts';
-import { findUnit, type Side, type Spot } from './edit.ts';
+import { findUnit, lineUp, type Side, type Spot } from './edit.ts';
 import { scenarioAt } from './moment.ts';
 import { read, write } from './persist.ts';
 import { usePlayer } from './player.ts';
-import { randomSeed, runSeries, type Watched, watchFight } from './runner.ts';
+import { randomSeed, runFinder, runSeries, type Watched, watchFight } from './runner.ts';
 import { decodeShare } from './share.ts';
 
 export type EditTab = 'champions' | 'items' | 'augments' | 'details';
 export type ResultTab = 'stats' | 'log' | 'unit' | 'series';
-export type Dialog = 'boards' | 'about' | null;
+export type Dialog = 'boards' | 'positions' | 'about' | null;
 
 export interface Toast {
   id: number;
@@ -29,6 +30,16 @@ export interface Series {
   goal: number;
   running: boolean;
   scenario: Scenario;
+}
+
+/** The last search for better positions. */
+export interface Finder {
+  side: Side;
+  scenario: Scenario;
+  running: boolean;
+  /** Share of the work that is done. */
+  progress: number;
+  result: FinderResult | null;
 }
 
 interface State {
@@ -92,7 +103,12 @@ interface State {
   editMoment: () => void;
   series: Series | null;
   startSeries: (n: number) => void;
-  stopSeries: () => void;
+  finder: Finder | null;
+  startFinder: (side: Side) => void;
+  /** Lines the team of the last search up like this. */
+  applyPlacement: (p: Placement) => void;
+  /** Stops whatever keeps the cores busy. */
+  stop: () => void;
 }
 
 let mergeKey: string | undefined;
@@ -113,9 +129,20 @@ export const useStore = create<State>((set, get) => {
   };
   const adopt = (data: GameData, entry: ManifestEntry) => {
     const { scenario, dropped } = cleanScenario(get().scenario, data);
-    get().stopSeries();
+    get().stop();
     usePlayer.getState().pause();
-    set({ data, entry, scenario, status: 'ready', series: null, watched: null, mode: 'edit', past: [], future: [] });
+    set({
+      data,
+      entry,
+      scenario,
+      status: 'ready',
+      series: null,
+      finder: null,
+      watched: null,
+      mode: 'edit',
+      past: [],
+      future: [],
+    });
     if (!findUnit(scenario, get().selected)) set({ selected: null });
     if (dropped.length) get().notify('dropped', { n: dropped.length }, true);
   };
@@ -200,7 +227,7 @@ export const useStore = create<State>((set, get) => {
           const versions = [found.entry, ...manifest.versions.filter((v) => v.id !== LIVE_ID)];
           set({ manifest: { ...manifest, versions } });
           // Whoever chose an older patch on purpose, or is watching a fight, is not interrupted.
-          if (get().entry?.id === newest.id && get().mode === 'edit' && !get().series?.running) {
+          if (get().entry?.id === newest.id && get().mode === 'edit' && !stopRunning) {
             adopt(found.data, found.entry);
           }
           get().notify('updated', { v: found.entry.patch });
@@ -310,7 +337,7 @@ export const useStore = create<State>((set, get) => {
     startSeries(n) {
       if (!ready()) return;
       const { data, scenario, seed } = get();
-      get().stopSeries();
+      get().stop();
       const first = seed ?? randomSeed();
       const seeds = Array.from({ length: n }, (_, i) => first + i);
       let drawnAt = 0;
@@ -328,14 +355,51 @@ export const useStore = create<State>((set, get) => {
         },
         (message) => {
           console.error(message);
-          set((s) => (s.series ? { series: { ...s.series, running: false } } : {}));
+          get().stop();
         },
       );
     },
-    stopSeries() {
+    finder: null,
+    startFinder(side) {
+      if (!ready()) return;
+      const { data, scenario, seed } = get();
+      get().stop();
+      let drawnAt = 0;
+      set({ finder: { side, scenario, running: true, progress: 0, result: null } });
+      stopRunning = runFinder(
+        data!,
+        scenario,
+        side,
+        seed ?? randomSeed(),
+        (progress) => {
+          if (performance.now() - drawnAt < 80) return;
+          drawnAt = performance.now();
+          set((s) => (s.finder ? { finder: { ...s.finder, progress } } : {}));
+        },
+        (result) => {
+          stopRunning = null;
+          set((s) => (s.finder ? { finder: { ...s.finder, running: false, result } } : {}));
+        },
+        (message) => {
+          console.error(message);
+          get().stop();
+          get().notify('previewFailed', undefined, true);
+        },
+      );
+    },
+    applyPlacement(p) {
+      const { finder, edit, notify } = get();
+      if (!finder) return;
+      edit((s) => lineUp(s, finder.side, p));
+      notify('placementApplied');
+    },
+    stop() {
       stopRunning?.();
       stopRunning = null;
-      set((s) => (s.series?.running ? { series: { ...s.series, running: false } } : {}));
+      set(({ series, finder }) => ({
+        ...(series?.running ? { series: { ...series, running: false } } : {}),
+        ...(finder?.running ? { finder: null } : {}),
+      }));
     },
   };
 });

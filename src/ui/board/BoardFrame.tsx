@@ -18,6 +18,18 @@ const HEXES = Array.from({ length: CELLS }, (_, c) => {
   return { cell: c, side: rowOf(c) >= 4 ? 0 : 1, points: hexPoints(p.x, p.y, 0.95) };
 });
 
+/** The hexes of one side. Its front row is where it is on the whole board. */
+export function HalfGrid({ side }: { side: 0 | 1 }) {
+  const top = side ? 0 : BOARD.height - BOARD.half;
+  return (
+    <svg viewBox={`0 ${top.toFixed(4)} ${BOARD.width} ${BOARD.half.toFixed(4)}`} aria-hidden="true">
+      {HEXES.filter((h) => h.side === side).map((h) => (
+        <polygon key={h.cell} points={h.points} className={`hex side-${side}`} />
+      ))}
+    </svg>
+  );
+}
+
 /** The empty arena. Everything on it is positioned in hex widths through the `--u` CSS variable. */
 export function BoardFrame(props: {
   children: ReactNode;

@@ -15,12 +15,15 @@ TFT has no replays and no custom games, so a fight cannot be looked at twice, le
 - **Watch the fight.** Play it at up to 4× speed, scrub through it, or go step by step. Damage by source, a combat log and the live attributes of every champion are next to the board.
 - **Change the past.** Stop anywhere and continue editing from that moment.
 - **Get a win rate.** Hundreds of fights take about a second. Every one of them can be opened and watched, and the same boards with the same seed always give the same fight.
+- **Find better positions.** One click tries more than two hundred ways to line up a team and lists the ones that win more often, against the other board as it stands and when it moves. This takes a few seconds.
 - **Take boards with you.** Share links contain the complete setup. Boards can also be saved in the browser, exported as files, and exchanged with the in-game Team Planner through its codes.
 - **English and Traditional Chinese**, switched with one click, on desktop and phone.
 
 ![A replay with the damage chart](docs/images/replay.webp)
 
 ![Win rate over 100 fights](docs/images/series.webp)
+
+![Three suggested ways to line up a team, with their win rates](docs/images/positions.webp)
 
 ## Getting started
 

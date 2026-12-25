@@ -84,7 +84,13 @@
   min-height: 34px;
 }
 .toolbar .tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   margin-left: auto;
+}
+.toolbar .tools .button {
+  margin-right: 6px;
 }
 .preview-error {
   color: var(--bad);
@@ -648,6 +654,65 @@
   .comp-actions {
     grid-area: 1 / 2;
   }
+}
+
+.positions-run {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.positions-run > .button {
+  margin-left: auto;
+}
+.positions-run progress {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  accent-color: var(--gold);
+}
+.placements {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 10px;
+}
+.placement {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+.placement header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+}
+.placement h3 {
+  margin: 0;
+}
+.placement header .button {
+  background: var(--panel);
+}
+.placement header .button:hover {
+  background: var(--hover);
+}
+.placement dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.placement dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.placement dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.placement dd {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .how-to {
