@@ -163,9 +163,9 @@ TFTraits calculates its values as well, so this shows that two independent model
 
 ## Real fights
 
-Recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b. Eight more broadcasts of the same patch were searched for single abilities.
+Recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b. Fourteen more broadcasts of the same patch were searched for single abilities.
 
-Every champion of the set was compared with its description and its numbers. All of them were also seen casting in a recording or belong to the fights below, except for Baron Nashor and Teemo: they are on none of the boards in about 65 hours, of which one picture every 20 seconds was looked at. Their timing is an **estimate**.
+Every champion of the set was compared with its description and its numbers. All of them were also seen casting in a recording or belong to the fights below, except for Baron Nashor: the champion is on none of the boards in about 125 hours, of which one picture every 20 seconds was looked at. Its timing is an **estimate**.
 
 | Measured                                                           | In the game                                      | In the simulator                                           |
 | ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------- |
@@ -195,6 +195,8 @@ They also show details of abilities that no text mentions:
 - **Akali** (True Damage) is gone for the whole shroud. Her bomb goes off about half a second after she comes back.
 - **Akali** (K/DA) needs about 0.6 seconds for her ride across the board and attacks again 1.45 seconds after her mana is spent. The paint covers the hexes within half a hex of her line, as it does here.
 - **Briar** lands 0.9 seconds after her mana is spent, slashes three times without gaining mana, and hits normally again after 2.9 to 3 seconds. Two casts show it.
+- **Teemo** launches his mushroom 0.95 seconds after his last attack. It flies for one second whatever the distance and lands on a hex within four of him, so a denser group farther away is left alone. He attacks again 1.4 seconds after the launch. Four casts in two fights show it.
+- **Kayle** keeps her form for 4.5 seconds. Then she rises into the air, her swords come down a second later, and she attacks again after about 1.6 to 1.8 seconds. Two fights show it.
 - **Sona**, **Rakan**, **Taliyah**, **Thresh**, **Lux** and **Katarina** have cast times measured in recordings, not the ones of their group. **Wukong** heals in five parts after the first one.
 
 Other games of the same broadcast were used to compare the time between two casts. Draven casts every 5.5 seconds with a Spear of Shojin and every 5.47 in the simulator, Renata Glasc every 6.8 seconds in both, and Ahri every 2.9 and 3.0. Kai'Sa casts after every third attack in both. Senna is about 0.3 seconds slower here than her four seconds in the game, which is not explained.
