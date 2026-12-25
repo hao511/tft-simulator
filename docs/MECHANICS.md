@@ -144,14 +144,15 @@ Effects that depend on earlier rounds, such as permanent stacks, start at a typi
 
 How the simulator compared with independent sources in patch 19.2:
 
-| Compared with                                                                                                           | Result                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                         | Half of them are between 0.90 and 1.17 times the listed value, the median is 0.99                              |
-| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                               | 20 of them are within 10% of the listed value, the median is 0.99                                              |
-| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each       | Builds that win more simulated fights also place better in 80 pairs, the correlation is 0.25 on average (weak) |
-| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition | The simulated gain correlates with how often players choose them (0.55) and with how well they place (0.42)    |
+| Compared with                                                                                                           | Result                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                         | Half of them are between 0.90 and 1.17 times the listed value, the median is 0.99                                       |
+| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                               | 20 of them are within 10% of the listed value, the median is 0.99                                                       |
+| Average placement of 136 boards at level 8 and 125 at level 9 in real matches (MetaTFT)                                 | Boards that win more often against the others place better, the correlation is 0.41 at level 8 and only 0.14 at level 9 |
+| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each       | Builds that win more simulated fights also place better in 80 pairs, the correlation is 0.25 on average (weak)          |
+| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition | The simulated gain correlates with how often players choose them (0.55) and with how well they place (0.42)             |
 
-TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the last two rows are rough checks.
+TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the last three rows are rough checks.
 
 [mana]: https://wiki.leagueoflegends.com/en-us/TFT:Mana
 [casts]: https://tftraits.com/cast-timelines/
