@@ -66,7 +66,7 @@ if [ "$dry" = --dry ]; then
   echo "Not committed. Remove it with: git worktree remove --force $release"
   exit
 fi
-git commit --quiet -m "Release ${source:0:7}: $(git log -1 --format=%s "$source")"
+git commit --quiet -m "Release ${source:0:7}: $(git log -1 --format=%B "$source")"
 git push origin HEAD:main
 cd "$root"
 git worktree remove --force "$release"
