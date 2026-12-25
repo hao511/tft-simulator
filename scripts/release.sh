@@ -38,6 +38,7 @@ if [ ${#data[@]} -gt 0 ]; then
 fi
 
 source=$(git rev-parse HEAD)
+since=$(git show origin/main:.release 2> /dev/null || git merge-base HEAD origin/main)
 if [ "$dry" != --dry ]; then
   git fetch --quiet origin dev
   if ! git merge-base --is-ancestor "$source" FETCH_HEAD; then
@@ -66,7 +67,8 @@ if [ "$dry" = --dry ]; then
   echo "Not committed. Remove it with: git worktree remove --force $release"
   exit
 fi
-git commit --quiet -m "Release ${source:0:7}: $(git log -1 --format=%B "$source")"
+git commit --quiet -m "Release ${source:0:7}" -m "$(git log --reverse --format='- %s' "$since..$source")" \
+  -m "$(git log -1 --format='%(trailers)' "$source")"
 git push origin HEAD:main
 cd "$root"
 git worktree remove --force "$release"
