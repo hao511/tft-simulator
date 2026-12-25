@@ -2,15 +2,15 @@
 
 How the simulator resolves a fight, where each rule comes from, and what is estimated. Numbers of champions, traits, items and augments are not listed here because they come with the data of each patch, see [DATA.md](DATA.md).
 
-The constants on this page live in `src/engine/rules.ts`. A rule marked **estimate** is a value the game does not publish. If you can measure one better, please [say so](https://github.com/hao511/tft-simulator/issues/new/choose).
+The constants on this page live in `src/engine/rules.ts`. A rule marked **estimate** is a value the game does not publish. If you can measure one better, please [say so](https://github.com/hao511/tft-simulator/issues/new/choose). The clips in Riot's [overview of the set][overview] show real fights and are a good place to start.
 
 - [Time](#time) · [Attributes](#attributes) · [Roles](#roles) · [Basic attacks](#basic-attacks) · [Mana and casting](#mana-and-casting)
 - [Damage](#damage) · [Healing, shields and Burn](#healing-shields-and-burn) · [Status effects](#status-effects) · [Movement and targeting](#movement-and-targeting)
-- [Overtime and the end of a round](#overtime-and-the-end-of-a-round) · [Partly estimated effects](#partly-estimated-effects) · [Cross-checks](#cross-checks) · [How much the estimates matter](#how-much-the-estimates-matter)
+- [Overtime and the end of a round](#overtime-and-the-end-of-a-round) · [Partly estimated effects](#partly-estimated-effects) · [Cross-checks](#cross-checks) · [Real fights](#real-fights) · [How much the estimates matter](#how-much-the-estimates-matter)
 
 ## Time
 
-A fight advances in steps of 1/30 s. Champions act one after another in an order that is random for each fight and reversed in every other step, so neither side has an advantage.
+A fight advances in steps of 1/30 s. Champions act one after another in an order that is random for each fight and reversed in every other step, so neither side has an advantage. Effects that repeat keep their pace even when the interval ends between two steps.
 
 ## Attributes
 
@@ -44,19 +44,19 @@ An attack has a windup, then the hit or projectile is released, then the cycle c
 - **Windup and projectile speed** of each champion come from the game files of its most recent appearance, collected by [CommunityDragon][cdragon]. They belong to the animation and hardly change between sets. Champions without an entry use 0.3 s and 2000 units per second (**estimate**). The windup gets shorter with attack speed.
 - Attacks from a neighboring hex hit right away. Others arrive when the projectile does.
 - An attack is cancelled when the target leaves the range during the windup, or by a stun.
-- The attacker stands still for another 15% of the attack cycle after the release (**estimate**).
+- The attacker stands still for another 15% of the attack cycle after the release (**estimate**). In boxbox's [broadcast][vod] of 24 December 2026, ten champions set out between 0 and 0.5 s after their target had died, half of them within 0.1 s, which is in the same range as in the simulator.
 - Mana is gained when the attack is released.
 - Extra bolts and ricochets that deal a share of an attack's damage apply on-hit effects at the same share ([17.1]).
 
 ## Mana and casting
 
 - A champion casts as soon as it has enough mana, its current target is in range and it is not busy. The next attack starts right after the cast.
-- Mana above the maximum is kept for the next cast, up to one more bar ([14.15], [wiki][mana]).
-- No mana is gained during a cast, and for at least one second after it starts ([wiki][mana]). [TFTraits][casts] assumes that only the cast itself counts, which matters for casts shorter than a second. Comparing item builds with real matches did not settle it: both rules fit equally well.
-- No mana is gained behind a shield from the champion's own ability ([14.15]), nor while attacks that were improved by the ability remain or a transformation lasts (**estimate**, applies to a few champions).
-- **Cast times are rounded.** The data export has none, so abilities are grouped by the lengths that [TFTraits][casts] lists for the current set. By default the effect comes 0.35 s after the start of a cast and the champion acts again after 1 s. Other groups are quick (0.2 s and 0.5 s), slow (0.5 s and 1.5 s) and long (0.5 s and 2 s), and a script can set its own times. Channelled abilities last as long as their description says.
+- Mana above the maximum is kept for the next cast, but only from the gain that fills the bar, and never from damage taken ([14.15]). A full bar gains nothing. The [broadcast][vod] agrees: after four casts of one Yone 13%, 21%, 2% and 11% of a bar are left, and this rule gives 12%, 20%, 0% and 12%.
+- No mana is gained during a cast ([wiki][mana]). The wiki also names a minimum of one second, but in the broadcast Jax gains mana again 0.2 to 0.5 s after he starts to cast.
+- No mana is gained behind a shield from the champion's own ability ([14.15]). In the broadcast this lasts for 4.1 to 4.6 s when nobody breaks the shield of Shyvana, and for 1.5 to 2.6 s when somebody does. The same goes for the field of Nasus, and for the time while attacks that were improved by an ability remain or a transformation lasts (**estimate**, applies to a few champions).
+- **Cast times are rounded.** The data export has none, so abilities are grouped by the lengths that [TFTraits][casts] lists for the current set. By default the effect comes 0.35 s after the start of a cast and the champion acts again after 1 s. Other groups are quick (0.2 s and 0.5 s), slow (0.5 s and 1.5 s) and long (0.5 s and 2 s), and a script can set its own times. Those of Ezreal, Yone, Zac and Aphelios are read off their mana bars in the broadcast. Channelled abilities last as long as their description says.
 - Abilities without an animation take effect at once and do not interrupt attacks ([TFTraits][casts]).
-- A stun pauses a cast that has already started.
+- A stun during the windup of a cast delays its effect (**estimate**). After that it changes nothing: in Riot's [clip of the Pentakill trait][overview] Yorick is stunned in the middle of his solo, plays on, and attacks right after the stun.
 
 ## Damage
 
@@ -103,10 +103,14 @@ The same effect from two sources does not add up: the stronger one counts for as
 
 ## Movement and targeting
 
-- Champions walk from hex to hex along the shortest free path at 500 units per second, and a hex is 240 units wide ([game files][cdragon]). Of equally short paths they take the one that stays closer to the target, then chance decides (**estimate**). Dashes use 1800 units per second unless the ability is known to be slower or faster (**estimate**).
-- A champion takes the closest enemy. At equal distance Tanks come first (role text), then the smaller straight-line distance, then chance (**estimate**).
-- When the target leaves attack range, another enemy in range is preferred before following it ([17.1]). While walking, the closest enemy is looked up again on every hex.
-- When every way to the target is blocked, the champion goes for the closest enemy it can reach, or waits (**estimate**).
+- When the fight starts, champions with range choose their target before anyone moves ([15.4]).
+- Champions walk from hex to hex along the shortest free path at 550 units per second, Fighters and Assassins at 750. A hex is 240 units wide ([game files][cdragon]). The speeds are measured in boxbox's [broadcast][vod] of 24 December 2026, which was patch 19.2b: 0.44 s per hex, and 0.32 s for Fighters. The role texts leave the difference out, but [16.2] mentions it for Fighters and [TFTips][tips] for both roles. That Assassins are exactly as fast as Fighters is an **estimate**.
+- Of equally short paths they take the one that stays closer to the target, then chance decides (**estimate**). Dashes use 1800 units per second unless the ability is known to be slower or faster (**estimate**).
+- Range is measured in a straight line, from the center of one hex to the center of the other. Champions with a range of four attacked enemies 4.58 hex widths away in the broadcast, which is five steps on the hexes. One with a range of two did not attack an enemy at 2.65. The simulator adds 0.6 hex widths to every range. The exact limit is an **estimate**.
+- A champion takes the closest enemy in range. If nobody is, it goes for the enemy it can attack after the fewest steps around everyone else, which is not always the closest one. On every hex it looks around again. This comes from the broadcast as well: a champion whose way to the closest enemy is taken does not walk around the crowd, but turns to somebody else at once.
+- Among equally close enemies Tanks come first (role text), then the smaller straight-line distance, then chance (**estimate**).
+- When the target leaves attack range, another enemy in range is preferred before following it ([17.1]).
+- When there is no way to any enemy, the champion waits (**estimate**).
 - Enemies that cannot be targeted by attacks are ignored by everything that picks an attack target ([19.1]).
 - During a fight, chance decides whenever an ability or effect could just as well pick another enemy, ally or hex (**estimate**). Which half of the arena a team has makes no difference.
 
@@ -125,19 +129,19 @@ The same effect from two sources does not add up: the stronger one counts for as
 
 The app marks these with a yellow dot. Numbers are official, but the listed detail is not public.
 
-| Effect                                                                                                    | What is estimated                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nidalee, Zoe, Nunu & Willump, Yorick, Baron Nashor, Smeech, Thresh, Akali (K/DA), Lulu, Seraphine (Indie) | Paths, delays or the choice of targets of an ability with several parts                                                                                                            |
-| Encore                                                                                                    | The copy of a projectile follows 0.15 s later                                                                                                                                      |
-| Trickshot                                                                                                 | Ricochets reach 3 hexes and deal a share of the damage before mitigation                                                                                                           |
-| Ionic Spark                                                                                               | Personal gifts reach one member at a time, those with the most items first. The prismatic form sends 3 fans every 4 seconds                                                        |
-| Illbeats                                                                                                  | Health and attack speed per decibel follow [community](https://www.hexandroll.com/en/guides/tft-illbeats-guide/) [tables](https://blitz.gg/tft/articles/tft-set-19-illbeats-guide) |
-| Rock                                                                                                      | Health of the Rock Idol by stage, and its Attack Damage and Ability Power for every star level, approximate the values on [TFTraits][rock]                                         |
-| Collab                                                                                                    | Inspiration comes once per fight after 8 instances of damage                                                                                                                       |
-| Windblessed, Boy Band                                                                                     | Path of the tornado, behavior of the clones                                                                                                                                        |
-| Heartsteel                                                                                                | The tour car arrives 2 seconds into the fight                                                                                                                                      |
-| Aegis of Dawn and Dusk, Zz'Rot Portal, The Indomitable, Bard's Horn                                       | Growth by stage, how enemies are pulled, or a cast without a combat effect                                                                                                         |
-| Electrocharge, Dummify, The Tower, Immortalized in Theater                                                | Range, or health of the dummy at each stage ([17.3], [18.4], [19.1])                                                                                                               |
+| Effect                                                                                                  | What is estimated                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nidalee, Zoe, Nunu & Willump, Baron Nashor, Smeech, Thresh, Akali (K/DA), Lulu, Seraphine, Miss Fortune | Paths, delays or the choice of targets of an ability with several parts                                                                                                            |
+| Encore                                                                                                  | The copy of a projectile follows 0.15 s later                                                                                                                                      |
+| Trickshot                                                                                               | Ricochets reach 3 hexes and deal a share of the damage before mitigation                                                                                                           |
+| Ionic Spark                                                                                             | Personal gifts reach one member at a time, those with the most items first. The prismatic form sends 3 fans every 4 seconds                                                        |
+| Illbeats                                                                                                | Health and attack speed per decibel follow [community](https://www.hexandroll.com/en/guides/tft-illbeats-guide/) [tables](https://blitz.gg/tft/articles/tft-set-19-illbeats-guide) |
+| Rock                                                                                                    | Health of the Rock Idol by stage, and its Attack Damage and Ability Power for every star level, approximate the values on [TFTraits][rock]                                         |
+| Collab                                                                                                  | Inspiration comes once per fight after 8 instances of damage                                                                                                                       |
+| Windblessed, Boy Band                                                                                   | Path of the tornado, behavior of the clones                                                                                                                                        |
+| Heartsteel                                                                                              | The tour car arrives 2 seconds into the fight. Seven members gain 120% more of their bonuses, as the broadcast shows, while the tooltip promises 140%                              |
+| Aegis of Dawn and Dusk, Zz'Rot Portal, The Indomitable, Bard's Horn                                     | Growth by stage, how enemies are pulled, or a cast without a combat effect                                                                                                         |
+| Electrocharge, Dummify, The Tower, Immortalized in Theater                                              | Range, or health of the dummy at each stage ([17.3], [18.4], [19.1])                                                                                                               |
 
 Effects that depend on earlier rounds, such as permanent stacks, start at a typical value and can be set in the app.
 
@@ -147,23 +151,64 @@ How the simulator compared with independent sources in patch 19.2:
 
 | Compared with                                                                                                                          | Result                                                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                                        | Half of them are between 0.89 and 1.18 times the listed value, the median is 0.99                                                                         |
-| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                                              | 20 of them are within 10% of the listed value, the median is 0.99                                                                                         |
+| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                                        | Half of them are between 0.84 and 1.16 times the listed value, the median is 1.00                                                                         |
+| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                                              | 22 of them are within 10% of the listed value, the median is 0.99                                                                                         |
 | Average placement of 136 boards at level 8 and 125 at level 9 in real matches (MetaTFT)                                                | Boards that win more often against the others place better, the correlation is 0.43 at level 8 and only 0.16 at level 9                                   |
 | Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each                      | Builds that win more simulated fights also place better in 82 pairs, the correlation is 0.28 on average (weak)                                            |
 | Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition                | The simulated gain correlates with how often players choose them (0.57) and with how well they place (0.46)                                               |
-| Hexes that players use most in real matches (MetaTFT) for 42 boards at level 8, against random hexes, with the same team on both sides | They win more often on all 42 boards, 84% of the fights on average. When the other side at least has everybody in a sensible row, it is 39 boards and 70% |
-| Which of two comps places worse when the other one is in the same lobby (MetaTFT), 121 pairs with a difference of at least 0.3         | The simulator names the same winner in 64% of them, chance would give 50%                                                                                 |
+| Hexes that players use most in real matches (MetaTFT) for 42 boards at level 8, against random hexes, with the same team on both sides | They win more often on all 42 boards, 85% of the fights on average. When the other side at least has everybody in a sensible row, it is 41 boards and 69% |
+| Which of two comps places worse when the other one is in the same lobby (MetaTFT), 121 pairs with a difference of at least 0.3         | The simulator names the same winner in 63% of them, chance would give 50%                                                                                 |
 
-TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the rows that use them are rough checks. Nothing here has been compared with recordings of real fights yet.
+TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the rows that use them are rough checks.
+
+## Real fights
+
+Two recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b.
+
+| Measured                                                           | In the game                                      | In the simulator                                           |
+| ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------- |
+| One hex on foot                                                    | 0.44 s, for Fighters 0.32 s                      | The same, because the speeds were taken from here          |
+| Hexes on which 83 champions stand after 3 seconds, in eight fights |                                                  | The same hex in 88% of the simulated fights                |
+| Maximum health, of which The Drop II and Burn print a share        | About 50 numbers in eight fights                 | The same numbers                                           |
+| Damage and healing in the first seconds of round 5-1               | About 40 numbers                                 | The same numbers, after Seraphine and Nasus were corrected |
+| Yorick's heal                                                      | 283, then 4 × 106. In Riot's clip 1,114 in total | 284, then 4 × 106. For the board in the clip 1,102         |
+| Time between two hits of Miss Fortune's ball                       | 0.9 and 1.1 s                                    | 1.0 s on average                                           |
+
+They also show details of abilities that no text mentions:
+
+- **Yorick** restores 40% of his heal at once and 15% every half second after it. His zone hurts at once and eight more times, and the final note lands after 2.25 seconds.
+- **Seraphine** plays 30 notes in 2.5 seconds. As a Rising Star or a Superstar she also sends two volleys of bonus notes, after one and two thirds of them. Both volleys go to the same three enemies: her target and two others nearby, which are not always the closest ones. The simulator picks those two at random within six hexes, which is an **estimate**. She becomes a Rising Star with the first champion that reaches three stars, herself included, and a Superstar with the fourth. The simulator picks at least the stage that the board allows.
+- **K'Sante** slams about half a second after his charge and taunts another half second later. All enemies who can attack him from where they stand are taunted, so champions with range follow even from the back row, while melee champions have to be next to him. This held for all six casts that were looked at. That enemies he has stunned are left out was seen as well. The length of the taunt, two seconds, is an **estimate**.
+- **Vayne** really moves when she tumbles: on every cast, and when she is hit, but not by Burn. The cooldown only counts for the tumbles when she is hit. She goes to the free hex within three that is the farthest from the closest enemy while her target stays in range, which fits all 11 tumbles in the broadcast.
+- **Lucian** dashes two hexes, chosen in the same way.
+- **Graves** lands next to his target. How far he goes for a target that is in range anyway is an **estimate**.
+- **Nasus** splits the five seconds of his field into eleven parts, the first one at once.
+- **Miss Fortune** shoots a ball that flies at about 1500 units per second and turns around at the edge of the board. It hits about once per second, so its twelve hits take more than ten seconds. How close to a champion it has to come is an **estimate**.
+- **Nunu & Willump** roll straight through an enemy and a little further, then on to the next one.
+- **Bard** gains extra mana from attacks only while he holds his horn.
+
+Every fight of that game against another player from round 4-3 to 5-6 is rebuilt here, with the champions, stars, items, hexes and augments in the picture. The links open the boards in the simulator.
+
+| Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
+| ----------- | ------------------ | -------------: | -----------------: | ---------------: |
+| [4-3][r4-3] | lost               |             0% |               22 s |           21.3 s |
+| [4-5][r4-5] | lost               |            29% |             29.5 s |           30.4 s |
+| [4-6][r4-6] | lost               |             0% |               22 s |           21.1 s |
+| [5-1][r5-1] | lost               |            40% |               26 s |           26.0 s |
+| [5-2][r5-2] | won                |            77% |             24.4 s |           28.0 s |
+| [5-3][r5-3] | won                |            99% |             24.5 s |           23.8 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           21.2 s |
+| [5-6][r5-6] | lost               |            53% |               26 s |           27.2 s |
+
+The side that won is the clear favorite in six of the eight fights and a slight one in round 5-1. Round 5-6 is even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
 ## How much the estimates matter
 
-Changing one estimate at a time shows how far a result can be trusted. The changes were: champions walk 20% slower or 25% faster, any of the closest enemies can become the target, no pause or twice the pause after an attack, and casts that take 1.3 seconds instead of 1.
+Changing one estimate at a time shows how far a result can be trusted. The changes were: Assassins walk as slowly as everyone else, any of the equally close enemies can become the target, no pause or twice the pause after an attack, and casts that take 1.3 seconds instead of 1.
 
-- **Win rates** of 15 even matchups moved by 10 points on average, and by less than 25 points in nine of ten cases. Smaller differences between two boards say little.
-- **Front and back rows** kept their effect. A carry with range in the front row, or tanks in the last one, did worse in all 108 cases.
-- **Left and right** matter as well, mostly because they decide who is attacked first. No such effect turned around, but in 14 of 78 cases it faded to about even.
+- **Win rates** of 15 even matchups moved by 7 points on average, and by less than 17 points in nine of ten cases. Smaller differences between two boards say little. The largest change was 46 points.
+- **Front and back rows** kept their effect. A carry with range in the front row, or tanks in the last one, did worse in 92 of 95 cases, and about as well in the other three.
+- **Left and right** matter as well, mostly because they decide who is attacked first. This is less certain: the effect stayed in 46 of 65 cases, faded to about even in 16 and turned around in 3.
 
 The last two were measured with the [strong comps](DATA.md#strong-comps) of 25 December 2026 against themselves, so that nothing but the hexes was different.
 
@@ -179,10 +224,21 @@ The [search for positions](ARCHITECTURE.md#finding-positions) was tried on 24 ma
 | has swapped left and right     |    40% |       57% |
 | lines up in a different way    |    37% |       43% |
 
-With other walking speeds, pauses after an attack and cast times, one change at a time as above, the suggestions still won between 77% and 80% of the fights. They never fell behind the first positions.
+With the changes named above, again one at a time, the suggestions still won between 77% and 80% of the fights. They never fell behind the first positions.
 
 So a suggestion is an answer to one particular board and holds up well against the estimates. It is not a better formation in general: once the other side has lined up in a different way, hardly anything of the advantage is left.
 
+[overview]: https://teamfighttactics.leagueoflegends.com/en-us/news/media/tft-set-19-prismatic-tour-overview/
+[vod]: https://www.twitch.tv/videos/2968040497
+[r4-3]: https://hao511.github.io/tft-simulator/#s=jZRJb9swEIX_y5x5kLxk0S1LYThNmyAKXLSBYEykkTQNTQok5dQw9N8LyUpKx6qRG8Hle2_IN9xChg4hgulZ_jyeTKan58FpgMEzCLApKTSsIdrCGqJQgHVYEEQTAUbXKoNoLMARrixET1uQtCYJ0YmAklC6EqIwCAQUWmYQTQMBtWK321pzBhFsAhDQja4vlt_R1jY8h07FdGijXyEKBKRadqLsqJNqt1_pVaUVKbe8KpHVgqwD0S7EFRt2C7at1aQR72KhJ_aVlCLlqY0-qI3_qfmMkce4ZSkZjzBGw4yxx_jFRWEHEGGPCP9X9IxROXtJ0u3VOPHYMRmsSlYUni_nKmM6UBn3KtN9lYXmLHaY53voqYe-wT8Dpt9wJ_u4uCI0d3lc6t-sdm_0yA6VfSCr5Zp2U5dS68yVbKwjA0mTCMC6WJFyb5x7VJk2aOctez7_xqq2u7M39EqSslvtaruc9xIlXRtdzdrwJQKcQXaXuj0SbRsBFZouttumLbFP7tmnk0t-che4aS_5s_cxVzkrdpsvWdHXPqtZWa3tAxb0LDHrp2_Ruh8l26q7kPeXID_IM4XmiPR0MILkx_h-8-KbDz8QgmGCH-JHNJwOmBgddq6P8LM6M7gmO2BjdLQfyQ_lncT8iIvhbqQTj_BTG05fBlyExxmnfkdjOgAY-FYO_qpdFNAUeiMpdlpRJdH18xfGcY6p65pzhrVyktxBmxwLeku5ppVWC7as278v2gJnraunUZA0ncxdSqhirYp-WVln6jd6GCRN0yRN8xc
+[r4-5]: https://hao511.github.io/tft-simulator/#s=jZRbb-IwEIX_yzz7IeHSlrzRi1i67EVNl2q1QmggA5mtsSN7Qlsh_vsqELpmm7J9ixz7O3PGZ7yBDAUhge7FYtbudLrnveg8wmgGCvycDDq2kGxgDUmswAsuCZKOAmdLk0HSVSCEKw_Jrw1oWpOG5ExBTqglhySOIgVLq6udkYLSsOy3lpxBAi8RKNh9XfenX9GXPu7BTsVB0q5EniCJFMyt3omy0E6q2n5lV4U1ZGR6lSObMXkBVf1IC3YsY_ZVqZOtehWLA7HPZAyZE2rtv2ohoxUwRqw1Y8Bo_cNoNTPaIYOsCRFxjWi9NR0iOgEiJYdFzobi3nRoMqY3nto1rPteBweMRvwl6bqFY8tZKrhYHPWvG4je4nOD8YPQ2bFQWhC6b4s0t7_Z7BXuWdD4O_JWr2m_dKmtzSRn54UcTLYTBVguV2TkwPmOJrMO_bBiD4df2JR-f_aWnkhTNrJS-umwlsjp2tliUKVvokAcslza6kiy2Soo0O1yu9lWFuvoXnw4uhRG95bNc8MlvtOOEXp5yNkXO5uv_aUwn_3SWdcUjPbJbFGYz5-lQdeUzwMjPq6r74QXOJfpA4u_Mdm-jdeEks80ZvU1DUo23lp_h0vaL4f6YbYHT0cTdnAQn3YQRvtGs6cTA9ZtRoRB7RvDpxDNA0Zn4VuRopFTjOa3gs4Dxj3PZuT8xx6LXd0ZFsJr-kR6VTce3dK-aErFGio0CjUOydAanqcFuse4Nx3xMpcfxX1O6ePLf6Zgst3-AQ
+[r4-6]: https://hao511.github.io/tft-simulator/#s=jZRbj9owEIX_yzz7IeG6-G3ZrRB7a7upkKoKoYEMZIqxI9thixD_vUqAroGA-hY59jkzZz57Cyl6BAntu_m02Wq1u72oG2E0BQFuRhotG5BbWIOMBTiPCwLZEmBNoVOQHQGecOVA_tqCojWpai0jVD4DGUeRgIVRKch2JKDQ7PdbC05BwiYCAdXX4_3kDV3h4h5ULhZkszT5ABkJmBkFsiGAPVVW5fYHs8qNJu0nDxmyHpHzIMofSc6W_YhdWep4J_6ZxYHZc4LaU-AWn7k1P91CjUag8cJKMQYajTONVr1GM6yDtCZd03XjsutQoxVoJGQxz1hT3JsMdcp0IdY8iMXXIhwwau_6pA4Zjgynicf5_CTAdmD6hH9qOj8aRadGSU5ov86TzPxmvXf4wR61eydn1Jr2S31lTOozts6ThfFuLACLxYq0P-p8Q50ai25Yag-Hr6wLtz_7RB-kKH0xvnCT4cEio0dr8kGJ31iAt8i-b8ojcrsTkKOtwN3uyhYP7N79N7sUsjvQaGuGeIyjUztECoF84xQV1RHZvKSpyoK0xyUrFfcmX1ZTRatwVhSC-owbdUu5nnU64RStz06u5_nI60GlENRXY1NaIjuyN6o5g_SUimqwg4K1M8a944KmCtMDP98Lni0dq3VFz2cJIbb3WjPduLJXougEEiOmhbkhcSWIbiDx01ieLW-8PucZWCwnfOWN22eCdmE2ihJvNOUKPV3coNt3YLzb_QU
+[r5-1]: https://hao511.github.io/tft-simulator/#s=jZXdbtpAEIXfZa59YQMOie9CQ5HTpK3iCqmqEBrwGG-13kH7A4mQ370yOOk6sdxegUfr8-2enTM-QY4WIYH4utiMJ5N4ehNOQww3EIDZkkItGJITHCCJAjAWdwRJHIBmp_JzzRJWBpJfJ5B0IAnJNICSUNoSkigMA9ixzCGJwwCcEvay1IkcEngJIYDzv7vb9Vc0zkQ3cKZoSMYN5AhJGMCWJSSjAISlM6pZ_l2zpa1lbZZ8hKApZXuhhV0K02xyVQdvmMjDfMlQWfI40TvO-C_H1xh5Gg9CSoGexuidxqRfY-zvg5Qi1XPe0cfz-hoTTyMjjftSKIpu1qnKBX0QG7diUde8mXQ0c0Vx8e2RNUnJiiuxZXWpLVnkmcWi6BgZe_B7fO7Z_Ssw7AKzPaH-VmQl_xYt4YewqMwTGZYHupRmkjm3pdDGku6Ar3z3iRX2XOC47wJXAaDbVaTsW-OgylmjSZs1afoolDMX_D0dSVL-wNaZddrusqQ7zftF08OrAKxGYWfcvJKc6gD2qM_df6qbzbYBuP7vAJAfgHuhngeOddV1NFWFUMK-zPNd694doS03EvP2eeGEMszmCXd0KXuOkp-Jn85VoqedX9FxFz3cL76VC3TKSrIdcidJbitQDZz6XR991qxs1byxnlcbSVVH2c9XVr4cUA2FNP7nQPmk-ah2DnV-eZ4fSJlSs8s7WD-SqZTIfV4OjxfykzWXwtCARP9kID8jC5SCBySifompP4-dcgNjMhxO2W3z8TCC1WBqWsc2hLYZ_ckJyv35YrD5qet6Vdd_AA
+[r5-2]: https://hao511.github.io/tft-simulator/#s=jZTbattAEIbfZa73QvIhTvbOxmCcQxOi4lKCMRNpZG2z2jG7q7jB6N2LbKdZpYronVhG_zenfw6QoUeQML7Mn4ej0XhyFU0ijJ5BgEvJoFUM8gCvIGMBzuOWQI4FWK5MBnIgwBOWDuTTATS9kgY5EVAQal-AjKNIwJZ1BnIcCaiM8qfQSmUg4S0CAcev-XTzDV3l4is4UizIYQPZg4wEpKyPKOXpiGrCvyuPxj2SY_1KIJqnB8ueUs_WrXh_ekp2yiq_Uq7Je12Lv-Q4IF_j7x7usM1NdoT2Pk8K_qXMCdKRykwzZ75Q1nmyLfAgAN-QMWR62KMPdqgxDDUSNJ4CjcFZIz5rxN0ao0DjVmmtsEdj0K0xDjQSsrgrlKH4arM0maJ_ihqexaJ2Q2e6olmV56fG3bElrdlwqVI-93fFKks85nmrkRdhAcQmzD_-hLwI818LwGpbkvHvKTygydiiWzYxy-WdMpU7oa9pT5qyW_aV2yzP4y5obnm3aNZ6LcBbVH7GzS_yUAvYoT0a4lA3yZ49cfnfnqDQEzf4prtm21FXE_5I2Ucnp9arHFO_WWD5rMm6mcaMWmUtsDJekw_7SqEzZmizHvyoje-cE4ULf0e6Z0rdW0bhti9QK-7I6N0w426JcNl_slXpS4_Gp6oSTxZf3KK5IMfm_UBb8tZNbcn29LJAu-U3TYlnQzuNvnVrqGWTPSrTAx92F9Badk5fupbii0M5tWmBZkvanWbTuQD9R4smAf5eY95Dj7-2Wp9ZGuU5lWxWyiluOiQPoLJG8Sla13W9rus_
+[r5-3]: https://hao511.github.io/tft-simulator/#s=lZTbbtswDIbfhde6sHNoGt8la9Gmh62ohw7DEARMTNsaFNGQ5HRZ4HcfHLutkjnBdmcT4veTIn_tIEGHEMHwMl32B4PhaByMAgyWIMCuSKORDNEONhCFAqzDjCAaCjBc6gSivgBHuLYQ_diBog0piEYCckLlcojCIBCQsUogGgYCSi1dc7SUCUSwDUDA_utqsviMtrThGPYqZo82_ApRIGDFCqKBAOloL1Uf_yodavtMltWGQNShJ8OOVo6NfeHXJhQX0kj3Im1d97wS78qhp3wfo3bkSfeOpPsf0j6j5zNIa9Jnyu91M_oe44FYo4cIW0TYIsJuxMBHSKUkdrTyxgi6GUOPEZPBIpeawvFiphNJf_XUb2HDw5FMVUnTMk2bq39kQ0qx5rVcsW5iLyyT2GGaHsziwhO_w18dl_gmeHEoGBeE5ksa5_xTtgodazFVzInLpbGODMyruQAsszVp98Z5Qp2wQTur2bPZo9SlbXLv6JUUJQ_sSruYtRI5XRkubuq1ngtwBqWbcp0S7SoBBZq9IXZV3WLrict_9gT5npgUOSnJtmMpTlzJFaHLlwqTtvkbidrFCrdk2kAptWW2z5hRc84bBfm2-M66yxQnhj9JsHByQ7ek1o3STKdSS7e9TrK2mAe07lsubbGfw4eqb6Tr34ZQndHtdgH5Rpqo8mzp3SYg30j3uNVnbNT9ItDwjJuPEb2jXS51Kg19wuJwIhcHznTuDPHEzYz-56k7emVv0GS8VRQ71lQodNTxrooTJ7usNml-w_HiltA464jUYiqzmBWfdVOd_JESjuvQUqKld7LvFb_VeVVV86r6Aw
+[r5-5]: https://hao511.github.io/tft-simulator/#s=jZTbbuIwEIbfZa5zkXAobe5a0bL0sFSkYrVboWqIJ4m3xo5sBxahvPsqIXSdkqK9ixz7_-b0zx4YWoQQhpfJqj8YDEdX_shHfwUemJgkaq4g3MMGwsADYzElCIceaFVIVn9ZwrWB8HUPgjYkIBx5kBEKm0EY-L4HqRLVTd-DQnJ7uFpwBiHsfPCg_hpfv31HU5jgCmqKhrBfQbYQ-h7ESkA48IBbqlHV9RduUZo5GSU2BF519KyVpdgqbRZqeziKcq65XXBTxb0svQ9y4JDv8c8Zbr_NjXJCPUuiTP3m8gDpCOVGKMVsxrWxpFvgngN-iFBacti9T-xemz0puDRKmTmmtBLIPmAF3RRJ0kSTcUrMRKgNmRa575JJSpJnsg7-kV2NgaPxSEqiIxE0EsF5iaErwYXg2FGAo4bfrXHhaESkMc-4pODqbSoZp5Oc-t2dbJftSWkSQkm15rFqGrtQnEUWkwSW5dIDLNI1SXt8_4ySKY1mWmlOp09cFubw7p62JIg9KluYt-mxLTTWKp9UZlh6YDVye6OqJ-G-9CBHXdtoX1ZpNk66_G8nkeuk5907dfTlWIaLzpqS64iZwKSjKx2FdBXc0X7ZcmOJ3aE9F0rQ7sicJKXIqk7erleC1ofSzXGFTEkzJrRZjLk71eRO9QJ3sstO_dNpqq5PZcIlt7tbljZO-sJgDxrfSZq7Qu9abNcNL6h53MHuna4vV8J1w0TjhswZjU8D7IZVx_kNJZsl94WxPG5Cf0Rjf2Tc5O01RK6DfirN4_czLvwi9pGj8Qu7kv9yhzpb-VB41KnaCYqskpQLtM35tbY8wdjWVpxgIa0ge-LGc36qVMa0VnLBDVfVygv3wFkV1WvvYlnWmFlMKCMl0-a3NFYXR_XAX5ZluSzLvw
+[r5-6]: https://hao511.github.io/tft-simulator/#s=jZVbb9pAEIX_yzxblc0lBL8FpaGkJE1jmjxUCA32GE9Zdq3dNRQh_ntlLu0SNjRvluU9Z87sfOMNZGgRYmhf59Nmq9XudMNOiOEUAjApSdSsIN7AEuIoAGNxRhC3A9CqkhnEVwFYwoWB-OcGBC1JQNwJoCAUtoA4CsMAZkpkELfDACrJdv9pxRnEsA4hgN3T7c3kEU1loi7sXDTEzdpkBXEYQKoExI0A2NLOqv58xBaleSajxJIgqF89aWUptUqbF7Xav0pK1mxf2NR1j7fBX-fIcR6Skug4R2-cm_-cXYmGI_GVpCR5ofqWX6PpaNzjb49AdBCITuMnJaH-lieF-sVyn9XTkZ5QKrMFa2NJn-RvuflZCHYb0Hjj3fAX33YbkKC05NFoHDTCN_VbzXPS5k4gi32xj2gKpc1IKVscEhVMuekLtSRzUv2V45yQxrJgSVF3MpAZ01kLm_4SeqKiXpXne68HpUkIJdWCU3Xo6IviLLGY5zDejgPAarYgaY_nn1BmSqMZ1JqDwQPLyuzP3dOKBGVDZSszGRyz0K1WZb-GYRyA1ci2p-oj8WYbQIl6h9FmW8c8kNT9MEnkknRTaaV999n0o9SvWBqlzDPOaCowOwxPYknj3PRrdC5eB7kwPbAxd0rbSvqmoemf5u8Vp3PDYkn6yO3ZeA_R2NeCTXk6yeRieM_y9wXXNwNwS2gLJ_A7fTh_7dq7BPdXJzsgeh-j3TVpyzmmdvLK1nyW2Ymsy-eIp1PSxhPsuF3aXkDJBfSZhLiw4_z7iU5AK9ZLlL658izKXcAMS8tL-kJicWgl6plaC0qsklQKtFSzMD1gAEX5lFqIw09Re-sU0fnInvH8Jtwg1-6fppLVhVZErsI59gMlOU1K1POoOxnyrLA_ylFByXz9H67H2-0f
+[tips]: https://tftips.app/en/specs/roles
 [mana]: https://wiki.leagueoflegends.com/en-us/TFT:Mana
 [casts]: https://tftraits.com/cast-timelines/
 [rock]: https://tftraits.com/traits/rock/
@@ -193,7 +249,9 @@ So a suggestion is an answer to one particular board and holds up well against t
 [13.23]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-13-23-notes/
 [14.8]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-8-notes/
 [14.15]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-15-notes/
+[15.4]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-15-4-notes/
 [16.1]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-16-1/
+[16.2]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-16-2/
 [17.1]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-17-1/
 [17.3]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-17-3/
 [18.1]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-1/

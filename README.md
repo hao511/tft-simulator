@@ -59,7 +59,7 @@ npm run sim -- "https://…/#s=…" --json
 
 ## How accurate is it?
 
-Numbers come from the game's own data. Combat rules follow Riot's patch notes. Cast times, movement details and how the game breaks ties between targets are not part of that data, so those are approximations.
+Numbers come from the game's own data. Combat rules follow Riot's patch notes, and movement, targets, mana and damage are checked against [a broadcast of real fights](docs/MECHANICS.md#real-fights). Most cast times and the way the game breaks ties between targets are not part of either, so those are approximations.
 
 This makes the simulator good at comparing two versions of the same board, for example with other items or positions. Differences below about 20 points are [within the error of the approximations](docs/MECHANICS.md#how-much-the-estimates-matter). It is weaker at telling which of two unrelated comps wins.
 

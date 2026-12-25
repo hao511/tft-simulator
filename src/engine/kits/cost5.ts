@@ -331,6 +331,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_MissFortune19: {
+    fidelity: 'approx',
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
