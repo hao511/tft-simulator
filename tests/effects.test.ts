@@ -595,7 +595,9 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
 
     it.each([
       ['DA_TheTower', 'DA_TheTower_TrainingDummy', {}, [400, 600, 1100, 1400]],
-      ['DA_Dummify', 'DA_TrainingDummy', {}, [1500, 6550, 7700, 8850]],
+      ['DA_Dummify', 'DA_TrainingDummy', {}, [1500, 6300, 7450, 8600]],
+      ['DA_Dummify', 'DA_TrainingDummy', { lost: 4000, taken: 2 }, [3000, 4150, 5300, 6450]],
+      ['DA_Dummify', 'DA_TrainingDummy', { lost: 8000, taken: 4 }, [6000, 6000, 6000, 7150]],
       ['DA_Dummify', 'DA_TrainingDummy', { hp: 7000 }, [7000, 7000, 7000, 7000]],
     ])('%s brings a dummy with health by stage', (id, unit, params, hp) => {
       const at = (stage: number) =>

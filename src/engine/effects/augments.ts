@@ -465,24 +465,42 @@ const general: Record<string, AugmentScript> = {
     params: [
       dummyPosition,
       {
-        key: 'hp',
-        label: { en: "Dummy's health", zh: '假人生命值' },
+        key: 'lost',
+        label: { en: 'Combined health of the champions lost', zh: '失去的英雄生命總和' },
         type: 'number',
         def: 0,
         min: 0,
         max: 99999,
         step: 50,
-        hint: { en: '0: estimated from the stage.', zh: '填 0 則依階段估算。' },
+        hint: { en: '0: a typical value.', zh: '填 0 則採用常見的數值。' },
+      },
+      {
+        key: 'taken',
+        label: { en: 'Chosen in stage', zh: '選擇時的階段' },
+        type: 'number',
+        def: 3,
+        min: 2,
+        max: 4,
+      },
+      {
+        key: 'hp',
+        label: { en: "Dummy's health, if known", zh: '假人目前的生命值（已知的話）' },
+        type: 'number',
+        def: 0,
+        min: 0,
+        max: 99999,
+        step: 50,
+        hint: { en: '0: worked out from the values above.', zh: '填 0 則由上面的數值計算。' },
       },
     ],
     prepare(c) {
       const u = bring(c, DUMMY);
       if (!u) return;
-      // Its health depends on the champions given up. In 19.2b broadcasts, where it was taken in stage 3,
-      // it had 6300 in 3-6, 8900 in 4-2, and 7600 and 9200 in stage 5.
-      const past = c.sim.stage - 2;
-      const estimate = past > 0 ? 5400 + c.row('HealthGainPerStage') * past : c.row('StartingHealth');
-      u.base.hp = c.param<number>('hp') || estimate;
+      const taken = Math.min(c.param<number>('taken'), c.sim.stage);
+      // The typical value is the mean of three dummies in 19.2b broadcasts, had they been chosen in stage 3.
+      const lost = (c.param<number>('lost') || 8400) * c.row('CombinedHealthPercentage');
+      const start = taken > 2 || c.param<number>('lost') ? lost : c.row('StartingHealth');
+      u.base.hp = c.param<number>('hp') || start + c.row('HealthGainPerStage') * (c.sim.stage - taken);
       u.add({});
     },
     apply() {},
