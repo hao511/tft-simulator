@@ -11,6 +11,7 @@ import {
   nextStep,
   type Point,
   pointOf,
+  quickestGoals,
 } from './hex.ts';
 import { kitFor } from './kits/index.ts';
 import type { Recorder } from './recorder.ts';
@@ -765,14 +766,11 @@ export class Sim {
     const around = this.rng.shuffle(NEIGHBORS[u.cell]!);
     let step = nextStep(u.cell, u.target!.cell, u.range, blocked, around);
     if (step < 0) {
-      // The way is blocked: go for the closest enemy that can be reached.
-      for (const x of this.byDistance(u.cell, this.attackable(u))) {
-        if (x === u.target) continue;
-        step = nextStep(u.cell, x.cell, u.range, blocked, around);
-        if (step >= 0) {
-          u.target = x;
-          break;
-        }
+      // The way is blocked: go for somebody else who can be reached.
+      const other = this.pickOnFoot(u);
+      if (other) {
+        u.target = other;
+        step = nextStep(u.cell, other.cell, u.range, blocked, around);
       }
     }
     if (step < 0) {
@@ -791,20 +789,48 @@ export class Sim {
     return this.foes(u).filter((x) => !x.has('shroud'));
   }
 
-  /** Closest enemy; at equal distance champions that draw attention, then the nearer one. */
-  pickTarget(u: Unit, within = 99): Unit | null {
+  /**
+   * The closest enemy in range. If there is none, the enemy that can be attacked after the fewest steps
+   * around everyone else.
+   */
+  pickTarget(u: Unit): Unit | null {
+    return this.pickInRange(u) ?? this.pickOnFoot(u) ?? this.closestOf(u, this.attackable(u));
+  }
+
+  private pickInRange(u: Unit): Unit | null {
+    return this.closestOf(
+      u,
+      this.attackable(u).filter((x) => distance(u.cell, x.cell) <= u.range),
+    );
+  }
+
+  private pickOnFoot(u: Unit): Unit | null {
+    const foes = this.attackable(u);
+    const cells = foes.map((x) => x.cell);
+    const near = quickestGoals(u.cell, cells, u.range, (c) => this.grid[c] !== null);
+    return this.closestOf(
+      u,
+      near.map((i) => foes[i]!),
+      () => 0,
+    );
+  }
+
+  /** At equal distance champions that draw attention come first, then the nearer one in a straight line. */
+  private closestOf(u: Unit, list: Unit[], steps = (x: Unit) => distance(u.cell, x.cell)): Unit | null {
     let best: Unit | null = null;
-    let bestD = 99;
+    let bestD = 0;
     let bestTank = false;
     let bestGap = 0;
-    for (const x of this.attackable(u)) {
-      const d = distance(u.cell, x.cell);
-      if (d > within || d > bestD) continue;
+    for (const x of list) {
+      const d = steps(x);
       const tank = Boolean(x.role?.taunting);
       const g = gap(u.pos, x.pos);
-      const better =
-        d < bestD || (tank !== bestTank ? tank : Math.abs(g - bestGap) > 0.01 ? g < bestGap : this.rng.chance(0.5));
-      if (!better) continue;
+      if (best) {
+        if (d > bestD) continue;
+        const better =
+          d < bestD || (tank !== bestTank ? tank : Math.abs(g - bestGap) > 0.01 ? g < bestGap : this.rng.chance(0.5));
+        if (!better) continue;
+      }
       best = x;
       bestD = d;
       bestTank = tank;
@@ -827,7 +853,7 @@ export class Sim {
       return;
     }
     // A target that left attack range is only followed when nobody else is in range.
-    if (distance(u.cell, t.cell) > u.range) u.target = this.pickTarget(u, u.range) ?? t;
+    if (distance(u.cell, t.cell) > u.range) u.target = this.pickInRange(u) ?? t;
   }
 
   // ---- actions -----------------------------------------------------------------------------

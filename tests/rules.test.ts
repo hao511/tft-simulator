@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitDef } from '../src/data/types.ts';
-import { boardCell, cellAt, distance, rowOf } from '../src/engine/hex.ts';
+import { boardCell, cellAt, colOf, distance, NEIGHBORS, rowOf } from '../src/engine/hex.ts';
 import { DT, HEX, RULES } from '../src/engine/rules.ts';
 import type { Kit } from '../src/engine/script.ts';
 import type { Unit } from '../src/engine/unit.ts';
@@ -379,6 +379,26 @@ describe('targeting and movement', () => {
       x.put(1, champion('B'), 3, 2);
       x.put(1, tank, 3, 3);
       expect(x.sim.pickTarget(a)?.def.id).toBe('T');
+    }
+  });
+
+  it('goes for the enemy that takes the fewest steps to reach, not for the closest one', () => {
+    for (let seed = 1; seed < 10; seed++) {
+      const x = arena({ seed });
+      const a = x.put(0, champion('A', { ad: 0.001 }), 5, 0);
+      const wall = champion('W', { ad: 0.001 });
+      const behind = x.put(1, champion('B', { ad: 0.001 }), 3, 0);
+      const free = x.put(1, champion('F', { ad: 0.001 }), 4, 3);
+      // Two of the own team close the direct way to the closer enemy.
+      for (const cell of NEIGHBORS[behind.cell]!) {
+        if (rowOf(cell) > 2 && !x.sim.grid[cell]) x.put(0, wall, rowOf(cell), colOf(cell)).passive = true;
+      }
+      behind.passive = free.passive = true;
+      expect(distance(a.cell, behind.cell)).toBeLessThan(distance(a.cell, free.cell));
+      expect(x.sim.pickTarget(a)).toBe(free);
+      x.until(3);
+      expect(a.target).toBe(free);
+      expect(distance(a.cell, free.cell)).toBe(1);
     }
   });
 

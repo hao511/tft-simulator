@@ -99,6 +99,32 @@ export function direction(from: Point, to: Point): Point {
   return d < 1e-6 ? { x: 0, y: -1 } : { x: (to.x - from.x) / d, y: (to.y - from.y) / d };
 }
 
+/** Indexes of the goals that come into range after the fewest steps through free cells. */
+export function quickestGoals(
+  start: number,
+  goals: readonly number[],
+  range: number,
+  blocked: (cell: number) => boolean,
+): number[] {
+  const seen = new Uint8Array(CELLS);
+  seen[start] = 1;
+  let frontier = [start];
+  while (frontier.length) {
+    const found = goals.flatMap((goal, i) => (frontier.some((cell) => distance(cell, goal) <= range) ? [i] : []));
+    if (found.length) return found;
+    const next: number[] = [];
+    for (const cell of frontier) {
+      for (const n of NEIGHBORS[cell]!) {
+        if (seen[n] || blocked(n)) continue;
+        seen[n] = 1;
+        next.push(n);
+      }
+    }
+    frontier = next;
+  }
+  return [];
+}
+
 /**
  * First step of a shortest path from `start` to a free cell within `range` of `goal`, or -1.
  * Among equally short paths the one that stays closest to the goal wins. `first` lists the cells

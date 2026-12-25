@@ -12,6 +12,7 @@ import {
   NEIGHBORS,
   nextStep,
   pointOf,
+  quickestGoals,
   toBoard,
 } from '../src/engine/hex.ts';
 
@@ -122,6 +123,17 @@ describe('path finding', () => {
     const path = walk(cellAt(6, 0), cellAt(2, 0), 1, wall);
     expect(path).toContain(cellAt(4, 6));
     expect(path.some((c) => wall.has(c))).toBe(false);
+  });
+
+  it('knows which goals are in range after the fewest steps', () => {
+    const goals = [cellAt(2, 0), cellAt(6, 6), cellAt(2, 6), cellAt(0, 0)];
+    const start = cellAt(6, 0);
+    const quickest = (range: number, walls: Set<number>) => quickestGoals(start, goals, range, (c) => walls.has(c));
+    expect(quickest(1, new Set())).toEqual([0]);
+    expect(quickest(6, new Set())).toEqual([0, 1, 3]);
+    // Behind this wall the closest one is the farthest on foot.
+    expect(quickest(1, new Set([0, 1, 2, 3, 4, 5].map((c) => cellAt(4, c))))).toEqual([1]);
+    expect(quickest(1, new Set(NEIGHBORS[start]!))).toEqual([]);
   });
 
   it('leaves nothing but the order of the first steps to decide between equally short paths', () => {
