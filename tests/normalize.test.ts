@@ -213,6 +213,15 @@ describe('mid-patch changes', () => {
     expect(applyRowOverride(data.units[0]!, 'Damage', [210, 310, 460], 'again')).toBeNull();
   });
 
+  it('written by hand may leave out star levels', () => {
+    const unit = normalized().units[0]!;
+    applyRowOverride(unit, 'Damage', [210, 310], 'patch notes');
+    expect(unit.ability.calcs.MagicDamageCalc1![0]!.k?.slice(0, 3)).toEqual([210, 310, 450]);
+    applyRowOverride(unit, 'Damage', [99], 'patch notes');
+    expect(unit.ability.rows.Damage).toBe(99);
+    expect(unit.ability.calcs.MagicDamageCalc1![0]!.k).toEqual([99, 99, 99, 99]);
+  });
+
   it('written by hand also reach items', () => {
     const data = gameData({ items: [item('A', { stats: { hp: 100 }, rows: { Heal: 0.25 } })] });
     const source = 'patch notes';

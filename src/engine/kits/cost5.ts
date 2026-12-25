@@ -1,4 +1,16 @@
-import { COLS, cellAt, direction, distance, distanceToRay, gap, type Point, pointOf, ROWS, rowOf } from '../hex.ts';
+import {
+  CELLS,
+  COLS,
+  cellAt,
+  direction,
+  distance,
+  distanceToRay,
+  gap,
+  type Point,
+  pointOf,
+  ROWS,
+  rowOf,
+} from '../hex.ts';
 import { DT, HEX, RULES } from '../rules.ts';
 import type { Kit } from '../script.ts';
 import type { Unit } from '../unit.ts';
@@ -14,7 +26,6 @@ import {
   INSTANT,
   isBias,
   knockup,
-  LONG,
   magic,
   maxBy,
   physical,
@@ -753,7 +764,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Teemo19: {
-    ...LONG,
+    windup: 0.7,
+    time: 1.95,
     init(u) {
       const { sim } = u;
       const key = `viral${u.id}`;
@@ -790,16 +802,25 @@ export const cost5: Record<string, Kit> = {
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
-      const x = bestCluster(u, 2) ?? t;
-      sim.missile(u, x, () => {
-        const at = x.cell;
+      const foes = sim.foes(u);
+      const spots = Array.from({ length: CELLS }, (_, c) => c).filter(
+        (c) => distance(u.cell, c) <= u.row('AbilityCenterHexRange', 4),
+      );
+      // The most enemies first, then as close to the middle as possible.
+      const caught = (c: number) =>
+        foes.reduce((s, x) => s + (distance(c, x.cell) <= 3 ? 1 - distance(c, x.cell) / 100 : 0), 0);
+      const best = maxBy(spots, caught);
+      const at = best !== null && caught(best) > 0 ? best : t.cell;
+      const land = () => {
         ring(u, at, 3, 0.6, 'fire');
         for (const y of sim.foesNear(u, at, 3)) {
           infectors.get(u)?.(y);
-          const mul = 1 - u.row('PercentReductionFromCenter') * distance(at, y.cell);
-          magic(u, y, 'MagicDamageCalc3', { mul: Math.max(0, mul) });
+          magic(u, y, 'MagicDamageCalc3', { mul: 1 - u.row('PercentReductionFromCenter') * distance(at, y.cell) });
         }
-      });
+      };
+      // In the air for a second, however far it goes, and it lands on a hex and not on an enemy.
+      const near = sim.byDistance(at, foes)[0] ?? t;
+      sim.missile(u, near, land, { speed: gap(u.pos, near.pos), lost: land });
     },
   },
 

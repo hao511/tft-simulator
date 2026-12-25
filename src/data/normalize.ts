@@ -372,7 +372,9 @@ export function normalize(src: RawSources): GameData {
 /** Writes new per-star values into a unit's rows and into every formula fed by that row. */
 export function applyRowOverride(unit: UnitDef, row: string, to: number[], source: string): Hotfix | null {
   const before = perStar(unit.ability.rows[row]);
-  const values = [...to];
+  // A single number does not depend on the star level. Patch notes list two for expensive champions.
+  const values = to.length === 1 ? before.map(() => to[0]!) : [...to];
+  if (values.length < 3) values.push(...before.slice(values.length, 3));
   // Sources only list stars 1-3. Ability damage of 4-star champions is 1.7 times that of 3-star ones,
   // other numbers are set by hand and stay as they are.
   if (values.length < 4) {

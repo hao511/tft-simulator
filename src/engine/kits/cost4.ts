@@ -319,16 +319,21 @@ export const cost4: Record<string, Kit> = {
       sim.after(time, () => {
         off();
         if (!u.alive) return;
-        const t = keepAim(u, u.target);
-        if (!t) return;
-        ring(u, t.cell, u.row('AOEHexRange'), 0.6);
-        for (const x of sim.foesNear(u, t.cell, u.row('AOEHexRange'))) magic(u, x, 'MagicDamageCalc2');
-        for (let i = 0; i < swords; i++) {
-          sim.after(0.03 * i, () => {
-            const x = keepAim(u, t);
-            if (x) magic(u, x, 'MagicDamageCalc3');
-          });
-        }
+        // She rises into the air first. The swords come down a second later.
+        u.busyUntil = Math.max(u.busyUntil, sim.t + 1.4);
+        sim.after(1, () => {
+          if (!u.alive) return;
+          const t = keepAim(u, u.target);
+          if (!t) return;
+          ring(u, t.cell, u.row('AOEHexRange'), 0.6);
+          for (const x of sim.foesNear(u, t.cell, u.row('AOEHexRange'))) magic(u, x, 'MagicDamageCalc2');
+          for (let i = 0; i < swords; i++) {
+            sim.after(0.03 * i, () => {
+              const x = keepAim(u, t);
+              if (x) magic(u, x, 'MagicDamageCalc3');
+            });
+          }
+        });
       });
     },
   },

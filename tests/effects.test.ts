@@ -405,6 +405,43 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(sim.t - begin).toBeGreaterThan(6.7);
   });
 
+  it("Teemo's mushroom takes a second and lands within four hexes of him", () => {
+    const { sim, units } = start([placed('DA_Teemo19', 3, 6)]);
+    const [teemo] = units as [Unit];
+    let begin = 0;
+    const hits: number[] = [];
+    teemo.on('castStart', () => {
+      begin ||= sim.t;
+    });
+    const strongest = teemo.calc('MagicDamageCalc3') * 0.3;
+    teemo.on('dealt', (h) => {
+      if (h.dealt > strongest) hits.push(sim.t);
+    });
+    while (!begin) sim.step();
+    while (sim.t < begin + 1.6) sim.step();
+    expect(hits).toEqual([]);
+    while (sim.t < begin + 1.9) sim.step();
+    expect(hits.length).toBeGreaterThan(0);
+  });
+
+  it('Kayle rains her swords a second after her form ends', () => {
+    const { sim, units } = start([placed('DA_Kayle19', 3, 3)]);
+    const [kayle] = units as [Unit];
+    let begin = 0;
+    const attacks: number[] = [];
+    kayle.on('castStart', () => {
+      begin ||= sim.t;
+    });
+    kayle.on('attack', (e) => {
+      if (e.main) attacks.push(sim.t);
+    });
+    while (!begin) sim.step();
+    while (sim.t < begin + 7.5) sim.step();
+    const rest = attacks.filter((t) => t > begin + 4.8);
+    expect(rest[0]! - begin).toBeGreaterThan(5.9);
+    expect(rest[0]! - begin).toBeLessThan(7);
+  });
+
   it('Bard gains extra mana from attacks only while he holds his horn', () => {
     const [without, holder] = holding('DA_Bard19', ['DA_Bard19_UniqueItem']);
     expect(without.attackMana).toBe(10);

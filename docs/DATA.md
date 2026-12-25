@@ -69,7 +69,9 @@ When the sources are wrong, add the right number to `public/data/overrides.json`
 }
 ```
 
-`to` lists the values per star level or breakpoint, or a single one. The fourth star of an ability follows by itself. Corrections belong to one patch and stop applying with the next. Run `npm run data:update` afterwards.
+`to` lists the values per star level or breakpoint, or a single one. Star levels that are left out keep their value, and the fourth star of an ability follows by itself. Corrections belong to one patch and stop applying with the next, but the preview takes them over where it has the same mistake. Run `npm run data:update -- --no-comps` afterwards. It replaces the snapshot of the patch and does not start a new one.
+
+The export can be older than the patch. The one for 19.2 was made 17 hours before the release and lacked two late changes, to Kayle and Ashe. That is why the [patch notes](https://teamfighttactics.leagueoflegends.com/en-us/news/tags/teamfight-tactics-patch-notes) have to be compared with the snapshot.
 
 ## Updating
 

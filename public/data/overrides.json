@@ -1,1 +1,6 @@
-{}
+{
+  "19.2": [
+    { "id": "DA_Ashe19", "row": "OnHitEffectivenessPerFlurryArrow", "to": [0.45], "source": "19.2 patch notes" },
+    { "id": "DA_Kayle19", "row": "Duration", "to": [4.5], "source": "19.2 patch notes, seen in recordings" }
+  ]
+}

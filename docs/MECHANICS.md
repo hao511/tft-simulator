@@ -151,19 +151,21 @@ How the simulator compared with independent sources in patch 19.2:
 
 | Compared with                                                                                                                          | Result                                                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                                        | Half of them are between 0.84 and 1.18 times the listed value, the median is 1.00                                                                         |
+| [Damage per second](https://tftraits.com/damage/) of 65 champions with three items, by TFTraits                                        | Half of them are between 0.80 and 1.15 times the listed value, the median is 0.97                                                                         |
 | [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                                              | 22 of them are within 10% of the listed value, the median is 0.99                                                                                         |
-| Average placement of 136 boards at level 8 and 125 at level 9 in real matches (MetaTFT)                                                | Boards that win more often against the others place better, the correlation is 0.52 at level 8 and 0.41 at level 9                                        |
-| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each                      | Builds that win more simulated fights also place better in 84 pairs, the correlation is 0.30 on average (weak)                                            |
-| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition                | The simulated gain correlates with how often players choose them (0.48) and with how well they place (0.42)                                               |
-| Hexes that players use most in real matches (MetaTFT) for 42 boards at level 8, against random hexes, with the same team on both sides | They win more often on all 42 boards, 85% of the fights on average. When the other side at least has everybody in a sensible row, it is 41 boards and 71% |
-| Which of two comps places worse when the other one is in the same lobby (MetaTFT), 121 pairs with a difference of at least 0.3         | The simulator names the same winner in 59% of them, chance would give 50%                                                                                 |
+| Average placement of 136 boards at level 8 and 125 at level 9 in real matches (MetaTFT)                                                | Boards that win more often against the others place better, the correlation is 0.53 at level 8 and 0.48 at level 9                                        |
+| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each                      | Builds that win more simulated fights also place better in 84 pairs, the correlation is 0.28 on average (weak)                                            |
+| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition                | The simulated gain correlates with how often players choose them (0.50) and with how well they place (0.34)                                               |
+| Hexes that players use most in real matches (MetaTFT) for 42 boards at level 8, against random hexes, with the same team on both sides | They win more often on all 42 boards, 86% of the fights on average. When the other side at least has everybody in a sensible row, it is 41 boards and 71% |
+| Which of two comps places worse when the other one is in the same lobby (MetaTFT), 121 pairs with a difference of at least 0.3         | The simulator names the same winner in 60% of them, chance would give 50%                                                                                 |
 
 TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the rows that use them are rough checks.
 
 ## Real fights
 
-Recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b.
+Recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b. Eight more broadcasts of the same patch were searched for single abilities.
+
+Every champion of the set was compared with its description and its numbers. All of them were also seen casting in a recording or belong to the fights below, except for Baron Nashor and Teemo: they are on none of the boards in about 65 hours, of which one picture every 20 seconds was looked at. Their timing is an **estimate**.
 
 | Measured                                                           | In the game                                      | In the simulator                                           |
 | ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------- |
@@ -202,13 +204,13 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
 | [4-3][r4-3] | lost               |             0% |               22 s |           21.3 s |
-| [4-5][r4-5] | lost               |            29% |             29.5 s |           30.4 s |
+| [4-5][r4-5] | lost               |            27% |             29.5 s |           30.4 s |
 | [4-6][r4-6] | lost               |             0% |               22 s |           21.1 s |
-| [5-1][r5-1] | lost               |            40% |               26 s |           26.0 s |
-| [5-2][r5-2] | won                |            77% |             24.4 s |           28.0 s |
+| [5-1][r5-1] | lost               |            43% |               26 s |           26.0 s |
+| [5-2][r5-2] | won                |            79% |             24.4 s |           27.9 s |
 | [5-3][r5-3] | won                |            99% |             24.5 s |           23.8 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           21.2 s |
-| [5-6][r5-6] | lost               |            53% |               26 s |           27.2 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           21.3 s |
+| [5-6][r5-6] | lost               |            51% |               26 s |           27.0 s |
 
 The side that won is the clear favorite in six of the eight fights and a slight one in round 5-1. Round 5-6 is even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
@@ -216,25 +218,25 @@ The side that won is the clear favorite in six of the eight fights and a slight 
 
 Changing one estimate at a time shows how far a result can be trusted. The changes were: Assassins walk as slowly as everyone else, any of the equally close enemies can become the target, no pause or twice the pause after an attack, and casts that take 1.3 seconds instead of 1.
 
-- **Win rates** of 15 even matchups moved by 8 points on average, and by at most 23 points in nine of ten cases. Smaller differences between two boards say little. The largest change was 41 points.
-- **Front and back rows** kept their effect. A carry with range in the front row, or tanks in the last one, did worse in 88 of 90 cases, and about as well in the other two.
-- **Left and right** matter as well, mostly because they decide who is attacked first. This is less certain: the effect stayed in 42 of 50 cases and faded to about even in the other eight.
+- **Win rates** of 15 even matchups moved by 7 points on average, and by at most 23 points in nine of ten cases. Smaller differences between two boards say little. The largest change was 41 points.
+- **Front and back rows** kept their effect. A carry with range in the front row, or tanks in the last one, did worse in all 85 cases.
+- **Left and right** matter as well, mostly because they decide who is attacked first. This is less certain: the effect stayed in 51 of 65 cases, faded to about even in 13 and turned around in one.
 
 The last two were measured with the [strong comps](DATA.md#strong-comps) of 25 December 2026 against themselves, so that nothing but the hexes was different.
 
 ## How good suggested positions are
 
-The [search for positions](ARCHITECTURE.md#finding-positions) was tried on 24 matchups of the same strong comps, beginning with the positions they are imported with. In 12 of them its first suggestion was clearly better, by at least 20 points on average of the two win rates it shows. These are the win rates of the 12, measured again with other seeds:
+The [search for positions](ARCHITECTURE.md#finding-positions) was tried on 24 matchups of the same strong comps, beginning with the positions they are imported with. In 13 of them its first suggestion was clearly better, by at least 20 points on average of the two win rates it shows. These are the win rates of the 13, measured again with other seeds:
 
 | The other side                 | Before | Suggested |
 | ------------------------------ | -----: | --------: |
-| stands as it did in the search |    25% |       88% |
-| has moved one champion         |    29% |       73% |
-| has moved three champions      |    32% |       58% |
-| has swapped left and right     |    45% |       52% |
-| lines up in a different way    |    37% |       47% |
+| stands as it did in the search |    21% |       87% |
+| has moved one champion         |    27% |       70% |
+| has moved three champions      |    30% |       57% |
+| has swapped left and right     |    43% |       47% |
+| lines up in a different way    |    33% |       44% |
 
-With the changes named above, again one at a time, the suggestions still won between 79% and 89% of the fights. They never fell behind the first positions.
+With the changes named above, again one at a time, the suggestions still won between 78% and 87% of the fights. They never fell behind the first positions.
 
 So a suggestion is an answer to one particular board and holds up well against the estimates. It is not a better formation in general: once the other side has lined up in a different way, hardly anything of the advantage is left.
 
