@@ -588,6 +588,75 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     });
   });
 
+  describe('traits seen in recordings', () => {
+    const rock = inBand('DA_DemonVision19', 3).map((id, i) => placed(id, 0, i, { star: 1 }));
+
+    // Read off the health bar of the Infernal Idol in broadcasts of this patch.
+    it.each([
+      [2, 3, 760],
+      [3, 4, 960],
+      [3, 5, 1080],
+      [5, 5, 1665],
+    ])('the Infernal Idol grows with the stage and the stars: stage %i, %i stars', (stage, stars, health) => {
+      const own = rock.map((u, i) => ({ ...u, star: i < stars - 3 ? 2 : 1 }) as UnitSetup);
+      const { sim } = start(own, {}, undefined, stage);
+      const idol = sim.teams[0].units.find((u) => u.def.id === 'TFT19_Demonvision_InfernalIdol')!;
+      expect(Math.abs(idol.maxHp / health - 1)).toBeLessThan(0.05);
+    });
+
+    it('Trickshot ricochets deal their share of the damage before mitigation', () => {
+      const own = inBand('DA_Trickshot19', 2).map((id, i) => placed(id, 3, i * 2));
+      const { sim, foes } = start(own, {}, [placed(tanks[0]!, 0, 3), placed(tanks[0]!, 0, 4)]);
+      const seen: { raw: number; by: string }[] = [];
+      for (const x of foes) x.on('taken', (h) => void seen.push({ raw: h.raw, by: h.by }));
+      sim.run(8);
+      const hits = seen.filter((h) => h.by !== 'DA_Trickshot19');
+      const ricochets = seen.filter((h) => h.by === 'DA_Trickshot19');
+      expect(ricochets.length).toBeGreaterThan(0);
+      for (const r of ricochets) expect(hits.some((h) => Math.abs(h.raw * 0.22 - r.raw) < 0.01)).toBe(true);
+    });
+
+    it('nobody gets two personal gifts from Ionic Spark fans', () => {
+      const own = inBand('DA_IonicSpark19', 5).map((id, i) => placed(id, 3, i));
+      const { sim, units } = start(own, {}, [placed(tanks[0]!, 0, 3, { bonus: { hp: 1e6 } })]);
+      const power = () => units.map((u) => u.s.ad + u.s.ap);
+      const before = power();
+      sim.run(8.1);
+      const gifts = power().map((v, i) => v - before[i]! > 0.2);
+      expect(gifts.filter(Boolean).length).toBe(2);
+    });
+
+    it('three waves of Ionic Spark fans hit every enemy, each harder than the last', () => {
+      const ids = data.units.filter((u) => u.shop && u.traits.includes('DA_IonicSpark19')).map((u) => u.id);
+      const own = ids.slice(0, 10).map((id, i) => placed(id, 3 - Math.floor(i / 7), i % 7));
+      const spatula = ids.length < 10 ? 10 - ids.length : 0;
+      for (let i = 0; i < spatula; i++) own.push(placed(tanks[i + 1]!, 1, i, { items: ['DA_IonicSpark19_Emblem'] }));
+      const foe = [0, 3, 6].map((c) => placed('DA_Ezreal19', 3, c, { bonus: { hp: 1e6 } }));
+      const { sim, foes } = start(own, { params: { DA_IonicSpark19: { prismatic: true } } }, foe);
+      const waves = foes.map((x) => {
+        const raw: number[] = [];
+        x.on('taken', (h) => void (h.by === 'DA_IonicSpark19' && raw.push(h.raw)));
+        return raw;
+      });
+      sim.run(7);
+      for (const w of waves) expect(w).toEqual([350, 700, 1050]);
+    });
+
+    it("Janna's tornado crosses the board in her own column", () => {
+      const foe = [placed(tanks[0]!, 3, 6), placed('DA_Ezreal19', 3, 0)];
+      const { sim, units, foes } = start([placed('DA_Janna19', 3, 0)], {}, foe);
+      const up = new Map<Unit, number>();
+      while (sim.t < 1.8) {
+        sim.step();
+        for (const x of foes) if (x.has('airborne') && !up.has(x)) up.set(x, sim.t);
+      }
+      const inColumn = foes.filter((x) => Math.abs(x.pos.x - units[0]!.pos.x) < 0.6);
+      expect([...up.keys()].every((x) => inColumn.includes(x))).toBe(true);
+      expect(up.size).toBe(1);
+      expect([...up.values()][0]).toBeGreaterThan(0.7);
+    });
+  });
+
   describe('starting values set by hand', () => {
     it('are used as they are', () => {
       const own = placed('DA_Ezreal19', 3, 3, { hpPct: 0.4, mana: 17, bonus: { ad: 0.5, armor: 12 } });

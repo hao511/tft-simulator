@@ -37,8 +37,10 @@ export const RULES = {
 
   /** Pause before the extra projectile of the Encore trait. */
   encoreDelay: 0.15,
-  /** How far a ricochet can jump. */
-  ricochetRange: 3,
+  /** How far a ricochet can jump. Jumps over 3.7 hexes were seen, longer ones may be possible. */
+  ricochetRange: 4,
+  /** Hexes per second. */
+  ricochetSpeed: 16,
 
   /** Default time from the start of a cast to its effect, and until the champion can act again. */
   castWindup: 0.35,
