@@ -61,7 +61,7 @@ npm run sim -- "https://…/#s=…" --json
 
 Numbers come from the game's own data. Combat rules follow Riot's patch notes, and movement, targets, mana and damage are checked against [a broadcast of real fights](docs/MECHANICS.md#real-fights). Most cast times and the way the game breaks ties between targets are not part of either, so those are approximations.
 
-This makes the simulator good at comparing two versions of the same board, for example with other items or positions. Differences below about 20 points are [within the error of the approximations](docs/MECHANICS.md#how-much-the-estimates-matter). It is weaker at telling which of two unrelated comps wins.
+This makes the simulator good at comparing two versions of the same board, for example with other items or positions. Differences below about 25 points are [within the error of the approximations](docs/MECHANICS.md#how-much-the-estimates-matter). It is weaker at telling which of two unrelated comps wins.
 
 The app marks every champion, trait, item and augment as fully simulated, partly estimated or irrelevant for combat, and `npm run data:check` prints the same as a table. [docs/MECHANICS.md](docs/MECHANICS.md) lists every rule with its source, every estimate, and [how the results compare](docs/MECHANICS.md#cross-checks) with independent calculations and real matches. If a fight in the game goes differently, please [open an issue](https://github.com/hao511/tft-simulator/issues/new/choose): a share link and a short clip are enough.
 
