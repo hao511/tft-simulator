@@ -79,8 +79,8 @@ export interface Kit {
   time?: number | ((u: Unit) => number);
   /** Seconds without mana gain after the effect. */
   lock?: number | ((u: Unit) => number);
-  /** No mana is gained while empowered attacks from the last cast are left. */
-  lockEmpowered?: boolean;
+  /** No mana is gained from the empowered attacks of the last cast: from none of them, or only from the last one. */
+  lockEmpowered?: 'all' | 'but-last';
   /** How close the target has to be to start casting. Defaults to the attack range. */
   castRange?: number;
   /** Runs once before the fight, before traits, items and augments are applied. */

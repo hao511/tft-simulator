@@ -110,7 +110,7 @@ export const cost2: Record<string, Kit> = {
 
   DA_Ashe19: {
     ...QUICK,
-    lockEmpowered: true,
+    lockEmpowered: 'all',
     cast(u) {
       const n = u.row('NumFlurryAttacks');
       u.buff('flurry', { as: u.calc('AttackSpeedCalc1') });
@@ -316,7 +316,8 @@ export const cost2: Record<string, Kit> = {
   DA_Nasus19: {
     ...LONG,
     castRange: 2,
-    lock: (u) => u.row('FieldDuration'),
+    // In six fights his bar stays empty for about 6 s after the cast.
+    lock: (u) => u.row('FieldDuration') + 0.4,
     cast(u) {
       const { sim } = u;
       const at = u.cell;

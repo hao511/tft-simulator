@@ -989,7 +989,7 @@ export class Sim {
     }
     const handled = u.kit.attack?.(u, e) === false;
     u.emit('attack', e);
-    this.gainMana(u, u.attackMana, 'attack');
+    if (!buff || u.kit.lockEmpowered !== 'all') this.gainMana(u, u.attackMana, 'attack');
     if (!handled) this.fire(e);
   }
 

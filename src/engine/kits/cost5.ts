@@ -826,7 +826,7 @@ export const cost5: Record<string, Kit> = {
 
   DA_TwistedFate19: {
     ...INSTANT,
-    lockEmpowered: true,
+    lockEmpowered: 'all',
     cast(u) {
       const { sim } = u;
       u.buff('cards', { as: u.row('AttackSpeed') });

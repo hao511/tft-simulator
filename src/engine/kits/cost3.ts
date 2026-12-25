@@ -75,7 +75,7 @@ export const cost3: Record<string, Kit> = {
   DA_Briar19: {
     windup: 0.5,
     time: 1,
-    lockEmpowered: true,
+    lockEmpowered: 'all',
     cast(u, t) {
       const { sim } = u;
       heal(u);

@@ -172,7 +172,8 @@ export const cost4: Record<string, Kit> = {
 
   DA_Graves19: {
     ...INSTANT,
-    lockEmpowered: true,
+    // His bar moves again with the second volley, 0.8 to 1 s after a cast without a dash.
+    lockEmpowered: 'but-last',
     cast(u) {
       const { sim } = u;
       u.buff('barrage', { as: u.row('AttackSpeed') });
@@ -502,7 +503,7 @@ export const cost4: Record<string, Kit> = {
 
   DA_Vayne19: {
     ...QUICK,
-    lockEmpowered: true,
+    lockEmpowered: 'all',
     init(u) {
       const { sim } = u;
       const tumble = () => {
