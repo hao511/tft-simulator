@@ -49,6 +49,7 @@ The first value of a point is a star level for champions, a breakpoint for trait
 - Groups that make up less than 0.5% of all boards are left out. Of the rest, the twelve with the best average placement stay.
 - A group is represented by its most common board without emblems. Champions get the star level they usually have in that group.
 - The three champions that hold full builds most often get their most common pair of items, and the item that is most often combined with both.
+- Champions that change during a game have a unique trait for every form, and the statistics count traits. That is how Seraphine arrives as the Superstar she mostly is by then (`form` in the file).
 - The statistics do not know positions, so `arrange` in `src/state/comps.ts` puts everybody where players usually have them: tanks in the middle of the front row, melee damage dealers behind them, champions with range in the last row and those with items in its corners.
 
 `matches` lists the pairs that win between 30% and 70% of 40 simulated fights against each other. **Load an example** picks one of these, because most pairs of comps are not close.

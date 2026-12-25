@@ -878,6 +878,8 @@ const solo: Record<string, TraitScript> = {
         label: { en: 'Mystical Instruments owned', zh: '擁有的神祕樂器' },
         type: 'number',
         def: 0,
+        // All five are needed to unlock him.
+        defWith: { DA_BaronNashor19: 5 },
         min: 0,
         max: 5,
         step: 1,

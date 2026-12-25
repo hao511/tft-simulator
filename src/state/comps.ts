@@ -14,8 +14,13 @@ export interface CompList {
 
 /** The comps that can be put together with the given data. A new set leaves none of the old ones. */
 export function compsFor(file: CompFile | null, data: GameData): CompList {
-  const ids = new Set([...data.units, ...data.items].map((x) => x.id));
-  const fits = (c: Comp | undefined): c is Comp => !!c?.units.every((u) => [u.id, ...u.items].every((i) => ids.has(i)));
+  const items = new Set(data.items.map((i) => i.id));
+  const units = new Map(data.units.map((u) => [u.id, u]));
+  const exists = (u: CompUnit) => {
+    const def = units.get(u.id);
+    return !!def && (!u.form || u.form in def.variants) && u.items.every((i) => items.has(i));
+  };
+  const fits = (c: Comp | undefined): c is Comp => !!c?.units.every(exists);
   return {
     comps: file?.comps.filter(fits) ?? [],
     matches: file?.matches.map((m) => m.map((i) => file.comps[i]) as [Comp, Comp]).filter((m) => m.every(fits)) ?? [],
@@ -42,7 +47,8 @@ export function arrange(units: readonly CompUnit[], data: GameData): UnitSetup[]
       const at = free.find((x) => !taken.has(`${x.row}-${x.col}`));
       if (!at) return;
       taken.add(`${at.row}-${at.col}`);
-      out.push({ uid: newUid(), id: u.id, star: u.star, ...at, items: [...u.items] });
+      const params = u.form ? { params: { variant: u.form } } : {};
+      out.push({ uid: newUid(), id: u.id, star: u.star, ...at, items: [...u.items], ...params });
     }
   };
   const byItems = [...units].sort((a, b) => b.items.length - a.items.length);

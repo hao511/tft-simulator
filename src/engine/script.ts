@@ -23,6 +23,8 @@ export interface ParamDef {
   label: Loc;
   type: 'number' | 'toggle' | 'select' | 'trait' | 'champions' | 'cells';
   def: ParamValue;
+  /** Default while a champion is on the team that can only be there once it has come to this, by id. */
+  defWith?: Record<string, ParamValue>;
   min?: number;
   max?: number;
   step?: number;
@@ -37,6 +39,13 @@ export interface ParamDef {
   unit?: string;
   hint?: Loc;
 }
+
+/** Settings with the defaults that fit the champions on the team. */
+export const paramsFor = (defs: readonly ParamDef[] | undefined, champions: readonly string[]) =>
+  defs?.map((d) => {
+    const id = Object.keys(d.defWith ?? {}).find((x) => champions.includes(x));
+    return id ? { ...d, def: d.defWith![id]! } : d;
+  });
 
 /** Combat behaviour of a champion. */
 export interface Kit {

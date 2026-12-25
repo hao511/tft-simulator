@@ -128,6 +128,23 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(units[0]!.ap).toBeGreaterThan(units[2]!.ap);
     });
 
+    it('take it that whoever has Baron Nashor has found all instruments', () => {
+      const [mage, malzahar, baron] = ['DA_Ezreal19', 'DA_Malzahar19', 'DA_BaronNashor19'];
+      const ap = (ids: string[], params?: TeamSetup['params']) => {
+        const { units } = start(
+          ids.map((id, col) => placed(id, 3, col)),
+          params ? { params } : {},
+        );
+        return units[0]!.ap;
+      };
+      const instruments = (n: number) => ({ DA_Malzahar19_UniqueTrait: { instruments: n } });
+      const alone = ap([mage]);
+      expect(ap([mage, malzahar])).toBeCloseTo(alone);
+      expect(ap([mage, malzahar, baron])).toBeCloseTo(alone + 0.15);
+      expect(ap([mage, malzahar, baron], instruments(2))).toBeCloseTo(alone + 0.06);
+      expect(ap([mage, malzahar], instruments(5))).toBeCloseTo(alone + 0.15);
+    });
+
     it('do nothing below the first breakpoint', () => {
       const [id] = inBand('DA_Bodyguard19', 1);
       const { units, sim } = start([placed(id!, 0, 0)]);

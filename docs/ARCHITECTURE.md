@@ -55,7 +55,7 @@ Numbers come from the data, behaviour from scripts:
 - **Champions** in `src/engine/kits/cost1.ts` to `cost5.ts`, and `other.ts` for summons
 - **Traits, items and augments** in `src/engine/effects/`
 
-A script may declare `params`: questions such as "How many stacks does it have?" that the interface shows by itself, together with a default. `fidelity` says how close the script is to the real effect and ends up as the colored dot in the app.
+A script may declare `params`: questions such as "How many stacks does it have?" that the interface shows by itself, together with a default. `defWith` changes the default when somebody on the team gives the answer away: whoever has Baron Nashor must have found all five instruments of Malzahar. `fidelity` says how close the script is to the real effect and ends up as the colored dot in the app.
 
 Content without a script still works. `kits/auto.ts` reads the English description of an ability and simulates what it recognizes, item attributes always apply, and the app marks such content. `coverage.ts` counts all of this for the About dialog and for `npm run data:check`.
 

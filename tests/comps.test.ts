@@ -4,12 +4,13 @@ import { type CompFile, type CompUnit, pickComps } from '../src/data/comps.ts';
 import { boardCell } from '../src/engine/hex.ts';
 import { fight } from '../src/engine/results.ts';
 import { emptyScenario, emptyTeam } from '../src/engine/scenario.ts';
-import { arrange, compsFor, teamLeads } from '../src/state/comps.ts';
+import { arrange, compsFor, teamLeads, teamTraits } from '../src/state/comps.ts';
 import { setTeam } from '../src/state/edit.ts';
 import { exampleScenario, randomTeam } from '../src/ui/example.ts';
 import { champion, gameData, item, loadPatch, manifest, trait } from './helpers.ts';
 
 const IDS = ['Tank', 'Bow', 'Kaisa', 'Mage', 'Fist'];
+const form = (...traits: string[]) => ({ ...champion('').ability, traits });
 const data = gameData({
   units: [
     champion(
@@ -21,8 +22,14 @@ const data = gameData({
     champion('Kaisa', { range: 4 }, { traits: ['Band'], cost: 2 }),
     champion('Mage', { range: 4 }, { cost: 5 }),
     champion('Fist', { range: 1 }, { role: { cls: 'Fighter', dmg: 'Attack', resource: 'Mana' } }),
+    champion('Singer', { range: 4 }, { traits: ['Fresh'], variants: { Known: form('Rising'), Famous: form('Star') } }),
+    champion('Guest', { range: 4 }, { traits: ['Solo'], variants: { Joined: form('Solo', 'Band') } }),
   ],
-  traits: [trait('Band', [2]), trait('Wall', [2])],
+  traits: [
+    trait('Band', [2]),
+    trait('Wall', [2]),
+    ...['Fresh', 'Rising', 'Star', 'Solo'].map((id) => trait(id, [1], { unique: true })),
+  ],
   items: ['Sword', 'Rod', 'Cloak', 'Belt'].map((id) => item(id)).concat(item('Emblem', { kind: 'emblem' })),
 });
 
@@ -31,9 +38,17 @@ type Pair = { unitId: string; items: string[]; count: number };
 /** A group the way the statistics describe it. */
 const group = (
   place: number,
-  o: { count?: number; units?: string[]; spat?: string; items?: Item[]; pairs?: Pair[]; full?: string[] } = {},
+  o: {
+    count?: number;
+    units?: string[];
+    spat?: string;
+    items?: Item[];
+    pairs?: Pair[];
+    full?: string[];
+    traits?: [string, number][];
+  } = {},
 ) => {
-  const { count = 1000, units = IDS, items = [], pairs = [], full = [] } = o;
+  const { count = 1000, units = IDS, items = [], pairs = [], full = [], traits = [] } = o;
   return {
     full: {
       count,
@@ -48,6 +63,7 @@ const group = (
         [id, 3, 700, place],
         [id, 2, 200],
       ]),
+      traits: traits.map(([id, n]) => [id, 1, n, place]),
       unitItemCounts: Object.fromEntries(full.map((id, i) => [`${id}-3`, [500 - i, place]])),
       unitItems: items,
       unitItemPairs: pairs,
@@ -102,6 +118,19 @@ describe('picking comps from the statistics', () => {
     });
   });
 
+  it('tells from its trait what a champion has become', () => {
+    const forms = (...traits: [string, number][]) =>
+      pick([...six, group(3, { units: ['Singer', 'Guest', 'Bow'], traits })])[0]!.units.map((u) => u.form);
+    expect(forms(['Fresh', 5], ['Rising', 30], ['Star', 60], ['Solo', 95], ['Band', 99])).toEqual([
+      'Famous',
+      undefined,
+      undefined,
+    ]);
+    expect(forms(['Fresh', 50], ['Rising', 30])[0]).toBeUndefined();
+    expect(forms(['Rising', 1])[0]).toBe('Known');
+    expect(forms()[0]).toBeUndefined();
+  });
+
   it('knows champions whose ids are written differently and skips boards with unknown ones', () => {
     const comps = pick([...six, group(3, { units: ['KaiSa', 'Bow'] }), group(2, { units: ['Newcomer', 'Bow'] })]);
     expect(comps.map((c) => c.units.map((u) => u.id).join())).toEqual(
@@ -139,6 +168,13 @@ describe('putting comps on the board', () => {
     ]);
   });
 
+  it('brings along what a champion has become', () => {
+    const [singer, bow] = arrange([{ ...unit('Singer'), form: 'Famous' }, unit('Bow')], data);
+    expect(singer!.params).toEqual({ variant: 'Famous' });
+    expect(bow).not.toHaveProperty('params');
+    expect(teamTraits({ ...emptyTeam(), units: [singer!] }, data).map((c) => c.trait.id)).toEqual(['Star']);
+  });
+
   it('finds a hex of its own for everybody', () => {
     const all = arrange(
       Array.from({ length: 28 }, (_, i) => unit(IDS[i % 5]!)),
@@ -165,6 +201,7 @@ describe('putting comps on the board', () => {
         [0, 2],
       ],
     };
+    file.comps.push({ place: 5, units: [{ ...unit('Singer'), form: 'Retired' }] });
     const { comps, matches } = compsFor(file, data);
     expect(comps.map((c) => c.units[0]!.id)).toEqual(['Bow', 'Tank']);
     expect(matches).toEqual([[file.comps[0], file.comps[2]]]);

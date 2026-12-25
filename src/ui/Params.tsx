@@ -1,6 +1,6 @@
 import type { GameData } from '../data/types.ts';
 import { COLS } from '../engine/hex.ts';
-import type { ParamDef, ParamValue } from '../engine/script.ts';
+import { type ParamDef, type ParamValue, paramsFor } from '../engine/script.ts';
 import { useLang } from '../i18n/index.ts';
 import type { Side } from '../state/edit.ts';
 import { useStore } from '../state/store.ts';
@@ -17,7 +17,12 @@ export function Params(props: {
   prefix?: string;
   onChange: (key: string, value: ParamValue | undefined) => void;
 }) {
-  const { defs, prefix = '' } = props;
+  const { prefix = '' } = props;
+  const team = useStore((s) => s.scenario.teams[props.side]);
+  const defs = paramsFor(
+    props.defs,
+    team.units.map((u) => u.id),
+  );
   if (!defs?.length) return null;
   return (
     <div className="params">

@@ -10,7 +10,16 @@ import { Recorder } from './recorder.ts';
 import { countTraits, type Resolved, resolveTeam } from './roster.ts';
 import { FIGHTER_STAGES } from './rules.ts';
 import type { Scenario } from './scenario.ts';
-import type { AugmentScript, ItemCtx, ItemScript, ParamDef, ParamValue, RowReader, TraitScript } from './script.ts';
+import {
+  type AugmentScript,
+  type ItemCtx,
+  type ItemScript,
+  type ParamDef,
+  type ParamValue,
+  paramsFor,
+  type RowReader,
+  type TraitScript,
+} from './script.ts';
 import { Sim, type Team } from './sim.ts';
 import type { Unit } from './unit.ts';
 
@@ -42,6 +51,12 @@ function paramReader(values: Record<string, ParamValue> | undefined, defs: Param
       defs?.find((d) => d.key === key),
     ) as T;
 }
+
+/** Reads settings of a trait or augment. */
+const teamParam = (team: Team, id: string, script: TraitScript | AugmentScript): Param => {
+  const champions = team.units.map((u) => u.baseId);
+  return paramReader(team.params[id], paramsFor(script.params, champions));
+};
 
 function rowReader(
   rows: Record<string, Row>,
@@ -235,7 +250,7 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
 function prepare(team: Team, data: GameData, diagnose?: Set<string>): void {
   const run = (id: string, script: TraitScript | AugmentScript | undefined, rows: Rows | undefined, tier: number) => {
     if (!script?.prepare || !rows) return;
-    const param = paramReader(team.params[id], script.params);
+    const param = teamParam(team, id, script);
     script.prepare({
       team,
       sim: team.sim,
@@ -259,7 +274,7 @@ function applyTraits(sim: Sim, team: Team, data: GameData, diagnose?: Set<string
     if (!tier || !script || !trait) continue;
     const allies = fighters(team);
     const holders = allies.filter((u) => u.traits.has(id));
-    const param = paramReader(team.params[id], script.params);
+    const param = teamParam(team, id, script);
     script.apply({
       team,
       foe: team.foe,
@@ -287,7 +302,7 @@ function applyAugments(sim: Sim, team: Team, data: GameData, diagnose?: Set<stri
     const script = augment && augmentScript(augment);
     if (!script) continue;
     const allies = fighters(team);
-    const param = paramReader(team.params[id], script.params);
+    const param = teamParam(team, id, script);
     script.apply({
       team,
       foe: team.foe,

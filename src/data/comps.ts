@@ -1,4 +1,4 @@
-import type { GameData } from './types.ts';
+import type { GameData, UnitDef } from './types.ts';
 
 /**
  * Strong boards of the current patch. They come from the match statistics of tactics.tools: which
@@ -10,6 +10,8 @@ export interface CompUnit {
   id: string;
   star: number;
   items: string[];
+  /** What the champion has usually become by then, as the id of one of its variants. */
+  form?: string;
 }
 
 export interface Comp {
@@ -36,6 +38,8 @@ interface Group {
   comps: { units: string[]; spatItems: string[]; count: number }[];
   /** Champion, stars, number of boards. */
   units: [string, number, number, ...number[]][];
+  /** Trait, breakpoint, number of boards. */
+  traits: [string, number, number, ...number[]][];
   /** Number of boards on which a champion held so many items, by `<champion>-<items>`. */
   unitItemCounts: Record<string, number[]>;
   unitItems: { unitId: string; itemId: string; count: number }[];
@@ -58,6 +62,8 @@ export function pickComps(raw: unknown, data: GameData): Comp[] {
   // The statistics write a few ids with other capitals.
   const ids = new Map([...data.units, ...data.items].map((x) => [x.id.toLowerCase(), x.id]));
   const known = (id: string) => ids.get(id.toLowerCase());
+  const champions = new Map(data.units.map((u) => [u.id, u]));
+  const unique = new Set(data.traits.filter((t) => t.unique).map((t) => t.id));
   const craftable = new Set(data.items.filter((i) => i.kind === 'craftable').map((i) => i.id));
 
   const comps: Comp[] = [];
@@ -71,15 +77,35 @@ export function pickComps(raw: unknown, data: GameData): Comp[] {
     const holders = [...board.units].sort((a, b) => equipped(b) - equipped(a)).slice(0, HOLDERS);
     comps.push({
       place: Math.round(g.place * 100) / 100,
-      units: board.units.map((id) => ({
-        id: known(id)!,
-        star: g.units.filter((u) => u[0] === id).sort((a, b) => b[2] - a[2])[0]?.[1] ?? 1,
-        items: holders.includes(id) ? usualItems(g, id) : [],
-      })),
+      units: board.units.map((id) => {
+        const form = usualForm(g, champions.get(known(id)!)!);
+        return {
+          id: known(id)!,
+          star: g.units.filter((u) => u[0] === id).sort((a, b) => b[2] - a[2])[0]?.[1] ?? 1,
+          items: holders.includes(id) ? usualItems(g, id) : [],
+          ...(form ? { form } : {}),
+        };
+      }),
     });
   }
   if (comps.length < MIN_COMPS) throw new Error(`the statistics only contain ${comps.length} usable comps`);
   return comps.slice(0, MAX_COMPS);
+
+  /**
+   * The variant a champion mostly appears as, or nothing when that is how it starts out. Only
+   * variants with a unique trait of their own can be told apart, such as the career of Seraphine.
+   */
+  function usualForm(g: Group, u: UnitDef): string | undefined {
+    const boards = (traits: string[] | undefined) =>
+      Math.max(0, ...g.traits.filter(([id]) => unique.has(id) && traits?.includes(id)).map((t) => t[2]));
+    let best: string | undefined;
+    let most = boards(u.traits);
+    for (const [id, { traits }] of Object.entries(u.variants)) {
+      const n = boards(traits);
+      if (n > most) [best, most] = [id, n];
+    }
+    return best;
+  }
 
   /** The most common pair of items, and whatever is most often combined with both of them. */
   function usualItems(g: Group, unit: string): string[] {
