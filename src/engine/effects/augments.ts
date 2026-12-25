@@ -1,9 +1,9 @@
 import { findRow, rowAt } from '../../data/curves.ts';
 import { applyFormat, tokenize, type ValueToken } from '../../data/text.ts';
 import type { AugmentDef } from '../../data/types.ts';
-import { BY_DISTANCE, colOf, distance, rowOf, toBoard } from '../hex.ts';
+import { colOf, distance, gap, pointOf, rowOf, toBoard } from '../hex.ts';
 import { KITS } from '../kits/index.ts';
-import { beam, isStrongest, lowest, maxBy, ring, stacksParam } from '../kits/lib.ts';
+import { beam, isStrongest, lowest, maxBy, minBy, ring, stacksParam } from '../kits/lib.ts';
 import type { AugmentCtx, AugmentScript, Fidelity, ParamDef, PrepareCtx } from '../script.ts';
 import type { Bonus } from '../stats.ts';
 import type { Unit } from '../unit.ts';
@@ -67,11 +67,12 @@ const overflow =
     for (const u of allies) for (const id of u.items) if (id === component) u.add(bonus(row));
   };
 
-/** Hexes a champion could attack `t` from, closest first. */
+/** Dashes to the closest hex that `t` can be attacked from. */
 function dashInRange(u: Unit, t: Unit): void {
   if (distance(u.cell, t.cell) <= u.range) return;
-  const cell = BY_DISTANCE[u.cell]!.find((c) => !u.sim.grid[c] && distance(c, t.cell) <= u.range);
-  if (cell !== undefined) u.sim.dash(u, cell);
+  const spots = u.sim.freeCells().filter((c) => distance(c, t.cell) <= u.range);
+  const cell = minBy(spots, (c) => gap(u.pos, pointOf(c)));
+  if (cell !== null) u.sim.dash(u, cell);
 }
 
 const celestial = (level: string): AugmentScript => ({

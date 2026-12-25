@@ -8,6 +8,7 @@ import {
   traitFights,
 } from '../scripts/content.ts';
 import type { GameData } from '../src/data/types.ts';
+import { toBoard } from '../src/engine/hex.ts';
 import { type FightResult, fight, summarize } from '../src/engine/results.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { RULES } from '../src/engine/rules.ts';
@@ -49,6 +50,22 @@ describe.each([live, next].filter((id) => id !== undefined))('patch %s', (id) =>
     let n = 0;
     for (const { label, scenario } of fights(data)) check(fight(data, scenario, ++n), label);
     expect(n).toBeGreaterThan(atLeast);
+  });
+
+  it('puts allies that come with something on the same hexes for both sides', () => {
+    let n = 0;
+    for (const [, fights] of all) {
+      for (const { label, scenario } of fights(data)) {
+        const [team] = scenario.teams;
+        const sim = createSim(data, { ...scenario, teams: [team, structuredClone(team)] }, { seed: 1 });
+        const [own, foe] = sim.teams.map((t) =>
+          t.units.filter((u) => u.summon).map((u) => ({ id: u.def.id, ...toBoard(t.id, u.cell) })),
+        );
+        expect(foe, label).toEqual(own);
+        n += own!.length;
+      }
+    }
+    expect(n).toBeGreaterThan(10);
   });
 });
 

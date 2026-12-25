@@ -6,6 +6,8 @@ export const COLS = 7;
 export const ROWS = 8;
 export const CELLS = COLS * ROWS;
 const ROW_HEIGHT = Math.sqrt(3) / 2;
+/** Takes away the noise in the last digits, so that equal lengths are equal in every direction. */
+const round = (length: number): number => Math.round(length * 1e6) / 1e6;
 
 export interface Point {
   x: number;
@@ -55,7 +57,7 @@ export const BY_DISTANCE: readonly number[][] = Array.from({ length: CELLS }, (_
 
 /** Straight-line distance in hex widths. */
 export function gap(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+  return round(Math.hypot(a.x - b.x, a.y - b.y));
 }
 
 /** Where a champion placed at (row from the front, column) from its owner's view stands. */
@@ -89,7 +91,7 @@ export function distanceToRay(p: Point, from: Point, dir: Point, length: number)
   const dx = p.x - from.x;
   const dy = p.y - from.y;
   const along = Math.max(0, Math.min(length, dx * dir.x + dy * dir.y));
-  return Math.hypot(dx - along * dir.x, dy - along * dir.y);
+  return round(Math.hypot(dx - along * dir.x, dy - along * dir.y));
 }
 
 export function direction(from: Point, to: Point): Point {
@@ -99,9 +101,16 @@ export function direction(from: Point, to: Point): Point {
 
 /**
  * First step of a shortest path from `start` to a free cell within `range` of `goal`, or -1.
- * Among equally short paths the one that stays closest to the goal wins.
+ * Among equally short paths the one that stays closest to the goal wins. `first` lists the cells
+ * around `start`: when even that leaves several paths, the earliest one in the list is taken.
  */
-export function nextStep(start: number, goal: number, range: number, blocked: (cell: number) => boolean): number {
+export function nextStep(
+  start: number,
+  goal: number,
+  range: number,
+  blocked: (cell: number) => boolean,
+  first: readonly number[] = NEIGHBORS[start]!,
+): number {
   const prev = new Int16Array(CELLS).fill(-1);
   prev[start] = start;
   let frontier = [start];
@@ -110,7 +119,7 @@ export function nextStep(start: number, goal: number, range: number, blocked: (c
     let found = -1;
     let foundGap = Number.POSITIVE_INFINITY;
     for (const cell of frontier) {
-      for (const n of NEIGHBORS[cell]!) {
+      for (const n of cell === start ? first : NEIGHBORS[cell]!) {
         if (prev[n] !== -1 || blocked(n)) continue;
         prev[n] = cell;
         next.push(n);

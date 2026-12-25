@@ -1,4 +1,4 @@
-import { type CompFile, pickComps } from '../src/data/comps.ts';
+import { type Comp, type CompFile, pickComps } from '../src/data/comps.ts';
 import type { GetJson } from '../src/data/live.ts';
 import { SOURCES } from '../src/data/sources.ts';
 import type { GameData } from '../src/data/types.ts';
@@ -11,6 +11,11 @@ import { setTeam } from '../src/state/edit.ts';
 export async function fetchComps(getJson: GetJson, data: GameData): Promise<CompFile> {
   const { body } = (await getJson(SOURCES.comps))!;
   const comps = pickComps(body, data);
+  return { updated: new Date().toISOString().slice(0, 10), comps, matches: closeMatches(comps, data) };
+}
+
+/** Pairs of comps that give a close fight. */
+export function closeMatches(comps: readonly Comp[], data: GameData): [number, number][] {
   const matches: [number, number][] = [];
   for (let b = 1; b < comps.length; b++) {
     for (let a = 0; a < b; a++) {
@@ -21,7 +26,7 @@ export async function fetchComps(getJson: GetJson, data: GameData): Promise<Comp
       if (isClose(data, s, 10, 0.2) && isClose(data, s, 40, 0.3)) matches.push([a, b]);
     }
   }
-  return { updated: new Date().toISOString().slice(0, 10), comps, matches };
+  return matches;
 }
 
 /** Whether both sides win at least the given share of so many fights. */

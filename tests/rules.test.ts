@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { UnitDef } from '../src/data/types.ts';
+import { boardCell, cellAt } from '../src/engine/hex.ts';
 import { RULES } from '../src/engine/rules.ts';
 import type { Kit } from '../src/engine/script.ts';
 import type { Unit } from '../src/engine/unit.ts';
-import { arena, champion } from './helpers.ts';
+import { arena, champion, PLAIN } from './helpers.ts';
 
 /** Two champions next to each other in the middle of the arena. */
 function duel(own = champion('A'), foe = champion('B'), o: { kit?: Kit; foeKit?: Kit; stage?: number } = {}) {
@@ -355,6 +357,69 @@ describe('targeting and movement', () => {
       expect(new Set(cells).size).toBe(cells.length);
       for (const u of x.sim.units) if (u.alive) expect(x.sim.grid[u.cell]).toBe(u);
     }
+  });
+
+  it('takes one of several equally short ways by chance', () => {
+    const first = new Set<number>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const x = arena({ seed });
+      const a = x.put(0, champion('A'), 7, 3);
+      x.put(1, champion('B'), 1, 3).passive = true;
+      x.until(0.1);
+      first.add(a.cell);
+    }
+    expect([...first].sort()).toEqual([cellAt(6, 3), cellAt(6, 4)]);
+  });
+
+  it('does not depend on the order in which the board was filled', () => {
+    const first = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const x = arena({ seed });
+      const a = x.put(0, champion('A'), 4, 3);
+      x.put(1, champion('B'), 3, 2);
+      x.put(1, champion('C'), 3, 3);
+      first.add(x.sim.byDistance(a.cell, x.sim.foes(a))[0]!.def.id);
+    }
+    expect([...first].sort()).toEqual(['B', 'C']);
+  });
+
+  it('gives a team the same chances on both halves of the arena', () => {
+    const tank = champion('T', { hp: 1400, armor: 30 }, { role: { cls: 'Tank', dmg: 'Attack', resource: 'Mana' } });
+    const fighter = champion('F', { hp: 1200, ad: 90, crit: 0.25 });
+    const bruiser = champion('G', { hp: 1400, ad: 90, crit: 0.25 });
+    const shooter = champion('S', { hp: 700, ad: 75, range: 4, crit: 0.25 });
+    type Line = [UnitDef, number, number][];
+    const wide: Line = [
+      [tank, 0, 1],
+      [tank, 0, 5],
+      [fighter, 1, 3],
+      [shooter, 3, 0],
+      [shooter, 3, 6],
+    ];
+    const corner: Line = [
+      [tank, 0, 4],
+      [bruiser, 0, 5],
+      [bruiser, 0, 6],
+      [shooter, 2, 6],
+      [shooter, 3, 5],
+    ];
+    const winsFrom = (side: 0 | 1): number => {
+      let wins = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const { sim } = arena({ seed });
+        for (const id of [0, 1] as const) {
+          for (const [def, row, col] of id === side ? wide : corner) {
+            sim.addUnit(sim.teams[id], def, 1, boardCell(id, row, col), PLAIN);
+          }
+        }
+        sim.run();
+        if (sim.winner === side) wins++;
+      }
+      return wins;
+    };
+    const [bottom, top] = [winsFrom(0), winsFrom(1)];
+    expect(Math.min(bottom, top)).toBeGreaterThan(45);
+    expect(Math.abs(bottom - top)).toBeLessThan(25);
   });
 
   it('forgets champions that become untargetable', () => {

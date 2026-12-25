@@ -125,8 +125,8 @@ export const cost4: Record<string, Kit> = {
       const foes = sim.foes(u);
       if (!foes.length) return;
       let best = { cell: home, aim: foes[0]!, score: -1 };
-      for (let c = 0; c < sim.grid.length; c++) {
-        if ((sim.grid[c] && c !== home) || distance(home, c) > u.row('MaximumHexMove')) continue;
+      for (const c of [home, ...sim.freeCells()]) {
+        if (distance(home, c) > u.row('MaximumHexMove')) continue;
         const from = pointOf(c);
         for (const aim of foes) {
           const dir = direction(from, aim.pos);

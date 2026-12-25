@@ -71,18 +71,13 @@ export const cost5: Record<string, Kit> = {
         physical(u, x);
         x.vars[paint] = 1;
       }
-      let landing = u.cell;
-      let far = 0;
-      for (let c = 0; c < sim.grid.length; c++) {
-        const p = pointOf(c);
-        if (distanceToRay(p, from, dir, reach) > 0.5) continue;
-        cells.add(c);
-        if (!sim.grid[c] && gap(from, p) > far) {
-          far = gap(from, p);
-          landing = c;
-        }
-      }
-      sim.dash(u, landing, { speed: 14 });
+      const line = sim.grid.flatMap((_, c) => (distanceToRay(pointOf(c), from, dir, reach) > 0.5 ? [] : [c]));
+      for (const c of line) cells.add(c);
+      const landing = maxBy(
+        sim.freeCells().filter((c) => line.includes(c)),
+        (c) => gap(from, pointOf(c)),
+      );
+      sim.dash(u, landing ?? u.cell, { speed: 14 });
       if (u.casts % u.row('NumCastsForMegaCast') === 0) {
         sim.after(0.6, () => {
           for (const x of sim.foes(u)) {
@@ -453,7 +448,7 @@ export const cost5: Record<string, Kit> = {
       u.noAttack = true;
       const cooldown = u.row('DamageCooldown', 1);
       const last = new Map<Unit, number>();
-      let spin = 0;
+      let spin = sim.rng.next() * 2 * Math.PI;
       sim.every(
         1 / 15,
         () => {
@@ -681,8 +676,8 @@ export const cost5: Record<string, Kit> = {
       // Reposition to the free hex nearby whose line catches the most enemies.
       const foes = sim.foes(u);
       let best = { cell: u.cell, aim: t, score: -1 };
-      for (let c = 0; c < sim.grid.length; c++) {
-        if ((sim.grid[c] && c !== u.cell) || distance(u.cell, c) > 3) continue;
+      for (const c of [u.cell, ...sim.freeCells()]) {
+        if (distance(u.cell, c) > 3) continue;
         for (const aim of foes) {
           const dir = direction(pointOf(c), aim.pos);
           const score =
@@ -874,14 +869,10 @@ export const cost5: Record<string, Kit> = {
           if (!u.alive) return;
           aim = aimAt(u, u.target?.targetable ? u.target : aim);
           if (!aim) return;
-          const spots = sim.grid
-            .map((_, c) => c)
-            .filter((c) => !sim.grid[c] && distance(c, u.cell) <= 2 && distance(c, aim!.cell) <= 5);
+          const spots = sim.freeCells().filter((c) => distance(c, u.cell) <= 2 && distance(c, aim!.cell) <= 5);
           const cell = maxBy(spots, (c) => {
             const dir = direction(pointOf(c), aim!.pos);
-            return (
-              sim.foes(u).filter((x) => distanceToRay(x.pos, pointOf(c), dir, 9) <= 0.5).length + sim.rng.next() * 0.5
-            );
+            return sim.foes(u).filter((x) => distanceToRay(x.pos, pointOf(c), dir, 9) <= 0.5).length;
           });
           if (cell !== null) sim.dash(u, cell, { speed: 13 });
           sim.after(0.12, () => {

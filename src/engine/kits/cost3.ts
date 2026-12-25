@@ -1,4 +1,4 @@
-import { BY_DISTANCE, direction, distance, gap, pointOf } from '../hex.ts';
+import { direction, distance, gap, pointOf } from '../hex.ts';
 import type { Kit } from '../script.ts';
 import type { Unit } from '../unit.ts';
 import {
@@ -29,13 +29,9 @@ import {
 
 /** Free cell on the far side of `t`, as seen from the champion. */
 export function cellBehind(u: Unit, t: Unit): number {
-  const away = direction(u.pos, t.pos);
-  const spots = BY_DISTANCE[t.cell]!.filter((c) => !u.sim.grid[c] && distance(c, t.cell) === 1);
-  const best = maxBy(spots, (c) => {
-    const d = direction(t.pos, pointOf(c));
-    return d.x * away.x + d.y * away.y;
-  });
-  return best ?? u.sim.freeCell(t.cell);
+  const behind = toward(u.pos, t.pos, gap(u.pos, t.pos) + 1);
+  const spots = u.sim.freeCells().filter((c) => distance(c, t.cell) === 1);
+  return minBy(spots, (c) => gap(pointOf(c), behind)) ?? u.sim.freeCell(t.cell);
 }
 
 export const cost3: Record<string, Kit> = {
@@ -251,10 +247,7 @@ export const cost3: Record<string, Kit> = {
       if (!t) return;
       const end = toward(t.pos, { x: 2 * t.pos.x - u.pos.x, y: 2 * t.pos.y - u.pos.y }, 1.5);
       const hits = sim.foesInLine(u, u.pos, t.pos, gap(u.pos, t.pos) + 1.5);
-      const landing = minBy(
-        sim.grid.map((_, c) => c).filter((c) => !sim.grid[c]),
-        (c) => gap(pointOf(c), end),
-      );
+      const landing = minBy(sim.freeCells(), (c) => gap(pointOf(c), end));
       const spot = t.cell;
       if (landing !== null && gap(pointOf(landing), t.pos) < 2.2) sim.displace(t, landing);
       if (!sim.grid[spot]) sim.dash(u, spot);

@@ -1,15 +1,16 @@
 import type { GameData, ItemDef, UnitDef } from '../data/types.ts';
 import {
-  BY_DISTANCE,
+  boardCell,
   CELLS,
+  COLS,
   direction,
   distance,
   distanceToRay,
   gap,
+  NEIGHBORS,
   nextStep,
   type Point,
   pointOf,
-  toBoard,
 } from './hex.ts';
 import { kitFor } from './kits/index.ts';
 import type { Recorder } from './recorder.ts';
@@ -40,7 +41,7 @@ export class Team {
     return this.sim.teams[this.id === 0 ? 1 : 0];
   }
   get alive(): Unit[] {
-    return this.units.filter((u) => u.alive);
+    return this.sim.order.filter((u) => u.team === this && u.alive);
   }
   tier(trait: string): number {
     return this.traits.get(trait)?.tier ?? 0;
@@ -103,6 +104,11 @@ export class Sim {
   readonly round: number;
   readonly teams: [Team, Team];
   readonly units: Unit[] = [];
+  /**
+   * Everyone in random order. It decides who acts first and which of several equally good targets is
+   * taken. Neither may depend on the order in which the board was filled.
+   */
+  readonly order: Unit[] = [];
   readonly grid: (Unit | null)[] = new Array(CELLS).fill(null);
   readonly hooks = new Map<HookName, AnyFn[]>();
   readonly rec: Recorder | null;
@@ -117,7 +123,6 @@ export class Sim {
   private tick = 0;
   private seq = 0;
   private tasks: Task[] = [];
-  private order: Unit[] = [];
   private readonly startFns: (() => void)[] = [];
   private depth = 0;
   /** Strength of the ability effect being resolved and whose it is. */
@@ -145,10 +150,15 @@ export class Sim {
 
   /**
    * Adds an ally that comes with a trait or augment before the fight. It gets team-wide bonuses like
-   * everyone else, but surviving ones do not hurt the enemy player.
+   * everyone else, but surviving ones do not hurt the enemy player. When its hex is taken it moves
+   * to the closest free one. Before the fight that is always the same, because the editor shows it.
    */
   enlist(o: SummonInput): Unit | null {
-    const cell = this.grid[o.cell] ? this.freeCell(o.cell) : o.cell;
+    let { cell } = o;
+    if (this.grid[cell]) {
+      const wanted = pointOf(cell);
+      cell = this.started ? this.freeCell(cell) : this.ownCell(o.team, (c) => -gap(wanted, pointOf(c)));
+    }
     if (cell < 0) return null;
     const u = this.addUnit(o.team, withVariant(o.def, o.variant), o.star, cell, o.kit ?? kitFor(o.def, o.variant));
     u.summon = true;
@@ -160,12 +170,13 @@ export class Sim {
   /** Random completed item that suits a champion's role. Provided by the setup. */
   recommend: (u: Unit, kind: 'craftable' | 'radiant') => ItemDef | undefined = () => undefined;
 
-  /** Free hex on the team's own half that scores best, or -1. */
+  /** Free hex on the team's own half that scores best, or -1. The same one on both halves. */
   ownCell(team: Team, score: (cell: number) => number): number {
     let best = -1;
     let top = Number.NEGATIVE_INFINITY;
-    for (let c = 0; c < CELLS; c++) {
-      if (this.grid[c] || toBoard(team.id, c).row < 0) continue;
+    for (let i = 0; i < CELLS / 2; i++) {
+      const c = boardCell(team.id, Math.floor(i / COLS), i % COLS);
+      if (this.grid[c]) continue;
       const s = score(c);
       if (s > top) {
         top = s;
@@ -270,13 +281,13 @@ export class Sim {
 
   // ---- queries -----------------------------------------------------------------------------
 
-  /** Living enemies that can be hit by abilities. */
+  /** Living enemies that can be hit by abilities, in random order. */
   foes(u: Unit): Unit[] {
-    return u.team.foe.units.filter((x) => x.targetable);
+    return this.order.filter((x) => x.team !== u.team && x.targetable);
   }
-  /** Living allies, including the champion itself. */
+  /** Living allies in random order, including the champion itself. */
   allies(u: Unit): Unit[] {
-    return u.team.units.filter((x) => x.alive);
+    return u.team.alive;
   }
   near(cell: number, radius: number, list: Unit[]): Unit[] {
     return list.filter((x) => distance(cell, x.cell) <= radius);
@@ -307,22 +318,26 @@ export class Sim {
       return d < 0.2 || v.x * dir.x + v.y * dir.y >= min - 0.02;
     });
   }
-  /** Closest free cell to `cell`. */
-  freeCell(cell: number, prefer?: Point): number {
-    const list = BY_DISTANCE[cell]!;
+  /**
+   * Free cells in random order, so that chance decides between equally good ones. The number of a
+   * cell would favor the same direction every time.
+   */
+  freeCells(): number[] {
+    return this.rng.shuffle(this.grid.flatMap((u, c) => (u ? [] : [c])));
+  }
+  /** Closest free cell to `cell`, on the side of `prefer`. */
+  freeCell(cell: number, prefer: Point = pointOf(cell)): number {
     let best = -1;
     let bestD = 99;
     let bestGap = Number.POSITIVE_INFINITY;
-    for (const c of list) {
+    for (const c of this.freeCells()) {
       const d = distance(cell, c);
-      if (d > bestD) break;
-      if (this.grid[c]) continue;
-      const g = prefer ? gap(prefer, pointOf(c)) : 0;
-      if (best < 0 || g < bestGap) {
-        best = c;
-        bestD = d;
-        bestGap = g;
-      }
+      if (d > bestD) continue;
+      const g = gap(prefer, pointOf(c));
+      if (d === bestD && g >= bestGap) continue;
+      best = c;
+      bestD = d;
+      bestGap = g;
     }
     return best;
   }
@@ -734,12 +749,13 @@ export class Sim {
   private walk(u: Unit): void {
     if (this.t < u.stuckUntil || u.has('root')) return;
     const blocked = (c: number) => this.grid[c] !== null;
-    let step = nextStep(u.cell, u.target!.cell, u.range, blocked);
+    const around = this.rng.shuffle(NEIGHBORS[u.cell]!);
+    let step = nextStep(u.cell, u.target!.cell, u.range, blocked, around);
     if (step < 0) {
       // The way is blocked: go for the closest enemy that can be reached.
       for (const x of this.byDistance(u.cell, this.attackable(u))) {
         if (x === u.target) continue;
-        step = nextStep(u.cell, x.cell, u.range, blocked);
+        step = nextStep(u.cell, x.cell, u.range, blocked, around);
         if (step >= 0) {
           u.target = x;
           break;
@@ -759,7 +775,7 @@ export class Sim {
   // ---- targeting ---------------------------------------------------------------------------
 
   private attackable(u: Unit): Unit[] {
-    return u.team.foe.units.filter((x) => x.targetable && !x.has('shroud'));
+    return this.foes(u).filter((x) => !x.has('shroud'));
   }
 
   /** Closest enemy; at equal distance champions that draw attention, then the nearer one. */

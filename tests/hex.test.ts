@@ -5,6 +5,7 @@ import {
   CELLS,
   cellAt,
   cellNear,
+  direction,
   distance,
   distanceToRay,
   gap,
@@ -15,6 +16,8 @@ import {
 } from '../src/engine/hex.ts';
 
 const cells = Array.from({ length: CELLS }, (_, i) => i);
+/** Where a cell ends up when the arena is turned by 180 degrees, so that the sides swap places. */
+const turn = (c: number): number => CELLS - 1 - c;
 
 describe('hex grid', () => {
   it('measures distance symmetrically and in single steps', () => {
@@ -66,6 +69,20 @@ describe('hex grid', () => {
     expect(boardCell(1, 0, 0)).toBe(cellAt(3, 6));
   });
 
+  it('looks the same from both sides', () => {
+    // Not even the last digit may differ, or it would decide who is the closest.
+    const beam = (from: number, to: number, x: number) =>
+      distanceToRay(pointOf(x), pointOf(from), direction(pointOf(from), pointOf(to)), 9);
+    for (const a of cells) {
+      for (const n of NEIGHBORS[a]!) expect(gap(pointOf(a), pointOf(n))).toBe(1);
+      for (const b of cells) {
+        expect(gap(pointOf(turn(a)), pointOf(turn(b)))).toBe(gap(pointOf(a), pointOf(b)));
+        const x = (a * 5 + b * 3) % CELLS;
+        if (a !== b) expect(beam(turn(a), turn(b), turn(x))).toBe(beam(a, b, x));
+      }
+    }
+  });
+
   it('finds the closest cell to a point', () => {
     for (const c of cells) {
       const p = pointOf(c);
@@ -105,6 +122,22 @@ describe('path finding', () => {
     const path = walk(cellAt(6, 0), cellAt(2, 0), 1, wall);
     expect(path).toContain(cellAt(4, 6));
     expect(path.some((c) => wall.has(c))).toBe(false);
+  });
+
+  it('leaves nothing but the order of the first steps to decide between equally short paths', () => {
+    const walls = new Set([cellAt(2, 3), cellAt(3, 2), cellAt(3, 4), cellAt(4, 3), cellAt(5, 1), cellAt(5, 5)]);
+    const blocked = (c: number) => walls.has(c);
+    for (const start of cells) {
+      for (const goal of cells) {
+        for (const range of [1, 4]) {
+          if (distance(start, goal) <= range) continue;
+          const first = NEIGHBORS[start]!;
+          const step = nextStep(start, goal, range, blocked, first);
+          const turned = nextStep(turn(start), turn(goal), range, (c) => blocked(turn(c)), first.map(turn));
+          expect(turned).toBe(step < 0 ? step : turn(step));
+        }
+      }
+    }
   });
 
   it('gives up when there is no way through', () => {

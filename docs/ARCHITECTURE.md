@@ -44,6 +44,8 @@ A `Scenario` (`src/engine/scenario.ts`) is what the player sets up: stage, round
 
 **Determinism.** All randomness comes from `sim.rng`, which is seeded. The same data, scenario and seed always give the same fight. Never use `Math.random()` or the clock in `src/engine`.
 
+**Ties.** Often several enemies or hexes are equally good, and always taking the first one would favor a direction, or whoever was placed first. `sim.foes`, `sim.allies` and `sim.freeCells` therefore come in random order, and a script can simply take the first of the best. Do not go through `sim.units` or the numbers of the hexes to choose something.
+
 **Events.** Scripts react to what happens through hooks: `u.on('attack', …)` for one champion, `sim.on('death', …)` for everyone. `UnitHooks` in `unit.ts` lists them all.
 
 **Attributes.** `u.add({ ad: 0.2 })` is permanent for the fight, `u.buff(id, { as: 0.1, time: 4, max: 5 })` runs out or stacks, and `u.addLive(fn)` is computed again in every step. Shares are fractions: `0.2` is 20%.

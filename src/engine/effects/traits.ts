@@ -297,7 +297,7 @@ const bands: Record<string, TraitScript> = {
       const covered = new Set<Unit>();
       for (let i = 0; i < n; i++) {
         const near = (cell: number) => c.holders.filter((u) => !covered.has(u) && distance(u.cell, cell) === 1);
-        const cell = wanted[i] ?? bestCell(c, (x) => near(x).length + x * 1e-3);
+        const cell = wanted[i] ?? bestCell(c, (x) => near(x).length + toBoard(c.team.id, x).row * 0.01);
         const u = enlist(c, i ? 'TFT19_Bongos' : 'TFT19_Ukelele', cell);
         if (u) for (const x of near(u.cell)) covered.add(x);
       }

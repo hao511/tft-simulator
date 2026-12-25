@@ -14,6 +14,7 @@ import {
   lowest,
   magic,
   maxBy,
+  minBy,
   missing,
   physical,
   pulse,
@@ -34,17 +35,8 @@ function dashThrough(u: Unit, t: Unit, length: number, hit: (x: Unit) => void): 
   const end = toward(from, t.pos, length);
   beam(u, from, end, 0.5, 0.3, 'physical');
   const hits = sim.foesInLine(u, from, t.pos, length + 0.3);
-  let cell = -1;
-  let best = 0.8;
-  for (let c = 0; c < sim.grid.length; c++) {
-    if (sim.grid[c] && sim.grid[c] !== u) continue;
-    const g = gap(pointOf(c), end);
-    if (g < best) {
-      best = g;
-      cell = c;
-    }
-  }
-  if (cell >= 0) sim.dash(u, cell, { speed: 11 });
+  const landing = minBy([u.cell, ...sim.freeCells()], (c) => gap(pointOf(c), end))!;
+  if (gap(pointOf(landing), end) < 0.8) sim.dash(u, landing, { speed: 11 });
   for (const x of hits.length ? hits : [t]) hit(x);
 }
 
