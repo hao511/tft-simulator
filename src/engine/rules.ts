@@ -37,7 +37,7 @@ export const RULES = {
 
   /** Pause before the extra projectile of the Encore trait. */
   encoreDelay: 0.15,
-  /** How far a ricochet can jump. Jumps over 3.7 hexes were seen, longer ones may be possible. */
+  /** How far a ricochet can jump. The longest jump seen went over 3.7 hexes. */
   ricochetRange: 4,
   /** Hexes per second. */
   ricochetSpeed: 16,

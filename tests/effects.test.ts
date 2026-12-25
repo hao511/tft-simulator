@@ -616,6 +616,56 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       for (const r of ricochets) expect(hits.some((h) => Math.abs(h.raw * 0.22 - r.raw) < 0.01)).toBe(true);
     });
 
+    it('Trickshot ricochets go to the closest other enemy', () => {
+      const own = inBand('DA_Trickshot19', 2).map((id, i) => placed(id, 3, i * 2));
+      const foe = [3, 4, 6].map((c) => placed(tanks[0]!, 0, c, { bonus: { hp: 1e6 } }));
+      const { sim, units, foes } = start(own, {}, foe);
+      const closest: Unit[][] = [];
+      let ricochets = 0;
+      units[0]!.on('dealt', (h) => {
+        if (h.by === 'DA_Trickshot19') return;
+        const others = foes.filter((x) => x !== h.tgt);
+        const near = Math.min(...others.map((x) => distance(h.tgt.cell, x.cell)));
+        closest.push(others.filter((x) => distance(h.tgt.cell, x.cell) === near));
+      });
+      units[0]!.on('dealt', (h) => {
+        if (h.by !== 'DA_Trickshot19') return;
+        ricochets++;
+        expect(closest.shift()).toContain(h.tgt);
+      });
+      sim.run(6);
+      expect(ricochets).toBeGreaterThan(0);
+    });
+
+    it("Rakan's clones have half of his health and fight on without him", () => {
+      const { sim, units } = start([placed('DA_Rakan19', 3, 3)], {}, [placed(tanks[0]!, 3, 3, { bonus: { hp: 1e6 } })]);
+      const clones = sim.teams[0].units.filter((u) => u.owner === units[0]);
+      expect(clones.length).toBe(2);
+      for (const c of clones) expect(c.maxHp / units[0]!.maxHp).toBeCloseTo(0.5, 2);
+      sim.run(1);
+      sim.kill(units[0]!);
+      const attacks = clones.map((c) => c.attacks);
+      sim.run(4);
+      expect(clones.some((c, i) => c.attacks > attacks[i]!)).toBe(true);
+    });
+
+    it('Collab champions are inspired once per fight', () => {
+      const own = tanks
+        .slice(1, 4)
+        .map((id, i) => placed(id, 3, i * 2, { traits: ['DA_Collab19'], bonus: { hp: 1e6 } }));
+      const foe = [0, 2, 4].map((c) => placed(tanks[0]!, 3, c, { bonus: { hp: 1e6 } }));
+      const { sim, units } = start(own, {}, foe);
+      const rises = units.map(() => 0);
+      let last = units.map((u) => u.s.ad);
+      while (sim.t < 20) {
+        sim.step();
+        const now = units.map((u) => u.s.ad);
+        now.forEach((v, i) => void (v - last[i]! > 0.1 && rises[i]!++));
+        last = now;
+      }
+      expect(Math.max(...rises)).toBe(1);
+    });
+
     it('nobody gets two personal gifts from Ionic Spark fans', () => {
       const own = inBand('DA_IonicSpark19', 5).map((id, i) => placed(id, 3, i));
       const { sim, units } = start(own, {}, [placed(tanks[0]!, 0, 3, { bonus: { hp: 1e6 } })]);
