@@ -1,6 +1,6 @@
 import type { GameData } from '../data/types.ts';
 import { COLS } from '../engine/hex.ts';
-import { type ParamDef, type ParamValue, paramsFor } from '../engine/script.ts';
+import { type ParamDef, type ParamValue, paramsFor, readParam } from '../engine/script.ts';
 import { useLang } from '../i18n/index.ts';
 import type { Side } from '../state/edit.ts';
 import { useStore } from '../state/store.ts';
@@ -19,10 +19,7 @@ export function Params(props: {
 }) {
   const { prefix = '' } = props;
   const team = useStore((s) => s.scenario.teams[props.side]);
-  const defs = paramsFor(
-    props.defs,
-    team.units.map((u) => u.id),
-  );
+  const defs = paramsFor(props.defs, team.units);
   if (!defs?.length) return null;
   return (
     <div className="params">
@@ -51,7 +48,7 @@ function Param(props: FieldProps) {
   const { def } = props;
   const { loc } = useLang();
   const label = loc(def.label);
-  const value = props.value ?? def.def;
+  const value = readParam(props.value, def)!;
   const hint = def.hint && <p className="hint">{loc(def.hint)}</p>;
   if (def.type === 'toggle') {
     return (

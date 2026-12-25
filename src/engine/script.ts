@@ -28,7 +28,11 @@ export interface ParamDef {
   min?: number;
   max?: number;
   step?: number;
-  options?: { value: string; label: Loc }[];
+  /**
+   * With `stars`, the champion has come at least this far once the team has this many different
+   * champions with three stars.
+   */
+  options?: { value: string; label: Loc; stars?: number }[];
   /** For `champions`: only holders of this trait can be picked. */
   trait?: string;
   /** For `champions`: only champions of this cost can be picked. */
@@ -40,12 +44,30 @@ export interface ParamDef {
   hint?: Loc;
 }
 
-/** Settings with the defaults that fit the champions on the team. */
-export const paramsFor = (defs: readonly ParamDef[] | undefined, champions: readonly string[]) =>
-  defs?.map((d) => {
-    const id = Object.keys(d.defWith ?? {}).find((x) => champions.includes(x));
-    return id ? { ...d, def: d.defWith![id]! } : d;
+/** Settings with the defaults that fit the champions on the team, without the options it has outgrown. */
+export function paramsFor(
+  defs: readonly ParamDef[] | undefined,
+  champions: readonly { id: string; star: number }[],
+): ParamDef[] | undefined {
+  const three = new Set(champions.filter((u) => u.star >= 3).map((u) => u.id)).size;
+  return defs?.map((d) => {
+    const id = Object.keys(d.defWith ?? {}).find((x) => champions.some((u) => u.id === x));
+    if (id) return { ...d, def: d.defWith![id]! };
+    const first = d.options?.findLastIndex((o) => o.stars !== undefined && o.stars <= three) ?? -1;
+    return first > 0 ? { ...d, def: d.options![first]!.value, options: d.options!.slice(first) } : d;
   });
+}
+
+/** Setting as the script expects it: the right type, within its limits, or the default. */
+export function readParam(v: ParamValue | undefined, def: ParamDef | undefined): ParamValue | undefined {
+  if (!def || v === undefined) return def ? def.def : v;
+  if (def.type === 'select') return def.options?.some((o) => o.value === v) ? v : def.def;
+  if (def.type !== 'number') {
+    const list = def.type === 'cells' || def.type === 'champions';
+    return Array.isArray(v) === list && (list || typeof v === typeof def.def) ? v : def.def;
+  }
+  return typeof v === 'number' ? Math.max(def.min ?? v, Math.min(def.max ?? v, v)) : def.def;
+}
 
 /** Combat behaviour of a champion. */
 export interface Kit {

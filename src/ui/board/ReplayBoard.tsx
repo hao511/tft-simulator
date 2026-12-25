@@ -195,6 +195,8 @@ const COLORS: Record<string, string> = {
   fire: '#ff7b45',
 };
 const NUMBER_TIME = 0.8;
+/** Seconds in which a zone vanishes at its end. */
+const FIELD_FADE = 0.2;
 /** Numbers below this share of an average champion's health would only cover the board. */
 const MIN_NUMBER = 0.02;
 /** Room above the board, in hexes, for numbers of champions in the top row. */
@@ -270,8 +272,10 @@ function drawFx(ctx: CanvasRenderingContext2D, u: number, replay: Replay, f: FxE
     }
   } else if (f.k === 'area') {
     const r = Math.max(0.35, (f.r ?? 1) + 0.35) * u;
+    // A zone stays visible as long as it works, everything else fades from the start.
+    const fade = f.style === 'field' ? Math.min(1, (f.t + f.time - t) / FIELD_FADE) : 1 - p;
     // The larger the area, the fainter, so that it never hides who stands in it.
-    ctx.globalAlpha = Math.min(0.5, 0.42 / Math.sqrt(f.r || 1)) * (1 - p);
+    ctx.globalAlpha = Math.min(0.5, 0.42 / Math.sqrt(f.r || 1)) * fade;
     const glow = ctx.createRadialGradient(from.x * u, from.y * u, r * 0.2, from.x * u, from.y * u, r);
     glow.addColorStop(0, 'transparent');
     glow.addColorStop(1, color);

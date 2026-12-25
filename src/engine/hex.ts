@@ -44,15 +44,20 @@ for (let a = 0; a < CELLS; a++) {
 /** Steps between two cells. */
 export const distance = (a: number, b: number): number => DIST[a * CELLS + b]!;
 
+const SPAN = Float64Array.from({ length: CELLS * CELLS }, (_, i) =>
+  gap(CENTERS[Math.floor(i / CELLS)]!, CENTERS[i % CELLS]!),
+);
+
+/** Straight-line distance between the centers of two cells in hex widths. */
+export const span = (a: number, b: number): number => SPAN[a * CELLS + b]!;
+
 export const NEIGHBORS: readonly number[][] = Array.from({ length: CELLS }, (_, a) =>
   Array.from({ length: CELLS }, (_, b) => b).filter((b) => distance(a, b) === 1),
 );
 
 /** All cells, nearest first, for every cell. */
 export const BY_DISTANCE: readonly number[][] = Array.from({ length: CELLS }, (_, a) =>
-  Array.from({ length: CELLS }, (_, b) => b).sort(
-    (b, c) => distance(a, b) - distance(a, c) || gap(CENTERS[a]!, CENTERS[b]!) - gap(CENTERS[a]!, CENTERS[c]!),
-  ),
+  Array.from({ length: CELLS }, (_, b) => b).sort((b, c) => distance(a, b) - distance(a, c) || span(a, b) - span(a, c)),
 );
 
 /** Straight-line distance in hex widths. */
@@ -99,15 +104,41 @@ export function direction(from: Point, to: Point): Point {
   return d < 1e-6 ? { x: 0, y: -1 } : { x: (to.x - from.x) / d, y: (to.y - from.y) / d };
 }
 
+/** Indexes of the goals that come within `reach` (straight line) after the fewest steps through free cells. */
+export function quickestGoals(
+  start: number,
+  goals: readonly number[],
+  reach: number,
+  blocked: (cell: number) => boolean,
+): number[] {
+  const seen = new Uint8Array(CELLS);
+  seen[start] = 1;
+  let frontier = [start];
+  while (frontier.length) {
+    const found = goals.flatMap((goal, i) => (frontier.some((cell) => span(cell, goal) <= reach) ? [i] : []));
+    if (found.length) return found;
+    const next: number[] = [];
+    for (const cell of frontier) {
+      for (const n of NEIGHBORS[cell]!) {
+        if (seen[n] || blocked(n)) continue;
+        seen[n] = 1;
+        next.push(n);
+      }
+    }
+    frontier = next;
+  }
+  return [];
+}
+
 /**
- * First step of a shortest path from `start` to a free cell within `range` of `goal`, or -1.
+ * First step of a shortest path from `start` to a free cell within `reach` (straight line) of `goal`, or -1.
  * Among equally short paths the one that stays closest to the goal wins. `first` lists the cells
  * around `start`: when even that leaves several paths, the earliest one in the list is taken.
  */
 export function nextStep(
   start: number,
   goal: number,
-  range: number,
+  reach: number,
   blocked: (cell: number) => boolean,
   first: readonly number[] = NEIGHBORS[start]!,
 ): number {
@@ -123,10 +154,10 @@ export function nextStep(
         if (prev[n] !== -1 || blocked(n)) continue;
         prev[n] = cell;
         next.push(n);
-        if (distance(n, goal) <= range) {
-          const g = gap(CENTERS[n]!, CENTERS[goal]!);
-          if (g < foundGap) {
-            foundGap = g;
+        const length = span(n, goal);
+        if (length <= reach) {
+          if (length < foundGap) {
+            foundGap = length;
             found = n;
           }
         }
@@ -137,7 +168,7 @@ export function nextStep(
       while (prev[cell] !== start) cell = prev[cell]!;
       return cell;
     }
-    next.sort((a, b) => gap(CENTERS[a]!, CENTERS[goal]!) - gap(CENTERS[b]!, CENTERS[goal]!));
+    next.sort((a, b) => span(a, goal) - span(b, goal));
     frontier = next;
   }
   return -1;

@@ -34,7 +34,7 @@ export interface Stats {
   /** Strength of healing and shielding this champion receives. */
   received: number;
   range: number;
-  /** Movement speed, percent. */
+  /** Bonus walking speed as a share of the base speed. */
   speed: number;
   /** Increases bonus attack damage from every source. */
   adMul: number;

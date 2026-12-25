@@ -1,4 +1,4 @@
-import { direction, distance, distanceToRay, gap, type Point, pointOf } from '../hex.ts';
+import { direction, distance, distanceToRay, gap, type Point, pointOf, span } from '../hex.ts';
 import { RULES } from '../rules.ts';
 import type { Kit } from '../script.ts';
 import type { AttackEvent, Unit } from '../unit.ts';
@@ -15,20 +15,18 @@ import {
   knockup,
   LONG,
   magic,
+  minBy,
   missing,
   physical,
   pulse,
   QUICK,
   ring,
+  rotate,
   SLOW,
+  safeCell,
   shield,
   toward,
 } from './lib.ts';
-
-const rotate = (d: Point, degrees: number): Point => {
-  const a = (degrees * Math.PI) / 180;
-  return { x: d.x * Math.cos(a) - d.y * Math.sin(a), y: d.x * Math.sin(a) + d.y * Math.cos(a) };
-};
 
 /** First enemy touched by a projectile flying from `from` along `dir`. */
 export function firstOnRay(u: Unit, from: Point, dir: Point, length: number, halfWidth = 0.45): Unit | null {
@@ -191,16 +189,32 @@ export const cost4: Record<string, Kit> = {
         e.amount = u.calc('PhysicalDamageCalc1');
         e.eff = eff;
       };
+      // He lands next to the target. If it is in range anyway he does not go around it.
+      const close = (t: Unit | null | undefined) => {
+        if (!t || distance(u.cell, t.cell) <= 1) return;
+        const spot = minBy(
+          sim.freeCells().filter((c) => distance(c, t.cell) === 1),
+          (c) => span(u.cell, c),
+        );
+        const inRange = sim.reaches(u, t);
+        if (spot !== null && (!inRange || distance(u.cell, spot) <= 2)) sim.dash(u, spot);
+        else if (!inRange) sim.dash(u, sim.freeCell(t.cell, u.pos));
+      };
       const reward = u.on('kill', () => {
         const x = u.empowered.find((y) => y.fn === volley);
-        if (x) x.left += u.row('ExtraAttackPerKill');
+        if (!x) return;
+        x.left += u.row('ExtraAttackPerKill');
+        sim.after(0, () => {
+          if (!u.alive || u.disabled) return;
+          u.target = sim.pickTarget(u);
+          close(u.target);
+        });
       });
       u.empower(u.row('NumAttacks'), volley, () => {
         u.unbuff('barrage');
         reward();
       });
-      const t = u.target ?? closest(u, 1)[0];
-      if (t && distance(u.cell, t.cell) > u.range) sim.dash(u, sim.freeCell(t.cell, u.pos));
+      close(u.target ?? closest(u, 1)[0]);
     },
     castRange: 4,
   },
@@ -485,13 +499,19 @@ export const cost4: Record<string, Kit> = {
     ...QUICK,
     lockEmpowered: true,
     init(u) {
+      const { sim } = u;
       const tumble = () => {
-        if (u.sim.t < (u.vars.tumbleAt ?? 0)) return;
-        u.vars.tumbleAt = u.sim.t + u.calc('GenericCalc3');
+        const spot = safeCell(u, u.target, 1, u.row('MaxTumbleHexDistance', 3));
+        if (spot !== null && !u.has('root')) sim.dash(u, spot, { speed: 10 });
         u.buff('tumble', { dur: u.calc('GenericCalc1'), time: u.row('DurabilityDuration') });
       };
-      u.on('attacked', tumble);
+      // Every cast is a tumble. The cooldown is only for the one when she is hit.
       u.on('castStart', tumble);
+      u.on('taken', (h) => {
+        if (h.kind === 'dot' || !h.src || !u.alive || u.disabled || sim.t < (u.vars.tumbleAt ?? 0)) return;
+        u.vars.tumbleAt = sim.t + u.calc('GenericCalc3');
+        tumble();
+      });
     },
     cast(u) {
       u.empower(u.row('NumAttacks'), (e) => {
@@ -590,7 +610,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Yone19: {
-    time: 0.7,
+    time: 1.75,
     windup: 0.2,
     init(u) {
       const spirit = () => u.ap > u.adRatio;
@@ -631,24 +651,34 @@ export const cost4: Record<string, Kit> = {
     },
   },
 
+  /**
+   * Riot's clip of the Pentakill trait shows two whole solos, one of them under a stun that changes
+   * nothing: the zone hurts at once and eight more times, the rest of the heal comes in four parts,
+   * and the final note lands after 2.25 seconds. The clip is older than the release: half of the heal
+   * came at once in it. Broadcasts of patch 19.2b show the share that is in the data.
+   * https://teamfighttactics.leagueoflegends.com/en-us/news/media/tft-set-19-prismatic-tour-overview/
+   */
   DA_Yorick19: {
-    fidelity: 'approx',
-    windup: 0.2,
-    time: 2.7,
+    windup: 0.15,
+    time: 2.71,
     cast(u) {
       const { sim } = u;
-      const time = 2.5;
+      const time = 2.25;
       const at = u.cell;
       const r = u.row('HexRange');
       const total = u.calc('HealthCalc1');
       const now = u.row('UpfrontHealPercent');
       heal(u, total * now);
-      healOver(u, total * (1 - now), time);
+      healOver(u, total * (1 - now), 2);
       ring(u, at, r, time, 'field');
-      const tick = 0.5;
-      pulse(u, time, tick, (i) => {
+      const tick = u.row('ZoneTickRate', 0.25);
+      const play = () => {
         for (const x of sim.foesNear(u, at, r)) magic(u, x, u.calc('MagicDamageCalc2') * tick);
-        if (i < time / tick - 1) return;
+      };
+      play();
+      pulse(u, time - tick, tick, play);
+      pulse(u, time, time, () => {
+        ring(u, at, r);
         for (const x of sim.foesNear(u, at, r)) {
           magic(u, x);
           sim.debuff(u, x, 'slow', u.row('ChillAmount') / 100, u.row('DebuffDuration'));
@@ -707,10 +737,11 @@ export const cost4: Record<string, Kit> = {
 
   DA_Zac19: {
     windup: 0.1,
-    time: (u) => u.row('ChargeDuration') + 0.3,
+    time: (u) => u.row('ChargeDuration') + 1.3,
     cast(u, t) {
       const { sim } = u;
       const time = u.row('ChargeDuration');
+      const leap = 0.9;
       const total = u.calc('HealthCalc1');
       const now = u.row('HealPercentInitial');
       u.buff('charge', { dur: u.row('Durability'), time });
@@ -720,16 +751,18 @@ export const cost4: Record<string, Kit> = {
         if (!u.alive) return;
         const x = keepAim(u, t);
         if (!x) return;
-        const crash = () => {
+        const cell = distance(u.cell, x.cell) <= 1 ? u.cell : sim.freeCell(x.cell, u.pos);
+        if (cell !== u.cell) sim.dash(u, cell, { speed: gap(u.pos, pointOf(cell)) / leap });
+        // He is in the air for as long when he lands where he stood.
+        sim.after(leap, () => {
+          if (!u.alive) return;
           const r = u.row('HexRangeAOE');
           ring(u, u.cell, r, 0.4);
           for (const y of new Set([...sim.foesNear(u, u.cell, r), ...(x.targetable ? [x] : [])])) {
             knockup(u, y, u.row('KnockupDuration'));
             magic(u, y);
           }
-        };
-        const cell = distance(u.cell, x.cell) <= 1 ? u.cell : sim.freeCell(x.cell, u.pos);
-        sim.dash(u, cell, { speed: 12, done: crash });
+        });
       });
     },
   },

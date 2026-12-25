@@ -17,6 +17,7 @@ import {
   QUICK,
   ring,
   SLOW,
+  safeCell,
   shield,
   stacksParam,
   strength,
@@ -35,27 +36,30 @@ const seraphine: Kit = {
       def: '',
       options: [
         { value: '', label: { en: 'Indie', zh: '硬地音樂' } },
-        { value: 'DA_SeraphineRisingStar19', label: { en: 'Rising Star', zh: '閃耀新星' } },
-        { value: 'DA_SeraphineSuperstar19', label: { en: 'Superstar', zh: '超級巨星' } },
+        { value: 'DA_SeraphineRisingStar19', label: { en: 'Rising Star', zh: '閃耀新星' }, stars: 1 },
+        { value: 'DA_SeraphineSuperstar19', label: { en: 'Superstar', zh: '超級巨星' }, stars: 4 },
       ],
     },
   ],
   cast(u, t) {
     const { sim } = u;
-    const stage = u.params.variant === 'DA_SeraphineSuperstar19' ? 2 : u.params.variant ? 1 : 0;
-    if (stage === 2) for (const x of sim.foes(u)) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc3'));
-    const n = 10;
-    const bonus = stage ? u.calc('GenericCalc1') : 0;
+    const superstar = u.traits.has('DA_Seraphine19_SuperstarTrait');
+    const rising = superstar || u.traits.has('DA_Seraphine19_RisingStarTrait');
+    if (superstar) for (const x of sim.foes(u)) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc3'));
+    // In a broadcast of patch 19.2b one note deals 1/30 of the damage, and the bonus notes come in two volleys.
+    const n = 30;
+    const volley = rising ? u.calc('GenericCalc1') / 2 : 0;
     let target = t;
+    let aimed: Unit[] = [];
     pulse(u, 2.5, 2.5 / n, (i) => {
       if (!target?.targetable) target = closest(u, 1)[0] ?? null;
       if (!target) return;
       sim.missile(u, target, (x) => void magic(u, x, u.calc('MagicDamageCalc1') / n));
-      if (i < bonus) {
-        const others = closest(u, 4).filter((x) => x !== target);
-        const extra = others[i % Math.max(1, others.length)] ?? target;
-        sim.missile(u, extra, (x) => void magic(u, x, 'MagicDamageCalc2'));
-      }
+      if (!volley || (i !== n / 3 && i !== (2 * n) / 3)) return;
+      // Both volleys go to the same enemies: her target and others nearby, which are not always the closest.
+      const nearby = sim.rng.shuffle(sim.foesNear(u, u.cell, 6));
+      aimed = [...new Set([target, ...aimed.filter((x) => x.targetable), ...nearby])].slice(0, volley);
+      for (const x of aimed) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
     });
   },
 };
@@ -152,7 +156,8 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Ezreal19: {
-    ...QUICK,
+    windup: 0.2,
+    time: 1,
     cast(u, t) {
       if (!t) return;
       const bias = isBias(u);
@@ -250,9 +255,7 @@ export const cost2: Record<string, Kit> = {
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
-      // Sidestep to a free neighbouring hex that keeps the target in range.
-      const spots = sim.freeCells().filter((c) => distance(c, u.cell) === 1 && distance(c, t.cell) <= u.range);
-      const cell = maxBy(spots, (c) => distance(c, t.cell));
+      const cell = safeCell(u, t, 2, 2) ?? safeCell(u, t, 1, 1);
       const shoot = () => {
         for (let i = 0; i < 2; i++) {
           const aim = t.targetable ? t : closest(u, 1)[0];
@@ -312,21 +315,29 @@ export const cost2: Record<string, Kit> = {
   DA_Nasus19: {
     ...LONG,
     castRange: 2,
+    lock: (u) => u.row('FieldDuration'),
     cast(u) {
       const { sim } = u;
       const at = u.cell;
       const r = u.row('FieldHexRange');
       const tick = u.row('FieldTickRate', 0.5);
       const time = u.row('FieldDuration');
+      // In a broadcast of patch 19.2b the 5 seconds are split into 11 parts: one at once, the last one at the end.
+      const parts = Math.round(time / tick) + 1;
+      const share = time / parts;
       ring(u, at, r, time, 'field');
-      pulse(u, time, tick, () => {
-        heal(u, u.calc('GenericCalc1') * tick);
-        for (const a of sim.near(at, r, sim.allies(u))) if (a !== u) heal(u, u.calc('HealthCalc2') * tick, a);
-        for (const x of sim.foesNear(u, at, r)) {
-          magic(u, x, u.calc('MagicDamageCalc1') * tick);
-          if (x.maxHp < u.maxHp) captivate(u, x, u.row('CaptivateDuration'));
-        }
-      });
+      sim.every(
+        tick,
+        () => {
+          heal(u, u.calc('GenericCalc1') * share);
+          for (const a of sim.near(at, r, sim.allies(u))) if (a !== u) heal(u, u.calc('HealthCalc2') * share, a);
+          for (const x of sim.foesNear(u, at, r)) {
+            magic(u, x, u.calc('MagicDamageCalc1') * share);
+            if (x.maxHp < u.maxHp) captivate(u, x, u.row('CaptivateDuration'));
+          }
+        },
+        { owner: u, times: parts, first: 0 },
+      );
     },
   },
 

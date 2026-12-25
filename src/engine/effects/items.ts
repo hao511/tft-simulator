@@ -2,6 +2,7 @@ import type { ItemDef } from '../../data/types.ts';
 import { findUnit, VOIDSPAWN } from '../extra.ts';
 import { colOf, distance, rowOf, toBoard } from '../hex.ts';
 import { beam, lowest, maxBy, missing, ring, stacksParam } from '../kits/lib.ts';
+import { WALK_SPEED } from '../rules.ts';
 import type { Fidelity, ItemCtx, ItemScript } from '../script.ts';
 import type { Hit, Unit } from '../unit.ts';
 
@@ -637,7 +638,7 @@ const artifacts: Record<string, ItemScript> = {
   DA_Artifact_Mittens: {
     apply({ u, row }) {
       for (const k of ['slow', 'burn', 'wound'] as const) u.immune.add(k);
-      u.add({ speed: row('MovementSpeedIncrease') / 500 });
+      u.add({ speed: row('MovementSpeedIncrease') / WALK_SPEED });
     },
   },
 
@@ -802,7 +803,7 @@ const emblems: Record<string, ItemScript> = {
   DA_Choreographer19_Emblem: {
     apply({ u, row }) {
       if (toBoard(u.team.id, u.startCell).row < 2) u.add({ received: row('IncomingHealShieldBonus') });
-      else u.add({ as: row('BackAttackSpeedMultiplier') - 1, speed: row('BackMovementSpeedBonus') / 500 });
+      else u.add({ as: row('BackAttackSpeedMultiplier') - 1, speed: row('BackMovementSpeedBonus') / WALK_SPEED });
     },
   },
   DA_Frontman19_Emblem: {
@@ -870,9 +871,11 @@ const emblems: Record<string, ItemScript> = {
 const special: Record<string, ItemScript> = {
   DA_Bard19_UniqueItem: {
     fidelity: 'approx',
-    apply({ u, row }) {
+    apply({ u, sim, row }) {
       if (u.baseId !== 'DA_Bard19') return;
       u.add({ manaCostFlat: -row('BonusMaxManaWhileEquiiped') });
+      // His attacks only give the extra mana of his passive while he holds the horn.
+      sim.onStart(() => u.addLive(() => ({ attackMana: u.row('ManaPerAttack') * u.ap }), 3));
       u.kit = { ...u.kit, cast() {} };
     },
   },

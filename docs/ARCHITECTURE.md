@@ -19,8 +19,8 @@ flowchart LR
 | `src/ui`      | React components. `board/` draws the hexes, `results/` everything next to a replay.                                                     |
 | `src/i18n`    | Interface texts in English and Traditional Chinese. Names and descriptions come with the data.                                          |
 | `public/data` | Snapshots of each patch, the manifest that lists them, the strong comps of the day, and hand-made corrections.                          |
-| `scripts`     | Command line tools, see [CONTRIBUTING](../CONTRIBUTING.md#commands).                                                                    |
-| `tests`       | Unit tests, plus a run of every champion, trait, item and augment of every snapshot.                                                    |
+| `scripts`     | Command line tools, see [CONTRIBUTING](https://github.com/hao511/tft-simulator/blob/dev/CONTRIBUTING.md#commands).                      |
+| `tests`       | On the `dev` branch only. Unit tests, plus a run of every champion, trait, item and augment of every snapshot.                          |
 
 ## Data
 

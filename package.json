@@ -20,15 +20,10 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
-    "format": "biome check --write .",
     "test": "vitest run",
-    "test:watch": "vitest",
     "sim": "node scripts/simulate.ts",
     "data:update": "node scripts/update-data.ts",
-    "data:check": "node scripts/check-coverage.ts",
-    "data:inspect": "node scripts/inspect.ts",
-    "data:timings": "node scripts/update-timings.ts"
+    "data:check": "node scripts/check-coverage.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

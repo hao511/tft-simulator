@@ -4,6 +4,7 @@ import type { AugmentDef } from '../../data/types.ts';
 import { colOf, distance, gap, pointOf, rowOf, toBoard } from '../hex.ts';
 import { KITS } from '../kits/index.ts';
 import { beam, isStrongest, lowest, maxBy, minBy, ring, stacksParam } from '../kits/lib.ts';
+import { WALK_SPEED } from '../rules.ts';
 import type { AugmentCtx, AugmentScript, Fidelity, ParamDef, PrepareCtx } from '../script.ts';
 import type { Bonus } from '../stats.ts';
 import type { Unit } from '../unit.ts';
@@ -128,7 +129,7 @@ const fighterFlight: AugmentScript = {
       if (cls !== 'Fighter' && cls !== 'Assassin') continue;
       u.addLive((x) => {
         const f = x.hpFrac < row('EmpowerHealthThreshold') ? 1 + row('EmpoweredAmp') : 1;
-        return { as: row('AttackSpeed') * f, speed: (row('MovementSpeed') / 500) * f };
+        return { as: row('AttackSpeed') * f, speed: (row('MovementSpeed') / WALK_SPEED) * f };
       });
     }
   },

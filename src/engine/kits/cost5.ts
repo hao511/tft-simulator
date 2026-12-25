@@ -1,4 +1,5 @@
-import { cellAt, direction, distance, distanceToRay, gap, type Point, pointOf, rowOf } from '../hex.ts';
+import { COLS, cellAt, direction, distance, distanceToRay, gap, type Point, pointOf, ROWS, rowOf } from '../hex.ts';
+import { DT, HEX, RULES } from '../rules.ts';
 import type { Kit } from '../script.ts';
 import type { Unit } from '../unit.ts';
 import { cellBehind } from './cost3.ts';
@@ -20,16 +21,29 @@ import {
   pulse,
   QUICK,
   ring,
+  rotate,
   SLOW,
   shield,
   stun,
   toward,
 } from './lib.ts';
 
+/** The direction `way` turned towards `to` by no more than `most` radians. */
+const steer = (way: Point, to: Point, most: number): Point => {
+  const from = Math.atan2(way.y, way.x);
+  const full = Math.atan2(to.y, to.x) - from;
+  const turn = Math.atan2(Math.sin(full), Math.cos(full));
+  const angle = from + Math.max(-most, Math.min(most, turn));
+  return { x: Math.cos(angle), y: Math.sin(angle) };
+};
+
 const aimAt = (u: Unit, t: Unit | null): Unit | null => (t?.targetable ? t : (closest(u, 1)[0] ?? null));
 
 /** Nidalee swaps between two kits; the cougar entry only provides its own base attributes. */
 const COUGAR = 'TFT19_Nidalee_Cougar';
+
+/** Seconds from the bolts of Aphelios until he attacks again. */
+const APHELIOS_RECOVERY = 1.1;
 
 export const cost5: Record<string, Kit> = {
   DA_AkaliKDA19: {
@@ -121,9 +135,10 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Aphelios19: {
-    windup: 2,
-    time: 3,
-    lock: (u) => u.row('PostCaseASDuration'),
+    windup: 2.1,
+    time: 2.1 + APHELIOS_RECOVERY,
+    // His attack speed rises, and his mana stands still, from the end of the cast.
+    lock: (u) => APHELIOS_RECOVERY + u.row('PostCaseASDuration'),
     init(u) {
       const max = u.row('HeartsteelStan_MaxChakrams');
       const equip = (n: number) => {
@@ -158,7 +173,9 @@ export const cost5: Record<string, Kit> = {
           ring(u, at, 2.5, 0.3, 'physical');
         });
       }
-      u.buff('chakram', { as: u.row('PostCaseAS'), time: u.row('PostCaseASDuration') });
+      sim.after(APHELIOS_RECOVERY, () => {
+        u.buff('chakram', { as: u.row('PostCaseAS'), time: u.row('PostCaseASDuration') });
+      });
     },
   },
 
@@ -314,29 +331,13 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_MissFortune19: {
+    fidelity: 'approx',
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
-      const max = u.row('ProjectileHitNumBeforeExpire');
-      const bounce = (x: Unit, n: number, mul: number, from: Point) => {
-        sim.missile(
-          u,
-          x,
-          (y) => {
-            physical(u, y, 'PhysicalDamageCalc1', { mul });
-            next(y, n, mul);
-          },
-          { from, speed: 12, lost: () => next(x, n, mul) },
-        );
-      };
-      const next = (y: Unit, n: number, mul: number) => {
-        if (n >= max) return;
-        const others = sim.byDistance(y.cell, sim.foes(u)).filter((z) => z !== y);
-        const z = sim.rng.pick(others.slice(0, 3)) ?? (y.targetable ? y : null);
-        if (z)
-          bounce(z, n + 1, Math.max(u.row('MinimumDamagePercent'), mul - u.row('DamageReductionPerHit')), { ...y.pos });
-      };
-      bounce(t, 1, 1, { ...u.pos });
+      const encore = u.vars.encore ?? 0;
+      pinball(u, t);
+      if (encore > 0) sim.after(RULES.encoreDelay, () => pinball(u, t, encore));
     },
   },
 
@@ -438,6 +439,11 @@ export const cost5: Record<string, Kit> = {
     },
   },
 
+  /**
+   * Broadcasts of patch 19.2b show how Nunu moves: he rolls straight through an enemy, goes on for a
+   * little more than a hex, turns and picks another one. Nobody stands in his way. There is no visible
+   * rule for whom he picks, but it is nobody he is next to already.
+   */
   DA_Nunu19: {
     ...QUICK,
     fidelity: 'approx',
@@ -446,21 +452,44 @@ export const cost5: Record<string, Kit> = {
       const { sim } = u;
       u.add({ regen: u.row('ManaRegen') });
       u.noAttack = true;
+      u.roams = true;
       const cooldown = u.row('DamageCooldown', 1);
       const last = new Map<Unit, number>();
-      let spin = sim.rng.next() * 2 * Math.PI;
+      let goal: Unit | null = null;
+      let passed: Unit | null = null;
+      let beyond = 0;
+      let way: Point | null = null;
       sim.every(
-        1 / 15,
-        () => {
-          if (u.disabled) return;
-          // The ball circles Nunu; its reach and speed grow with every cast.
-          const size = 0.55 + 0.12 * Math.min(8, u.stack);
-          const speed = Math.min(u.row('MaxMovementSpeed'), 250 + u.row('MoveSpeed') * u.stack) / 180;
-          const orbit = 1.1;
-          spin += (speed / orbit) * (1 / 15);
-          const at = { x: u.pos.x + Math.cos(spin) * orbit, y: u.pos.y + Math.sin(spin) * orbit };
+        DT,
+        (i) => {
+          if (u.disabled || u.move || u.has('root')) return;
+          const speed = u.row('MinMovementSpeed') + u.row('MoveSpeed') * (u.stack + 1);
+          const step = (Math.min(u.row('MaxMovementSpeed'), speed) / HEX) * DT;
+          if (beyond <= 0) {
+            if (!goal?.targetable) {
+              const others = sim.foes(u).filter((x) => x !== passed);
+              const far = others.filter((x) => gap(u.pos, x.pos) >= 2);
+              goal = sim.rng.pick(far.length ? far : others) ?? passed;
+            }
+            if (!goal?.targetable) return;
+            const to = direction(u.pos, goal.pos);
+            way = way ? steer(way, to, step / 0.35) : to;
+            if (gap(u.pos, goal.pos) < 0.5) {
+              passed = goal;
+              goal = null;
+              beyond = 1.2;
+            }
+          }
+          beyond -= step;
+          const at = { x: u.pos.x + way!.x * step, y: u.pos.y + way!.y * step };
+          sim.drift(u, at);
+          if (gap(at, pointOf(u.cell)) > 1) beyond = 0;
+          if (i % 2) return;
+          const size = 0.5 * (1 + u.row('SizeDamageIncrease') * u.stack);
+          const ball = { x: at.x + way!.x * (0.3 + size), y: at.y + way!.y * (0.3 + size) };
+          if (i % 6 === 0) ring(u, ball, size, 0.25);
           for (const x of sim.foes(u)) {
-            if (gap(at, x.pos) > size + 0.35 || sim.t - (last.get(x) ?? -9) < cooldown) continue;
+            if (gap(ball, x.pos) > size + 0.35 || sim.t - (last.get(x) ?? -9) < cooldown) continue;
             last.set(x, sim.t);
             magic(u, x);
           }
@@ -893,6 +922,66 @@ const paintedCells = new WeakMap<Unit, Set<number>>();
 const infectors = new WeakMap<Unit, (x: Unit) => void>();
 
 const comboLength = (u: Unit): number => u.calc('GenericCalc2') + u.row('ExtraMovesPerCast') * Math.max(0, u.casts - 1);
+
+/** Hexes per second, and how close to a champion the ball hits. */
+const PINBALL = { speed: 1500 / HEX, reach: 0.5 };
+/** Where the ball turns around at the edge of the board. */
+const WALLS = { left: -0.5, right: COLS, top: 0, bottom: pointOf(cellAt(ROWS - 1, 0)).y };
+
+/**
+ * A ball that flies in straight lines and bounces off enemies and the edge of the board until it has
+ * hit often enough. Path, speed and edges were measured in a broadcast of patch 19.2b, the angles are
+ * part of the export: every bounce goes astray a little, but the ball turns to an enemy close to its way.
+ */
+function pinball(u: Unit, t: Unit, strength = 1): void {
+  const { sim } = u;
+  const least = u.row('MinimumDamagePercent');
+  const astray = u.row('PinballBounceRandomAngleAmount');
+  const helped = Math.cos((u.row('PinballAimbotMaxAngleCheck') * Math.PI) / 180);
+  const speed = PINBALL.speed * DT;
+  let at = { ...u.pos };
+  let way = direction(at, t.pos);
+  let trail = at;
+  let left = u.row('ProjectileHitNumBeforeExpire');
+  let mul = 1;
+  let last: Unit | null = null;
+  const bounce = (off: Point) => {
+    const against = way.x * off.x + way.y * off.y;
+    if (against < 0) way = { x: way.x - 2 * against * off.x, y: way.y - 2 * against * off.y };
+    way = rotate(way, (sim.rng.next() * 2 - 1) * astray);
+    const straight = (x: Unit) => {
+      const d = direction(at, x.pos);
+      return d.x * way.x + d.y * way.y;
+    };
+    const goal = maxBy(
+      sim.foes(u).filter((x) => x !== last),
+      straight,
+    );
+    if (goal && straight(goal) >= helped) way = direction(at, goal.pos);
+  };
+  sim.every(DT, (n) => {
+    at = { x: at.x + way.x * speed, y: at.y + way.y * speed };
+    const hit = sim.foes(u).find((x) => x !== last && gap(x.pos, at) <= PINBALL.reach);
+    if (hit) {
+      sim.weakened(u, strength, () => physical(u, hit, 'PhysicalDamageCalc1', { mul }));
+      mul = Math.max(least, mul - u.row('DamageReductionPerHit'));
+      last = hit;
+      bounce(direction(hit.pos, at));
+      left--;
+    } else if (at.x < WALLS.left || at.x > WALLS.right) {
+      last = null;
+      bounce({ x: at.x < WALLS.left ? 1 : -1, y: 0 });
+    } else if (at.y < WALLS.top || at.y > WALLS.bottom) {
+      last = null;
+      bounce({ x: 0, y: at.y < WALLS.top ? 1 : -1 });
+    }
+    if (n % 3 === 2 || hit) {
+      beam(u, trail, at, 0.15, 0.3, 'physical');
+      trail = at;
+    }
+    return left > 0;
+  });
+}
 
 /** Damages the target and everyone standing on an X through it, executing the weak ones. */
 function pykeStrike(u: Unit, t: Unit): void {

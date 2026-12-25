@@ -44,16 +44,16 @@ export const SHORTCUTS: { keys: string[]; text: Loc }[] = [
 
 export const ACCURACY: Loc[] = [
   {
-    en: 'Numbers, traits, items and augments come from the live game data and follow every patch. Combat rules follow Riot’s patch notes.',
-    zh: '數值、羈絆、裝備與符文皆取自正式服資料，並隨版本更新；戰鬥規則依照 Riot 的更新公告。',
+    en: 'Numbers, traits, items and augments come from the live game data and follow every patch. Combat rules follow Riot’s patch notes and were checked against real fights in a broadcast.',
+    zh: '數值、羈絆、裝備與符文皆取自正式服資料，並隨版本更新；戰鬥規則依照 Riot 的更新公告，並用實況中的真實對局核對過。',
   },
   {
-    en: 'The game does not publish cast times, movement details or target tie-breaks, so those are estimates. The simulator is good at comparing versions of one board, such as other positions or items. A difference below about 20 points may not hold in the game.',
-    zh: '官方沒有公開施放時間、移動細節與同距離目標的選擇方式，這些部分為估計值。模擬器適合比較同一個盤面的不同版本，例如換站位或換裝備；勝率差距在 20 個百分點以內時，實戰不一定如此。',
+    en: 'The game does not publish cast times or how it breaks ties between targets, so those are mostly estimates. The simulator is good at comparing versions of one board, such as other positions or items. A difference below about 25 points may not hold in the game.',
+    zh: '官方沒有公開施放時間與同距離目標的選擇方式，這些部分大多為估計值。模擬器適合比較同一個盤面的不同版本，例如換站位或換裝備；勝率差距在 25 個百分點以內時，實戰不一定如此。',
   },
   {
-    en: 'It is weaker at telling which of two different comps is stronger. Compared with real matches it was right in 64% of the cases, where a coin would get 50%.',
-    zh: '拿來判斷兩套不同陣容誰比較強則較不可靠：和真實對戰統計相比，只有 64% 判斷正確（隨便猜是 50%）。',
+    en: 'It is weaker at telling which of two different comps is stronger. Compared with real matches it was right in 60% of the cases, where a coin would get 50%.',
+    zh: '拿來判斷兩套不同陣容誰比較強則較不可靠：和真實對戰統計相比，只有 60% 判斷正確（隨便猜是 50%）。',
   },
 ];
 

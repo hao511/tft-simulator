@@ -49,9 +49,6 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Bard19: {
-    init(u) {
-      u.sim.onStart(() => u.addLive(() => ({ attackMana: u.row('ManaPerAttack') * u.ap }), 3));
-    },
     cast(u, t) {
       if (!t) return;
       let mul = 1;
@@ -252,10 +249,13 @@ export const cost3: Record<string, Kit> = {
       if (landing !== null && gap(pointOf(landing), t.pos) < 2.2) sim.displace(t, landing);
       if (!sim.grid[spot]) sim.dash(u, spot);
       for (const x of hits) stun(u, x, u.row('StunDuration'));
-      sim.after(0.35, () => {
+      sim.after(0.45, () => {
+        if (u.alive) for (const x of hits) if (x.targetable) physical(u, x);
+      });
+      // "Nearby" are all enemies that can attack him from where they stand, even from the back row.
+      sim.after(1, () => {
         if (!u.alive) return;
-        for (const x of hits) if (x.targetable) physical(u, x);
-        for (const x of sim.foesNear(u, u.cell, 2)) sim.cc(u, x, 'taunt', 2);
+        for (const x of sim.foes(u)) if (!x.disabled && sim.reaches(x, u)) sim.cc(u, x, 'taunt', 2);
       });
     },
   },
@@ -336,8 +336,9 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Syndra19: {
-    windup: 0.1,
-    time: 0.2,
+    // She leaps up and spikes the ball from the air. Measured on three casts of a broadcast.
+    windup: 1.2,
+    time: 1.85,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;

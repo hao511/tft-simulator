@@ -1,5 +1,9 @@
+import type { RoleClass } from '../data/types.ts';
+
 /** Game units between the centers of two neighboring hexes. */
 export const HEX = 240;
+/** Game units a champion walks per second. */
+export const WALK_SPEED = 550;
 
 /**
  * Game rules that are not part of the exported data. `docs/MECHANICS.md` lists where each
@@ -15,14 +19,18 @@ export const RULES = {
   /** Added every second of overtime. */
   overtime: { damage: 0.1, attackSpeed: 0.1, antiHeal: 0.1, antiHealCap: 0.7, ccCut: 0.1, ccCutCap: 0.7, speed: 0.5 },
 
+  /** A target can be attacked from this many hex widths farther than the range, in a straight line. */
+  attackReach: 0.6,
   /** Attacks per second cannot exceed this. */
   maxAttackSpeed: 5,
   /** Seconds until a hit or projectile is released at base attack speed, for champions not in `timings.json`. */
   attackWindup: 0.3,
   /** Share of the attack cycle after the release during which the champion cannot cast or move yet. */
   attackRecovery: 0.15,
-  /** Hexes per second. Champions walk 500 units/s and each hex adds 240 units of range. */
-  moveSpeed: 500 / HEX,
+  /** Hexes per second. */
+  moveSpeed: WALK_SPEED / HEX,
+  /** Game units per second that a role walks faster. The role texts do not mention it. */
+  roleSpeed: { Fighter: 200, Assassin: 200 } as Partial<Record<RoleClass, number>>,
   dashSpeed: 1800 / HEX,
   /** Hexes per second of ability projectiles, and of basic attacks for champions not in `timings.json`. */
   projectileSpeed: 2000 / HEX,
@@ -35,8 +43,6 @@ export const RULES = {
   /** Default time from the start of a cast to its effect, and until the champion can act again. */
   castWindup: 0.35,
   castTime: 1,
-  /** No mana is gained for at least this long after a cast starts, nor while the cast lasts. */
-  manaLock: 1,
 
   /** Tanks gain mana from damage taken: share of pre- and post-mitigation damage, capped per hit. */
   damageMana: { pre: 0.01, post: 0.03, cap: 42.5 },

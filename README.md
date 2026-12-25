@@ -59,9 +59,9 @@ npm run sim -- "https://…/#s=…" --json
 
 ## How accurate is it?
 
-Numbers come from the game's own data. Combat rules follow Riot's patch notes. Cast times, movement details and how the game breaks ties between targets are not part of that data, so those are approximations.
+Numbers come from the game's own data. Combat rules follow Riot's patch notes, and movement, targets, mana and damage are checked against [a broadcast of real fights](docs/MECHANICS.md#real-fights). Most cast times and the way the game breaks ties between targets are not part of either, so those are approximations.
 
-This makes the simulator good at comparing two versions of the same board, for example with other items or positions. Differences below about 20 points are [within the error of the approximations](docs/MECHANICS.md#how-much-the-estimates-matter). It is weaker at telling which of two unrelated comps wins.
+This makes the simulator good at comparing two versions of the same board, for example with other items or positions. Differences below about 25 points are [within the error of the approximations](docs/MECHANICS.md#how-much-the-estimates-matter). It is weaker at telling which of two unrelated comps wins.
 
 The app marks every champion, trait, item and augment as fully simulated, partly estimated or irrelevant for combat, and `npm run data:check` prints the same as a table. [docs/MECHANICS.md](docs/MECHANICS.md) lists every rule with its source, every estimate, and [how the results compare](docs/MECHANICS.md#cross-checks) with independent calculations and real matches. If a fight in the game goes differently, please [open an issue](https://github.com/hao511/tft-simulator/issues/new/choose): a share link and a short clip are enough.
 
@@ -75,7 +75,7 @@ Scheduled workflows run on the default branch only, and GitHub turns them off in
 
 ## Contributing
 
-Corrections are very welcome, from a single number to a whole trait. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to set the project up, how effects are written and what to do after a patch. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a tour of the code.
+Corrections are very welcome, from a single number to a whole trait. Development happens on the [`dev`](https://github.com/hao511/tft-simulator/tree/dev) branch, which also has the tests; `main` holds what is published. [CONTRIBUTING.md](https://github.com/hao511/tft-simulator/blob/dev/CONTRIBUTING.md) shows how to set the project up, how effects are written and what to do after a patch. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a tour of the code.
 
 ## Credits
 

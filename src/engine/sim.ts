@@ -3,6 +3,7 @@ import {
   boardCell,
   CELLS,
   COLS,
+  cellNear,
   direction,
   distance,
   distanceToRay,
@@ -11,6 +12,8 @@ import {
   nextStep,
   type Point,
   pointOf,
+  quickestGoals,
+  span,
 } from './hex.ts';
 import { kitFor } from './kits/index.ts';
 import type { Recorder } from './recorder.ts';
@@ -212,14 +215,16 @@ export class Sim {
    * The first run happens after `first` seconds, one interval by default.
    */
   every(interval: number, fn: (n: number) => unknown, o: { owner?: Unit; first?: number; times?: number } = {}): void {
+    // Counted from the start: an interval that ends between two steps would otherwise get longer each time.
+    const start = this.t + (o.first ?? interval);
     let n = 0;
     const run = () => {
       if (this.over || (o.owner && !o.owner.alive)) return;
       if (fn(n++) === false) return;
       if (o.times !== undefined && n >= o.times) return;
-      this.after(interval, run);
+      this.after(start + n * interval - this.t, run);
     };
-    if (o.times === undefined || o.times > 0) this.after(o.first ?? interval, run);
+    if (o.times === undefined || o.times > 0) this.after(start - this.t, run);
   }
 
   start(): void {
@@ -229,6 +234,8 @@ export class Sim {
     }
     this.started = true;
     for (const fn of this.startFns) fn();
+    // Nobody has moved yet when champions with range choose their first target.
+    for (const u of this.order) if (u.range > 1) u.target = this.pickTarget(u);
     this.rec?.frame(this, true);
   }
 
@@ -443,7 +450,7 @@ export class Sim {
 
     if (tgt.role?.damageMana && tgt.def.role?.resource === 'Mana') {
       const r = RULES.damageMana;
-      this.gainMana(tgt, Math.min(r.cap, h.pre * r.pre + post * r.post), true);
+      this.gainMana(tgt, Math.min(r.cap, h.pre * r.pre + post * r.post), 'damage');
     }
     const lethal = tgt.hp <= 0.001;
     if (lethal) h.killed = true;
@@ -599,13 +606,19 @@ export class Sim {
     this.kill(u, null);
   }
 
-  gainMana(u: Unit, amount: number, passive = false): void {
+  /**
+   * Mana above the maximum is kept for the next cast, but only from the gain that fills the bar and
+   * never from damage taken. A full bar gains nothing until the cast.
+   */
+  gainMana(u: Unit, amount: number, from: 'attack' | 'regen' | 'damage' | 'effect' = 'effect'): void {
     if (!u.alive || amount <= 0 || !u.base.mana || u.def.role?.resource === 'None') return;
     if (u.casting || this.t < u.manaLockUntil || (u.kit.lockEmpowered && u.empowered.length)) return;
     // Champions behind a shield from their own ability do not gain mana.
     if (u.shields.some((s) => s.src === u && s.by === 'ability')) return;
-    if (passive && u.def.role && u.def.role.resource !== 'Mana') return;
-    u.mana = Math.min(u.maxMana * 2, u.mana + amount * (1 + u.s.manaMul));
+    if (from !== 'effect' && u.def.role && u.def.role.resource !== 'Mana') return;
+    const max = u.maxMana;
+    if (u.mana >= max) return;
+    u.mana = Math.min(from === 'damage' ? max : max * 2, u.mana + amount * (1 + u.s.manaMul));
   }
 
   // ---- status effects ----------------------------------------------------------------------
@@ -668,7 +681,7 @@ export class Sim {
 
   private tickUnit(u: Unit): void {
     const regen = u.s.regen + (u.role?.regen ?? 0);
-    if (regen > 0) this.gainMana(u, regen * DT, true);
+    if (regen > 0) this.gainMana(u, regen * DT, 'regen');
     if (u.has('burn')) {
       if (this.t >= u.nextBurn) {
         u.nextBurn += RULES.burnTick;
@@ -729,7 +742,15 @@ export class Sim {
     u.windingUp = false;
   }
 
-  private advance(u: Unit): void {
+  /** Puts a champion that roams at any point of the arena. */
+  drift(u: Unit, to: Point): void {
+    if (this.grid[u.cell] === u) this.grid[u.cell] = null;
+    u.pos = to;
+    u.cell = cellNear(to);
+  }
+
+  /** Moves on for one step. Returns the share of a hex that is left of the step after arriving on foot. */
+  private advance(u: Unit): number {
     const m = u.move!;
     const to = pointOf(m.to);
     const length = Math.max(0.01, gap(m.from, to));
@@ -737,29 +758,29 @@ export class Sim {
     m.p += (m.speed * boost * DT) / length;
     if (m.p < 1) {
       u.pos = { x: m.from.x + (to.x - m.from.x) * m.p, y: m.from.y + (to.y - m.from.y) * m.p };
-      return;
+      return 0;
     }
     u.pos = { ...to };
     u.move = null;
     m.done?.();
     // Take a fresh look around after every hex.
-    if (!m.dash && u.target && distance(u.cell, u.target.cell) > u.range) u.target = this.pickTarget(u) ?? u.target;
+    if (!m.dash && u.target && !this.reaches(u, u.target)) u.target = this.pickTarget(u) ?? u.target;
+    return m.dash ? 0 : (m.p - 1) * length;
   }
 
-  private walk(u: Unit): void {
+  /** Sets out for the next hex, of which the share `ahead` is already behind the champion. */
+  private walk(u: Unit, ahead: number): void {
     if (this.t < u.stuckUntil || u.has('root')) return;
     const blocked = (c: number) => this.grid[c] !== null;
     const around = this.rng.shuffle(NEIGHBORS[u.cell]!);
-    let step = nextStep(u.cell, u.target!.cell, u.range, blocked, around);
+    const reach = u.range + RULES.attackReach;
+    let step = nextStep(u.cell, u.target!.cell, reach, blocked, around);
     if (step < 0) {
-      // The way is blocked: go for the closest enemy that can be reached.
-      for (const x of this.byDistance(u.cell, this.attackable(u))) {
-        if (x === u.target) continue;
-        step = nextStep(u.cell, x.cell, u.range, blocked, around);
-        if (step >= 0) {
-          u.target = x;
-          break;
-        }
+      // The way is blocked: go for somebody else who can be reached.
+      const other = this.pickOnFoot(u);
+      if (other) {
+        u.target = other;
+        step = nextStep(u.cell, other.cell, reach, blocked, around);
       }
     }
     if (step < 0) {
@@ -769,29 +790,62 @@ export class Sim {
     this.grid[u.cell] = null;
     this.grid[step] = u;
     u.cell = step;
-    u.move = { from: { ...u.pos }, to: step, p: 0, speed: RULES.moveSpeed, dash: false };
+    u.move = { from: { ...u.pos }, to: step, p: ahead, speed: RULES.moveSpeed, dash: false };
   }
 
   // ---- targeting ---------------------------------------------------------------------------
+
+  /** Whether `u` can attack `x` from where it stands, or from another cell. */
+  reaches(u: Unit, x: Unit, range = u.range, from = u.cell): boolean {
+    return span(from, x.cell) <= range + RULES.attackReach;
+  }
 
   private attackable(u: Unit): Unit[] {
     return this.foes(u).filter((x) => !x.has('shroud'));
   }
 
-  /** Closest enemy; at equal distance champions that draw attention, then the nearer one. */
-  pickTarget(u: Unit, within = 99): Unit | null {
+  /**
+   * The closest enemy in range. If there is none, the enemy that can be attacked after the fewest steps
+   * around everyone else.
+   */
+  pickTarget(u: Unit): Unit | null {
+    return this.pickInRange(u) ?? this.pickOnFoot(u) ?? this.closestOf(u, this.attackable(u));
+  }
+
+  private pickInRange(u: Unit): Unit | null {
+    return this.closestOf(
+      u,
+      this.attackable(u).filter((x) => this.reaches(u, x)),
+    );
+  }
+
+  private pickOnFoot(u: Unit): Unit | null {
+    const foes = this.attackable(u);
+    const cells = foes.map((x) => x.cell);
+    const near = quickestGoals(u.cell, cells, u.range + RULES.attackReach, (c) => this.grid[c] !== null);
+    return this.closestOf(
+      u,
+      near.map((i) => foes[i]!),
+      () => 0,
+    );
+  }
+
+  /** At equal distance champions that draw attention come first, then the nearer one in a straight line. */
+  private closestOf(u: Unit, list: Unit[], steps = (x: Unit) => distance(u.cell, x.cell)): Unit | null {
     let best: Unit | null = null;
-    let bestD = 99;
+    let bestD = 0;
     let bestTank = false;
     let bestGap = 0;
-    for (const x of this.attackable(u)) {
-      const d = distance(u.cell, x.cell);
-      if (d > within || d > bestD) continue;
+    for (const x of list) {
+      const d = steps(x);
       const tank = Boolean(x.role?.taunting);
       const g = gap(u.pos, x.pos);
-      const better =
-        d < bestD || (tank !== bestTank ? tank : Math.abs(g - bestGap) > 0.01 ? g < bestGap : this.rng.chance(0.5));
-      if (!better) continue;
+      if (best) {
+        if (d > bestD) continue;
+        const better =
+          d < bestD || (tank !== bestTank ? tank : Math.abs(g - bestGap) > 0.01 ? g < bestGap : this.rng.chance(0.5));
+        if (!better) continue;
+      }
       best = x;
       bestD = d;
       bestTank = tank;
@@ -814,15 +868,16 @@ export class Sim {
       return;
     }
     // A target that left attack range is only followed when nobody else is in range.
-    if (distance(u.cell, t.cell) > u.range) u.target = this.pickTarget(u, u.range) ?? t;
+    if (!this.reaches(u, t)) u.target = this.pickInRange(u) ?? t;
   }
 
   // ---- actions -----------------------------------------------------------------------------
 
   private act(u: Unit): void {
+    let ahead = 0;
     if (u.move) {
       if (u.disabled && !u.move.dash) return;
-      this.advance(u);
+      ahead = this.advance(u);
       if (u.move || !u.alive) return;
     }
     if (u.disabled) {
@@ -847,7 +902,7 @@ export class Sim {
       u.windingUp = false;
       return;
     }
-    const inRange = distance(u.cell, t.cell) <= u.range;
+    const inRange = this.reaches(u, t);
     if (u.windingUp) {
       if (!inRange) {
         u.windingUp = false;
@@ -859,8 +914,9 @@ export class Sim {
       }
       return;
     }
-    if (!inRange) this.walk(u);
-    else if (u.cycle >= 1 && !u.noAttack && !u.has('disarm')) {
+    if (!inRange) {
+      if (!u.roams) this.walk(u, ahead);
+    } else if (u.cycle >= 1 && !u.noAttack && !u.has('disarm')) {
       u.windingUp = true;
       u.cycle -= 1;
     }
@@ -872,7 +928,7 @@ export class Sim {
     if (u.def.role && u.def.role.resource !== 'Mana') return false;
     if (kit.canCast && !kit.canCast(u)) return false;
     if (kit.castRange === Number.POSITIVE_INFINITY) return true;
-    return u.target !== null && distance(u.cell, u.target.cell) <= (kit.castRange ?? u.range);
+    return u.target !== null && this.reaches(u, u.target, kit.castRange);
   }
 
   beginCast(u: Unit, free = false): void {
@@ -885,7 +941,7 @@ export class Sim {
     const time = Math.max(windup, pickNumber(u, kit.time, RULES.castTime));
     u.casting = { fireAt: this.t + windup, target: u.target };
     u.busyUntil = this.t + time;
-    u.manaLockUntil = Math.max(this.t + RULES.manaLock, u.busyUntil);
+    u.manaLockUntil = u.busyUntil;
     if (time > 0) {
       // The next attack starts right after the cast.
       u.windingUp = false;
@@ -933,7 +989,7 @@ export class Sim {
     }
     const handled = u.kit.attack?.(u, e) === false;
     u.emit('attack', e);
-    this.gainMana(u, u.attackMana, true);
+    this.gainMana(u, u.attackMana, 'attack');
     if (!handled) this.fire(e);
   }
 

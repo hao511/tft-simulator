@@ -81,4 +81,4 @@ The workflow [`update-data.yml`](../.github/workflows/update-data.yml) runs the 
 
 ### A new set
 
-The pipeline notices a new set on its own and the app opens it right away: attributes, items and trait breakpoints work, and abilities run through the interpreter in `kits/auto.ts`. Writing proper scripts is the work that remains. `npm run data:check` prints the list, and [CONTRIBUTING](../CONTRIBUTING.md#after-a-patch) describes the steps.
+The pipeline notices a new set on its own and the app opens it right away: attributes, items and trait breakpoints work, and abilities run through the interpreter in `kits/auto.ts`. Writing proper scripts is the work that remains. `npm run data:check` prints the list, and [CONTRIBUTING](https://github.com/hao511/tft-simulator/blob/dev/CONTRIBUTING.md#after-a-patch) describes the steps.

@@ -1,6 +1,7 @@
 import type { GameData, TraitDef, UnitDef } from '../data/types.ts';
-import { heroVariant } from './kits/index.ts';
+import { heroVariant, kitFor } from './kits/index.ts';
 import type { TeamSetup, UnitSetup } from './scenario.ts';
+import { paramsFor, readParam } from './script.ts';
 
 /**
  * Works out what a board really consists of: which champions are changed by hero augments or
@@ -71,8 +72,9 @@ export function resolveTeam(team: TeamSetup, data: GameData): Resolved[] {
   for (const setup of team.units) {
     const base = units.get(setup.id);
     if (!base) continue;
-    const variant =
-      typeof setup.params?.variant === 'string' && setup.params.variant ? setup.params.variant : undefined;
+    const form = paramsFor(kitFor(base).params, team.units)?.find((d) => d.key === 'variant');
+    const chosen = readParam(setup.params?.variant, form);
+    const variant = typeof chosen === 'string' && chosen ? chosen : undefined;
     out.push({ setup, base, def: withVariant(base, variant), ...(variant ? { variant } : {}), traits: [] });
   }
   for (const id of team.augments) {
