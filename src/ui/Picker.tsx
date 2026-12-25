@@ -118,7 +118,7 @@ export function ChampionPicker({ data }: { data: GameData }) {
                   {...tip(() => <UnitTip data={data} def={u} />)}
                   {...draggable({ kind: 'new', id: u.id })}
                 >
-                  <UnitArt data={data} def={u} />
+                  <UnitArt data={data} def={u} lazy />
                   <span>{loc(u.name)}</span>
                 </button>
               ))}
@@ -179,7 +179,7 @@ export function ItemPicker({ data }: { data: GameData }) {
                   {...tip(() => <ItemTip data={data} item={i} stage={scenario.stage} />)}
                   {...draggable({ kind: 'item', id: i.id })}
                 >
-                  <ItemArt data={data} item={i} />
+                  <ItemArt data={data} item={i} lazy />
                   <FidelityDot value={itemFidelity(i)} />
                 </button>
               ))}
@@ -242,7 +242,7 @@ export function AugmentPicker({ data }: { data: GameData }) {
             onClick={() => toggle(a.id)}
             {...tip(() => <AugmentTip data={data} augment={a} stage={scenario.stage} />)}
           >
-            <AugmentArt data={data} augment={a} />
+            <AugmentArt data={data} augment={a} lazy />
             <span className="augment-text">
               <strong>
                 {loc(a.name)} <FidelityDot value={augmentFidelity(a)} />

@@ -1,19 +1,34 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { AugmentDef, GameData, ItemDef, TraitDef, UnitDef } from '../data/types.ts';
 import type { Fidelity } from '../engine/script.ts';
 import { useLang } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/messages.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { augmentImage, itemImage, traitImage, unitImage } from './images.ts';
+import { whenNear } from './lazy.ts';
+
+/** Pictures the browser already has. They need no waiting. */
+const loaded = new Set<string>();
+
+interface ArtProps {
+  src: string | undefined;
+  name: string;
+  className?: string;
+  /** Fetches the picture when it is about to become visible. For long lists. */
+  lazy?: boolean | undefined;
+}
 
 /** Picture with a readable stand-in for artwork that is missing or blocked. */
-export function Art({ src, name, className }: { src: string | undefined; name: string; className?: string }) {
+export function Art({ src, name, className, lazy }: ArtProps) {
   const [failed, setFailed] = useState<string | null>(null);
+  const [near, setNear] = useState(() => !lazy || !src || loaded.has(src));
+  const watch = useCallback((el: Element | null) => (el ? whenNear(el, () => setNear(true)) : undefined), []);
   if (!src || failed === src) {
     // Two Chinese characters or the first letters of an English name.
     const short = /[\u4e00-\u9fff]/.test(name) ? name.slice(0, 2) : name.slice(0, 3);
     return <span className={`art art-text ${className ?? ''}`}>{short}</span>;
   }
+  if (!near) return <span ref={watch} className={`art ${className ?? ''}`} />;
   return (
     <img
       className={`art ${className ?? ''}`}
@@ -21,24 +36,25 @@ export function Art({ src, name, className }: { src: string | undefined; name: s
       alt=""
       draggable={false}
       decoding="async"
+      onLoad={() => loaded.add(src)}
       onError={() => setFailed(src)}
     />
   );
 }
 
-export function UnitArt({ data, def }: { data: GameData; def: UnitDef }) {
+export function UnitArt({ data, def, lazy }: { data: GameData; def: UnitDef; lazy?: boolean }) {
   const { loc } = useLang();
   const { src, glyph } = unitImage(data, def);
-  return <Art src={src} name={loc(def.name)} className={glyph ? 'art-glyph' : ''} />;
+  return <Art src={src} name={loc(def.name)} className={glyph ? 'art-glyph' : ''} lazy={lazy} />;
 }
-export function ItemArt({ data, item }: { data: GameData; item: ItemDef }) {
+export function ItemArt({ data, item, lazy }: { data: GameData; item: ItemDef; lazy?: boolean }) {
   const { loc } = useLang();
   const { src, glyph } = itemImage(data, item);
-  return <Art src={src} name={loc(item.name)} className={`art-item ${glyph ? 'art-glyph' : ''}`} />;
+  return <Art src={src} name={loc(item.name)} className={`art-item ${glyph ? 'art-glyph' : ''}`} lazy={lazy} />;
 }
-export function AugmentArt({ data, augment }: { data: GameData; augment: AugmentDef }) {
+export function AugmentArt({ data, augment, lazy }: { data: GameData; augment: AugmentDef; lazy?: boolean }) {
   const { loc } = useLang();
-  return <Art src={augmentImage(data, augment)} name={loc(augment.name)} className="art-item" />;
+  return <Art src={augmentImage(data, augment)} name={loc(augment.name)} className="art-item" lazy={lazy} />;
 }
 /** Trait emblem on a hexagon in the color of its level. `style` is 0 for inactive traits. */
 export function TraitArt({ data, trait, style = 0 }: { data: GameData; trait: TraitDef; style?: number }) {

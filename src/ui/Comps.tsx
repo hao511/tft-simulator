@@ -142,7 +142,7 @@ function Row(props: {
             // biome-ignore lint/suspicious/noArrayIndexKey: a champion can be there twice
             <span key={i} title={loc(def.name)}>
               <span className={`comp-art ${costClass(def.cost)}`}>
-                <UnitArt data={data} def={def} />
+                <UnitArt data={data} def={def} lazy />
               </span>
               <Stars n={u.star} />
               {u.items.length > 0 && (
@@ -150,7 +150,7 @@ function Row(props: {
                   {u.items.map((id, k) => {
                     const item = data.items.find((x) => x.id === id);
                     // biome-ignore lint/suspicious/noArrayIndexKey: the same item can be held twice
-                    return item ? <ItemArt key={k} data={data} item={item} /> : null;
+                    return item ? <ItemArt key={k} data={data} item={item} lazy /> : null;
                   })}
                 </span>
               )}
