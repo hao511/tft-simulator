@@ -319,16 +319,21 @@ export const cost4: Record<string, Kit> = {
       sim.after(time, () => {
         off();
         if (!u.alive) return;
-        const t = keepAim(u, u.target);
-        if (!t) return;
-        ring(u, t.cell, u.row('AOEHexRange'), 0.6);
-        for (const x of sim.foesNear(u, t.cell, u.row('AOEHexRange'))) magic(u, x, 'MagicDamageCalc2');
-        for (let i = 0; i < swords; i++) {
-          sim.after(0.03 * i, () => {
-            const x = keepAim(u, t);
-            if (x) magic(u, x, 'MagicDamageCalc3');
-          });
-        }
+        // She rises into the air first. The swords come down a second later.
+        u.busyUntil = Math.max(u.busyUntil, sim.t + 1.4);
+        sim.after(1, () => {
+          if (!u.alive) return;
+          const t = keepAim(u, u.target);
+          if (!t) return;
+          ring(u, t.cell, u.row('AOEHexRange'), 0.6);
+          for (const x of sim.foesNear(u, t.cell, u.row('AOEHexRange'))) magic(u, x, 'MagicDamageCalc2');
+          for (let i = 0; i < swords; i++) {
+            sim.after(0.03 * i, () => {
+              const x = keepAim(u, t);
+              if (x) magic(u, x, 'MagicDamageCalc3');
+            });
+          }
+        });
       });
     },
   },
@@ -468,7 +473,7 @@ export const cost4: Record<string, Kit> = {
         { owner: u },
       );
     },
-    time: (u) => RULES.castTime + u.row('DrainDuration'),
+    time: (u) => RULES.castWindup + u.row('DrainDuration'),
     cast(u) {
       const { sim } = u;
       heal(u);
@@ -531,7 +536,7 @@ export const cost4: Record<string, Kit> = {
       const total = u.calc('HealthCalc1');
       const now = u.row('HealPercentInitial');
       heal(u, total * now);
-      healOver(u, total * (1 - now), 1, 0.25);
+      healOver(u, total * (1 - now), 1.25, 0.25);
       ring(u, u.cell, 2, 0.8, 'physical');
       const n = u.row('NumClones');
       const steal = u.row('ResistStealPerHit');

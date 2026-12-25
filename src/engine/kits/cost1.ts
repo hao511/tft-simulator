@@ -70,7 +70,8 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Katarina19: {
-    ...QUICK,
+    windup: 0.2,
+    time: 1.1,
     cast(u, t) {
       ring(u, u.cell, 1, 0.4);
       const time = u.row('CaptivateDuration');

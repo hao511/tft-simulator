@@ -5,6 +5,7 @@
  *
  *   npm run data:update            check the live game and the PBE preview
  *   npm run data:update -- --dry   report what would change without writing
+ *   npm run data:update -- --no-comps   leave the strong comps alone, for corrections by hand
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,6 +19,7 @@ import { fetchComps } from './comps.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'data');
 const dry = process.argv.includes('--dry');
+const withComps = !process.argv.includes('--no-comps');
 
 async function getJson(url: string, optional = false): Promise<Fetched | null> {
   for (let attempt = 1; ; attempt++) {
@@ -57,6 +59,10 @@ const manifest = read<Manifest>('manifest.json', { schema: DATA_SCHEMA, latest: 
 if (manifest.schema !== DATA_SCHEMA) manifest.versions = [];
 manifest.schema = DATA_SCHEMA;
 
+/** What the sources say about a patch, without the corrections by hand. */
+const published = (d: GameData): string =>
+  JSON.stringify([d.build, d.exportedAt, d.hotfixes.filter((h) => h.source === 'dak.gg')]);
+
 async function publish(data: GameData, modified: string): Promise<boolean> {
   const problems = sanityCheck(data);
   if (problems.length) throw new Error(`Refusing to publish suspicious data: ${problems.join('; ')}`);
@@ -68,7 +74,12 @@ async function publish(data: GameData, modified: string): Promise<boolean> {
 
   const pbe = data.channel === 'pbe';
   if (pbe) manifest.versions = manifest.versions.filter((v) => v.channel !== 'pbe');
-  const letter = pbe || !siblings.length ? '' : String.fromCharCode(97 + siblings.length);
+  // The game did not change when only corrections by hand differ. They replace the snapshot.
+  const newest = pbe ? undefined : siblings[0];
+  const corrected = newest !== undefined && published(data) === published(read(newest.file, data));
+  if (corrected) manifest.versions = manifest.versions.filter((v) => v !== newest);
+  const count = siblings.length - (corrected ? 1 : 0);
+  const letter = pbe || !count ? '' : String.fromCharCode(97 + count);
   const id = pbe ? `${data.patch}-pbe` : `${data.patch}${letter}`;
   const file = `set${data.set}/${pbe ? 'pbe' : id}.json`;
   manifest.versions.unshift({
@@ -85,7 +96,7 @@ async function publish(data: GameData, modified: string): Promise<boolean> {
     upstreamModified: modified,
   });
   if (!pbe) manifest.latest = id;
-  console.log(`+ ${id} (${file}), ${data.hotfixes.length} hotfixes`);
+  console.log(`${corrected ? '~' : '+'} ${id} (${file}), ${data.hotfixes.length} hotfixes`);
   if (!dry) {
     mkdirSync(join(root, `set${data.set}`), { recursive: true });
     writeFileSync(join(root, file), JSON.stringify(data));
@@ -117,7 +128,7 @@ console.log(changed ? `Latest is ${manifest.latest}` : 'Already up to date');
 // Comps change with the meta and not only with the patch. The app gets by with those of yesterday,
 // so a source that is down is no reason to hold back new game data.
 const { updated } = read<Partial<CompFile>>('comps.json', {});
-if (dry || changed || updated !== new Date().toISOString().slice(0, 10)) {
+if (withComps && (dry || changed || updated !== new Date().toISOString().slice(0, 10))) {
   try {
     const comps = await fetchComps(getJson, live.data);
     if (!dry) writeFileSync(join(root, 'comps.json'), printComps(comps));
