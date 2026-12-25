@@ -164,12 +164,15 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
 
     it('Seraphine plays 30 notes, and two volleys of bonus notes once she is a Rising Star', () => {
       const { u, hits } = firstCast(placed('DA_Seraphine19_Indie', 3, 3, { star: 3 }), dummies(1, 3, 4, 6), 4);
-      const [note, bonus] = [u.calc('MagicDamageCalc1') / 30, u.calc('MagicDamageCalc2')];
-      const count = (size: number) => hits.filter((h) => Math.abs(h.amount / size - 1) < 0.01).length;
-      expect(count(note)).toBe(30);
-      expect(count(bonus)).toBe(u.calc('GenericCalc1'));
-      const far = hits.filter((h) => Math.abs(h.amount / bonus - 1) < 0.01).map((h) => h.foe);
-      expect(new Set(far).size).toBe(u.calc('GenericCalc1') / 2);
+      const hitBy = (size: number) => hits.filter((h) => Math.abs(h.amount / size - 1) < 0.01).map((h) => h.foe);
+      const notes = hitBy(u.calc('MagicDamageCalc1') / 30);
+      expect(notes).toHaveLength(30);
+      expect(new Set(notes).size).toBe(1);
+      // Both volleys go to the same three enemies, and her target is one of them.
+      const bonus = hitBy(u.calc('MagicDamageCalc2'));
+      expect(bonus).toHaveLength(u.calc('GenericCalc1'));
+      expect(new Set(bonus).size).toBe(u.calc('GenericCalc1') / 2);
+      expect(bonus).toContain(notes[0]);
       const indie = firstCast(placed('DA_Seraphine19_Indie', 3, 3, { star: 2 }), dummies(1, 3, 4, 6), 4);
       expect(indie.hits).toHaveLength(30);
     });

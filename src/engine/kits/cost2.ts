@@ -49,12 +49,16 @@ const seraphine: Kit = {
     const n = 30;
     const volley = rising ? u.calc('GenericCalc1') / 2 : 0;
     let target = t;
+    let aimed: Unit[] = [];
     pulse(u, 2.5, 2.5 / n, (i) => {
       if (!target?.targetable) target = closest(u, 1)[0] ?? null;
       if (!target) return;
       sim.missile(u, target, (x) => void magic(u, x, u.calc('MagicDamageCalc1') / n));
-      if (volley && (i === n / 3 || i === (2 * n) / 3))
-        for (const x of closest(u, volley)) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
+      if (!volley || (i !== n / 3 && i !== (2 * n) / 3)) return;
+      // Both volleys go to the same enemies: her target and others nearby, which are not always the closest.
+      const nearby = sim.rng.shuffle(sim.foesNear(u, u.cell, 6));
+      aimed = [...new Set([target, ...aimed.filter((x) => x.targetable), ...nearby])].slice(0, volley);
+      for (const x of aimed) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
     });
   },
 };
