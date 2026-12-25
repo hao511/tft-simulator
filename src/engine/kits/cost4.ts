@@ -631,24 +631,34 @@ export const cost4: Record<string, Kit> = {
     },
   },
 
+  /**
+   * Riot's clip of the Pentakill trait shows two whole solos, one of them under a stun that changes
+   * nothing: the zone hurts at once and eight more times, the rest of the heal comes in four parts,
+   * and the final note lands after 2.25 seconds. The clip is older than the release: half of the heal
+   * came at once in it. Broadcasts of patch 19.2b show the share that is in the data.
+   * https://teamfighttactics.leagueoflegends.com/en-us/news/media/tft-set-19-prismatic-tour-overview/
+   */
   DA_Yorick19: {
-    fidelity: 'approx',
-    windup: 0.2,
-    time: 2.7,
+    windup: 0.15,
+    time: 2.71,
     cast(u) {
       const { sim } = u;
-      const time = 2.5;
+      const time = 2.25;
       const at = u.cell;
       const r = u.row('HexRange');
       const total = u.calc('HealthCalc1');
       const now = u.row('UpfrontHealPercent');
       heal(u, total * now);
-      healOver(u, total * (1 - now), time);
+      healOver(u, total * (1 - now), 2);
       ring(u, at, r, time, 'field');
-      const tick = 0.5;
-      pulse(u, time, tick, (i) => {
+      const tick = u.row('ZoneTickRate', 0.25);
+      const play = () => {
         for (const x of sim.foesNear(u, at, r)) magic(u, x, u.calc('MagicDamageCalc2') * tick);
-        if (i < time / tick - 1) return;
+      };
+      play();
+      pulse(u, time - tick, tick, play);
+      pulse(u, time, time, () => {
+        ring(u, at, r);
         for (const x of sim.foesNear(u, at, r)) {
           magic(u, x);
           sim.debuff(u, x, 'slow', u.row('ChillAmount') / 100, u.row('DebuffDuration'));

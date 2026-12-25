@@ -107,6 +107,35 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(holder.adRatio - without.adRatio).toBeCloseTo(0.36);
       expect(holder.ap - without.ap).toBeCloseTo(0.36 + 0.36);
     });
+
+    // The beats of the clip that Riot published for the Pentakill trait.
+    it.each([false, true])("Yorick's solo keeps its beats, stunned: %s", (stunned) => {
+      const own = placed('DA_Yorick19', 0, 3);
+      const { sim, units, foes } = start([own], {}, [placed('DA_TrainingDummy', 0, 3)]);
+      const yorick = units[0]!;
+      let from = 0;
+      const hurt: { at: number; amount: number }[] = [];
+      const healed: { at: number; amount: number }[] = [];
+      yorick.on('cast', () => {
+        from ||= sim.t;
+      });
+      foes[0]!.on('taken', (h) => {
+        if (h.by === 'ability') hurt.push({ at: sim.t, amount: h.amount });
+      });
+      yorick.on('healed', (amount) => void healed.push({ at: sim.t, amount }));
+      yorick.hp = 1;
+      sim.gainMana(yorick, 100);
+      sim.run(1);
+      if (stunned) sim.cc(foes[0]!, yorick, 'stun', 1.5);
+      sim.run(4);
+      const beats = (list: { at: number }[]) => list.map((x) => Math.round((x.at - from) * 10) / 10);
+      expect(beats(hurt)).toEqual([0, 0.3, 0.5, 0.8, 1, 1.3, 1.5, 1.8, 2, 2.3]);
+      expect(hurt.map((x) => x.amount)).toEqual([...Array(9).fill(40 * 0.25), 150]);
+      expect(foes[0]!.has('slow')).toBe(true);
+      expect(beats(healed)).toEqual([0, 0.5, 1, 1.5, 2]);
+      const total = 565 + 0.08 * yorick.maxHp;
+      expect(healed.map((x) => x.amount / total)).toEqual([0.4, 0.15, 0.15, 0.15, 0.15].map((x) => expect.closeTo(x)));
+    });
   });
 
   describe('traits', () => {
