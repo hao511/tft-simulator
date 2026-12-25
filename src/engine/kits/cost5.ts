@@ -103,8 +103,9 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Akali_TrueDamage19: {
-    time: 1.4,
+    // She is gone for the whole shroud, comes back behind the target and the bomb goes off half a second later.
     windup: 0.1,
+    time: 2.8,
     lock: (u) => u.row('ShroudDuration'),
     cast(u, t) {
       if (!t) return;
@@ -114,16 +115,22 @@ export const cost5: Record<string, Kit> = {
       u.setStatus('shroud', 1, u.row('ShroudDuration'), u);
       const n = u.row('NumSlashes');
       let aim: Unit | null = t;
-      pulse(u, time, time / n, () => {
-        aim = aimAt(u, aim);
-        if (!aim) return;
-        magic(u, aim, 'MagicDamageCalc2', { mul: aim.role?.taunting ? u.row('TankDamageIncrease') : 1 });
-      });
-      sim.after(time + 0.1, () => {
+      pulse(
+        u,
+        time,
+        time / n,
+        () => {
+          aim = aimAt(u, aim);
+          if (!aim) return;
+          magic(u, aim, 'MagicDamageCalc2', { mul: aim.role?.taunting ? u.row('TankDamageIncrease') : 1 });
+        },
+        0.6,
+      );
+      sim.after(u.row('ShroudDuration') - 0.1, () => {
         const x = u.alive ? aimAt(u, aim) : null;
         if (!x) return;
         sim.dash(u, cellBehind(u, x), { speed: 14 });
-        sim.after(0.2, () => {
+        sim.after(0.45, () => {
           const r = u.row('ShroudHexRadius');
           ring(u, x.cell, r, 0.5);
           const hits = sim.foesNear(u, x.cell, r);
@@ -526,6 +533,9 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Rakan19: {
+    // He leaps high and lands a second after the mana is spent.
+    windup: 0.7,
+    time: 1.1,
     castRange: 4,
     cast(u, t) {
       const { sim } = u;
@@ -601,28 +611,33 @@ export const cost5: Record<string, Kit> = {
       sim.every(
         0.1,
         () => {
-          if (u.disabled) return;
+          // The four seconds start over only when the last strike is done: he casts every seven.
+          if (u.disabled || sim.t < u.busyUntil) return;
           u.mana = Math.min(period, u.mana + 0.1 * u.row('ResourcePerSecond', 1));
-          if (u.mana < period - 0.01 || u.casting || u.move || !aimAt(u, u.target)) return;
+          if (u.mana < period - 0.01 || u.move || !aimAt(u, u.target)) return;
           u.mana = 0;
           sim.beginCast(u, true);
         },
         { owner: u },
       );
     },
-    time: 1,
+    windup: 0.15,
+    time: 3,
     cast(u, t) {
       const { sim } = u;
       shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
-      ring(u, u.cell, 2, 0.4, 'physical');
-      for (const x of sim.foesNear(u, u.cell, 2)) physical(u, x);
       const beats = u.vars.beats!;
       u.vars.beats = 0;
       u.stack += beats;
+      sim.after(0.45, () => {
+        if (!u.alive) return;
+        ring(u, u.cell, 2, 0.4, 'physical');
+        for (const x of sim.foesNear(u, u.cell, 2)) physical(u, x);
+      });
       const n = u.row('MaxStrikes');
       let aim = t;
       for (let i = 0; i < n; i++) {
-        sim.after(0.15 * (i + 1), () => {
+        sim.after(1.05 + 0.5 * i, () => {
           aim = u.alive ? aimAt(u, aim) : null;
           if (aim) physical(u, aim, u.calc('PhysicalDamageCalc3') + u.calc('PhysicalDamageCalc2') * beats);
         });
@@ -631,7 +646,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Sona19: {
-    windup: 1.3,
+    windup: 1.1,
     time: 2.5,
     castRange: Number.POSITIVE_INFINITY,
     params: [
@@ -689,7 +704,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Taliyah19: {
-    ...LONG,
+    windup: 0.8,
+    time: 1.7,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -812,8 +828,9 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Vi19: {
-    time: 0.7,
+    // She stands behind the fists until the last slam is done.
     windup: 0.3,
+    time: (u) => 1.4 + slamEvery(viSlams(u)) * (viSlams(u) - 1),
     cast(u, t) {
       const { sim } = u;
       const edm = u.team.tier('DA_EDM19') > 0;
@@ -825,11 +842,12 @@ export const cost5: Record<string, Kit> = {
         sim.allies(u).filter((x) => x !== u && x.counts),
       );
       for (const p of pals) shield(u, 'ShieldCalc2', time, p);
-      const n = u.row('BoardSlamsTotal') + (edm ? u.row('EDMExtraSlams') : 0);
+      const n = viSlams(u);
+      const gap = slamEvery(n);
       let aim = t;
-      sim.every(
-        1.1 / n,
-        (i) => {
+      for (let i = 0; i < n; i++) {
+        sim.after(0.5 + gap * i, () => {
+          if (!u.alive) return;
           aim = aimAt(u, aim);
           if (!aim) return;
           const main = aim;
@@ -840,9 +858,8 @@ export const cost5: Record<string, Kit> = {
           dealt += h.dealt;
           if (i % u.row('NumStrikesForSimulatedAuto', 2) === 1) sim.simulateAttack(u, main, h);
           if (edm) heal(u, dealt * u.row('EDMUpgradeHealPercent'));
-        },
-        { owner: u, times: n },
-      );
+        });
+      }
     },
   },
 
@@ -887,31 +904,26 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Zeri19: {
-    time: 1.7,
-    windup: 0.15,
+    // She runs around the edge of the arena and is back on her hex before the lasers she left there go off.
+    windup: 2.2,
+    time: 2.8,
     cast(u, t) {
       const { sim } = u;
       const n = u.row('NumLasers');
+      const middle = { x: (COLS - 0.5) / 2, y: (pointOf(cellAt(ROWS - 1, 0)).y + pointOf(0).y) / 2 };
+      const start = Math.atan2(u.pos.y - middle.y, u.pos.x - middle.x);
       let aim = t;
       for (let i = 0; i < n; i++) {
-        sim.after(i * 0.26, () => {
-          if (!u.alive) return;
-          aim = aimAt(u, u.target?.targetable ? u.target : aim);
+        sim.after(i * 0.1, () => {
+          aim = u.alive ? aimAt(u, aim) : null;
           if (!aim) return;
-          const spots = sim.freeCells().filter((c) => distance(c, u.cell) <= 2 && distance(c, aim!.cell) <= 5);
-          const cell = maxBy(spots, (c) => {
-            const dir = direction(pointOf(c), aim!.pos);
-            return sim.foes(u).filter((x) => distanceToRay(x.pos, pointOf(c), dir, 9) <= 0.5).length;
-          });
-          if (cell !== null) sim.dash(u, cell, { speed: 13 });
-          sim.after(0.12, () => {
-            if (!u.alive || !aim) return;
-            beam(u, u.pos, toward(u.pos, aim.pos, 9), 0.2, 0.25, 'physical');
-            for (const x of sim.foesInLine(u, u.pos, aim.pos, 10, 0.5)) {
-              const h = physical(u, x, 'PhysicalDamageCalc1', { pen: u.row('ArmorPen') });
-              if (x === aim && i % u.row('SimulateAutoEveryXLasers') === 1) sim.simulateAttack(u, x, h);
-            }
-          });
+          const angle = start + (2 * Math.PI * (i + 0.5)) / n;
+          const from = { x: middle.x + 4.6 * Math.cos(angle), y: middle.y + 4.4 * Math.sin(angle) };
+          beam(u, from, toward(from, aim.pos, 11), 0.2, 0.25, 'physical');
+          for (const x of sim.foesInLine(u, from, aim.pos, 11, 0.5)) {
+            const h = physical(u, x, 'PhysicalDamageCalc1', { pen: u.row('ArmorPen') });
+            if (x === aim && i % u.row('SimulateAutoEveryXLasers') === 1) sim.simulateAttack(u, x, h);
+          }
         });
       }
     },
@@ -920,6 +932,12 @@ export const cost5: Record<string, Kit> = {
 
 const paintedCells = new WeakMap<Unit, Set<number>>();
 const infectors = new WeakMap<Unit, (x: Unit) => void>();
+
+/** Vi's fists slam once more with EDM active. */
+const viSlams = (u: Unit): number =>
+  u.row('BoardSlamsTotal') + (u.team.tier('DA_EDM19') > 0 ? u.row('EDMExtraSlams') : 0);
+/** Seconds between two slams; dozens of them share the time of six. */
+const slamEvery = (n: number): number => Math.min(0.38, 1.9 / Math.max(1, n - 1));
 
 const comboLength = (u: Unit): number => u.calc('GenericCalc2') + u.row('ExtraMovesPerCast') * Math.max(0, u.casts - 1);
 

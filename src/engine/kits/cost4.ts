@@ -468,7 +468,7 @@ export const cost4: Record<string, Kit> = {
         { owner: u },
       );
     },
-    time: (u) => RULES.castTime + u.row('DrainDuration'),
+    time: (u) => RULES.castWindup + u.row('DrainDuration'),
     cast(u) {
       const { sim } = u;
       heal(u);
@@ -531,7 +531,7 @@ export const cost4: Record<string, Kit> = {
       const total = u.calc('HealthCalc1');
       const now = u.row('HealPercentInitial');
       heal(u, total * now);
-      healOver(u, total * (1 - now), 1, 0.25);
+      healOver(u, total * (1 - now), 1.25, 0.25);
       ring(u, u.cell, 2, 0.8, 'physical');
       const n = u.row('NumClones');
       const steal = u.row('ResistStealPerHit');

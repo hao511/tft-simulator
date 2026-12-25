@@ -298,7 +298,8 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Lux19: {
-    ...SLOW,
+    windup: 0.5,
+    time: 1.2,
     cast(u, t) {
       if (!t) return;
       const refund = (x: Unit, killed: boolean) => {

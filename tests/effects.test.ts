@@ -354,6 +354,57 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(at.attack!.find((t) => t > begin)! - begin).toBeGreaterThan(1.85);
   });
 
+  it('Zeri stays on her hex and fires all her lasers in one volley', () => {
+    const { sim, units } = start([placed('DA_Zeri19', 3, 3)]);
+    const [zeri] = units as [Unit];
+    const at: Record<string, number[]> = { castStart: [], cast: [], attack: [] };
+    let cell = -1;
+    for (const name of ['castStart', 'cast', 'attack'] as const) zeri.on(name, () => at[name]!.push(sim.t));
+    zeri.on('castStart', () => {
+      cell = zeri.cell;
+    });
+    while (!at.castStart!.length || sim.t < at.castStart![0]! + 3) sim.step();
+    const begin = at.castStart![0]!;
+    expect(at.cast![0]! - begin).toBeCloseTo(2.2, 1);
+    // Every second laser counts as an attack.
+    expect(at.attack!.filter((t) => t > begin + 0.05 && t < begin + 2.75)).toHaveLength(3);
+    expect(at.attack!.filter((t) => t > begin + 0.05 && t < begin + 2.2)).toEqual([]);
+    expect(zeri.cell).toBe(cell);
+  });
+
+  it('Vi does not attack until the last slam is done', () => {
+    const { sim, units } = start([placed('DA_Vi19', 3, 3)]);
+    const [vi] = units as [Unit];
+    const starts: number[] = [];
+    const attacks: number[] = [];
+    vi.on('castStart', () => starts.push(sim.t));
+    vi.on('attack', (e) => {
+      if (e.main) attacks.push(sim.t);
+    });
+    while (!starts.length || sim.t < starts[0]! + 4.5) sim.step();
+    const next = attacks.find((t) => t > starts[0]!)! - starts[0]!;
+    expect(next).toBeGreaterThan(2.9);
+    expect(next).toBeLessThan(3.8);
+  });
+
+  it('Smeech only starts to charge again when his three seconds of strikes are over', () => {
+    const { sim, units } = start([placed('DA_Smeech19', 0, 3)]);
+    const [smeech] = units as [Unit];
+    let begin = 0;
+    smeech.on('castStart', () => {
+      begin ||= sim.t;
+    });
+    while (!begin) sim.step();
+    expect(begin).toBeCloseTo(4, 0);
+    sim.run(begin + 2.9);
+    expect(smeech.mana).toBe(0);
+    // The tanks may stun him, which only makes it longer.
+    const { casts } = smeech;
+    while (smeech.casts === casts && sim.t < 25) sim.step();
+    expect(smeech.casts).toBe(casts + 1);
+    expect(sim.t - begin).toBeGreaterThan(6.7);
+  });
+
   it('Bard gains extra mana from attacks only while he holds his horn', () => {
     const [without, holder] = holding('DA_Bard19', ['DA_Bard19_UniqueItem']);
     expect(without.attackMana).toBe(10);
