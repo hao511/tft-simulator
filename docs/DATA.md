@@ -38,7 +38,7 @@ Numbers keep the names they have in the game. A tunable is a constant or a list 
 }
 ```
 
-The first value of a point is a star level for champions, a breakpoint for traits (counted from 1), and a stage for effects that grow during the game. Champions, items and augments keep a value until the next point. Traits blend between points, which is how a breakpoint without a value of its own gets one.
+The first value of a point is a star level for champions, a breakpoint for traits (counted from 1), and a stage for effects that grow during the game. Champions and items keep a value until the next point. Traits and augments blend between points, which is how a breakpoint or stage without a value of its own gets one.
 
 `npm run data:inspect -- unit Annie` prints everything a snapshot contains about a champion, and `trait`, `item` or `augment` do the same for the rest. It is the quickest way to find the names a script needs.
 

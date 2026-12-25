@@ -1,9 +1,9 @@
 import type { Row } from './types.ts';
 
 /**
- * The game stores tunables as curves: sparse `[key, value]` points. Champion, item and augment
- * curves hold their value until the next key ("step"). Trait curves blend between keys
- * ("linear"), which is how a tier without its own key gets a value.
+ * The game stores tunables as curves: sparse `[key, value]` points. Champion and item curves hold
+ * their value until the next key ("step"). Trait curves, and augment curves with a value for each
+ * stage, blend between keys ("linear"), which is how a tier without its own key gets a value.
  */
 export type Interp = 'step' | 'linear';
 

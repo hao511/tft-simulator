@@ -300,7 +300,7 @@ function applyAugments(sim: Sim, team: Team, data: GameData, diagnose?: Set<stri
       sim,
       augment,
       row: rowReader(augment.rows, 1, 'step', id, diagnose),
-      staged: rowReader(augment.rows, sim.stage, 'step', id, diagnose),
+      staged: rowReader(augment.rows, sim.stage, 'linear', id, diagnose),
       allies,
       param,
       picked: picker(param, script.params, allies),
