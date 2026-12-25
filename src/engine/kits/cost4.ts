@@ -1,4 +1,4 @@
-import { direction, distance, distanceToRay, gap, type Point, pointOf } from '../hex.ts';
+import { direction, distance, distanceToRay, gap, type Point, pointOf, span } from '../hex.ts';
 import { RULES } from '../rules.ts';
 import type { Kit } from '../script.ts';
 import type { AttackEvent, Unit } from '../unit.ts';
@@ -15,6 +15,7 @@ import {
   knockup,
   LONG,
   magic,
+  minBy,
   missing,
   physical,
   pulse,
@@ -22,6 +23,7 @@ import {
   ring,
   rotate,
   SLOW,
+  safeCell,
   shield,
   toward,
 } from './lib.ts';
@@ -187,16 +189,32 @@ export const cost4: Record<string, Kit> = {
         e.amount = u.calc('PhysicalDamageCalc1');
         e.eff = eff;
       };
+      // He lands next to the target. If it is in range anyway he does not go around it.
+      const close = (t: Unit | null | undefined) => {
+        if (!t || distance(u.cell, t.cell) <= 1) return;
+        const spot = minBy(
+          sim.freeCells().filter((c) => distance(c, t.cell) === 1),
+          (c) => span(u.cell, c),
+        );
+        const inRange = sim.reaches(u, t);
+        if (spot !== null && (!inRange || distance(u.cell, spot) <= 2)) sim.dash(u, spot);
+        else if (!inRange) sim.dash(u, sim.freeCell(t.cell, u.pos));
+      };
       const reward = u.on('kill', () => {
         const x = u.empowered.find((y) => y.fn === volley);
-        if (x) x.left += u.row('ExtraAttackPerKill');
+        if (!x) return;
+        x.left += u.row('ExtraAttackPerKill');
+        sim.after(0, () => {
+          if (!u.alive || u.disabled) return;
+          u.target = sim.pickTarget(u);
+          close(u.target);
+        });
       });
       u.empower(u.row('NumAttacks'), volley, () => {
         u.unbuff('barrage');
         reward();
       });
-      const t = u.target ?? closest(u, 1)[0];
-      if (t && distance(u.cell, t.cell) > u.range) sim.dash(u, sim.freeCell(t.cell, u.pos));
+      close(u.target ?? closest(u, 1)[0]);
     },
     castRange: 4,
   },
@@ -481,13 +499,19 @@ export const cost4: Record<string, Kit> = {
     ...QUICK,
     lockEmpowered: true,
     init(u) {
+      const { sim } = u;
       const tumble = () => {
-        if (u.sim.t < (u.vars.tumbleAt ?? 0)) return;
-        u.vars.tumbleAt = u.sim.t + u.calc('GenericCalc3');
+        const spot = safeCell(u, u.target, 1, u.row('MaxTumbleHexDistance', 3));
+        if (spot !== null && !u.has('root')) sim.dash(u, spot, { speed: 10 });
         u.buff('tumble', { dur: u.calc('GenericCalc1'), time: u.row('DurabilityDuration') });
       };
-      u.on('attacked', tumble);
+      // Every cast is a tumble. The cooldown is only for the one when she is hit.
       u.on('castStart', tumble);
+      u.on('taken', (h) => {
+        if (h.kind === 'dot' || !h.src || !u.alive || u.disabled || sim.t < (u.vars.tumbleAt ?? 0)) return;
+        u.vars.tumbleAt = sim.t + u.calc('GenericCalc3');
+        tumble();
+      });
     },
     cast(u) {
       u.empower(u.row('NumAttacks'), (e) => {

@@ -1,4 +1,4 @@
-import { distance, gap, type Point, pointOf } from '../hex.ts';
+import { distance, gap, type Point, pointOf, rowOf, span } from '../hex.ts';
 import type { ParamDef } from '../script.ts';
 import type { DamageInput } from '../sim.ts';
 import type { DamageType, Hit, Unit } from '../unit.ts';
@@ -102,6 +102,23 @@ export function bestCluster(u: Unit, r: number, reach = 99, weight: (x: Unit) =>
     (x) =>
       foes.reduce((s, y) => s + (distance(x.cell, y.cell) <= r ? weight(y) : 0), 0) - distance(u.cell, x.cell) * 0.01,
   );
+}
+
+/**
+ * Free cell `min` to `max` steps away that is the farthest from the closest enemy and keeps `t` in attack
+ * range. Of equally safe ones the row farthest back wins, then the nearest cell, then chance.
+ */
+export function safeCell(u: Unit, t: Unit | null, min: number, max: number): number | null {
+  const { sim } = u;
+  const foes = sim.foes(u);
+  const cells = sim.freeCells().filter((c) => {
+    const steps = distance(u.cell, c);
+    return steps >= min && steps <= max && (!t || sim.reaches(u, t, u.range, c));
+  });
+  const safety = (c: number) => Math.min(...foes.map((x) => span(c, x.cell)));
+  const back = (c: number) => (u.team.id === 0 ? rowOf(c) : -rowOf(c));
+  // The factors are far enough apart that the later rules only decide between equals.
+  return maxBy(cells, (c) => safety(c) * 1000 + back(c) - span(u.cell, c) / 100);
 }
 
 /** Straight line from the champion that hits the most enemies. */

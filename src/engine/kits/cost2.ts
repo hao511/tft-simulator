@@ -17,6 +17,7 @@ import {
   QUICK,
   ring,
   SLOW,
+  safeCell,
   shield,
   stacksParam,
   strength,
@@ -254,9 +255,7 @@ export const cost2: Record<string, Kit> = {
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
-      // Sidestep to a free neighbouring hex that keeps the target in range.
-      const spots = sim.freeCells().filter((c) => distance(c, u.cell) === 1 && distance(c, t.cell) <= u.range);
-      const cell = maxBy(spots, (c) => distance(c, t.cell));
+      const cell = safeCell(u, t, 2, 2) ?? safeCell(u, t, 1, 1);
       const shoot = () => {
         for (let i = 0; i < 2; i++) {
           const aim = t.targetable ? t : closest(u, 1)[0];

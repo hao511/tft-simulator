@@ -13,6 +13,7 @@ import {
   nextStep,
   pointOf,
   quickestGoals,
+  span,
   toBoard,
 } from '../src/engine/hex.ts';
 
@@ -101,10 +102,10 @@ describe('hex grid', () => {
 });
 
 describe('path finding', () => {
-  const walk = (start: number, goal: number, range: number, walls: Set<number>): number[] => {
+  const walk = (start: number, goal: number, reach: number, walls: Set<number>): number[] => {
     const path = [start];
-    while (distance(path.at(-1)!, goal) > range && path.length < 50) {
-      const step = nextStep(path.at(-1)!, goal, range, (c) => walls.has(c) || c === goal);
+    while (span(path.at(-1)!, goal) > reach && path.length < 50) {
+      const step = nextStep(path.at(-1)!, goal, reach, (c) => walls.has(c) || c === goal);
       if (step < 0) return [];
       path.push(step);
     }
@@ -142,7 +143,7 @@ describe('path finding', () => {
     for (const start of cells) {
       for (const goal of cells) {
         for (const range of [1, 4]) {
-          if (distance(start, goal) <= range) continue;
+          if (span(start, goal) <= range) continue;
           const first = NEIGHBORS[start]!;
           const step = nextStep(start, goal, range, blocked, first);
           const turned = nextStep(turn(start), turn(goal), range, (c) => blocked(turn(c)), first.map(turn));

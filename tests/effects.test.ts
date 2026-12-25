@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gap } from '../src/engine/hex.ts';
+import { cellAt, colOf, distance, gap, rowOf } from '../src/engine/hex.ts';
 import { fight } from '../src/engine/results.ts';
 import type { TeamSetup, UnitSetup } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
@@ -251,6 +251,96 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(hits.filter((list) => list.length > 1).length).toBeGreaterThan(5);
     for (const list of hits)
       for (let i = 1; i < list.length; i++) expect(list[i]! - list[i - 1]!).toBeGreaterThan(0.99);
+  });
+
+  // Hexes counted in rows and columns of the arena, as read from a broadcast of this patch.
+  const at = (u: Unit) => [rowOf(u.cell), colOf(u.cell)];
+
+  it('Vayne tumbles to the safest hex on every cast, and at most every four seconds when she is hit', () => {
+    const own = placed('DA_Vayne19', 3, 0);
+    const foe = [1, 2, 3, 4, 5].map((col) => placed('DA_TrainingDummy', 0, col));
+    const { sim, units, foes } = start([own, placed('DA_Ezreal19', 3, 1)], {}, foe);
+    const vayne = units[0]!;
+    const hit = (kind: 'attack' | 'dot') =>
+      sim.damage({ src: foes[0]!, tgt: vayne, amount: 1, type: 'true', kind, by: 'test' });
+    vayne.noAttack = true;
+    sim.run(0.1);
+    hit('dot');
+    expect(at(vayne)).toEqual([7, 0]);
+    hit('attack');
+    // Ezreal stands on the hex next to her.
+    expect(at(vayne)).toEqual([7, 2]);
+    expect(vayne.durabilityKeep).toBeCloseTo(1 - 0.4 / 1.8);
+    sim.run(1);
+    hit('attack');
+    expect(at(vayne)).toEqual([7, 2]);
+    // A cast does not wait for the cooldown.
+    sim.gainMana(vayne, vayne.maxMana);
+    sim.run(2);
+    expect(at(vayne)).toEqual([7, 0]);
+    sim.run(4.2);
+    hit('attack');
+    expect(at(vayne)).toEqual([7, 2]);
+  });
+
+  it('Lucian dashes two hexes and keeps his target in range', () => {
+    const { sim, units, foes } = start([placed('DA_Lucian19', 3, 0)], {}, [placed('DA_TrainingDummy', 0, 5)]);
+    const lucian = units[0]!;
+    let from = -1;
+    let dashes = 0;
+    lucian.on('castStart', () => {
+      from = lucian.cell;
+    });
+    lucian.on('cast', () => {
+      dashes++;
+      expect(distance(from, lucian.cell)).toBe(2);
+      expect(sim.reaches(lucian, foes[0]!)).toBe(true);
+    });
+    sim.run(15);
+    expect(dashes).toBeGreaterThan(2);
+  });
+
+  it("K'Sante taunts everybody who can attack him from where they stand", () => {
+    // From round 5-5 of the broadcast, turned around: ranged champions in the back row were taunted as well.
+    const foe = [
+      placed('DA_TrainingDummy', 0, 3),
+      placed('DA_Vayne19', 3, 2),
+      placed('DA_TwistedFate19', 3, 1),
+      placed('DA_Olaf19', 2, 5),
+    ];
+    const { sim, units, foes } = start([placed('DA_KSante19', 0, 3)], {}, foe);
+    const ksante = units[0]!;
+    for (const x of foes) sim.cc(null, x, 'root', 10);
+    sim.gainMana(ksante, 200);
+    const taunted = new Map<string, number>();
+    let from = 0;
+    ksante.on('castStart', () => {
+      from = sim.t;
+    });
+    while (sim.t < 4) {
+      sim.step();
+      for (const x of foes) if (x.tauntedBy && !taunted.has(x.def.id)) taunted.set(x.def.id, sim.t - from);
+    }
+    expect([...taunted.keys()].sort()).toEqual(['DA_TwistedFate19', 'DA_Vayne19']);
+    for (const time of taunted.values()) expect(time).toBeCloseTo(1.36, 1);
+  });
+
+  it('measures attack range in a straight line', () => {
+    const { sim, units, foes } = start([placed('DA_Lucian19', 0, 3)]);
+    const reach = (from: [number, number], to: [number, number], range: number) => {
+      foes[0]!.cell = cellAt(...to);
+      return sim.reaches(units[0]!, foes[0]!, range, cellAt(...from));
+    };
+    // Five steps away, but these were attacked with a range of four.
+    expect(reach([0, 6], [4, 3], 4)).toBe(true);
+    expect(reach([2, 6], [7, 5], 4)).toBe(true);
+    expect(reach([3, 4], [7, 1], 4)).toBe(true);
+    expect(reach([0, 0], [0, 5], 4)).toBe(false);
+    // Graves, with a range of two, turned to a closer enemy instead.
+    expect(reach([1, 3], [4, 4], 2)).toBe(false);
+    expect(reach([1, 3], [3, 2], 2)).toBe(true);
+    expect(reach([1, 3], [2, 3], 1)).toBe(true);
+    expect(reach([1, 3], [3, 3], 1)).toBe(false);
   });
 
   it('Bard gains extra mana from attacks only while he holds his horn', () => {

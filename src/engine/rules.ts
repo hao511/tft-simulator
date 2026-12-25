@@ -19,6 +19,8 @@ export const RULES = {
   /** Added every second of overtime. */
   overtime: { damage: 0.1, attackSpeed: 0.1, antiHeal: 0.1, antiHealCap: 0.7, ccCut: 0.1, ccCutCap: 0.7, speed: 0.5 },
 
+  /** A target can be attacked from this many hex widths farther than the range, in a straight line. */
+  attackReach: 0.6,
   /** Attacks per second cannot exceed this. */
   maxAttackSpeed: 5,
   /** Seconds until a hit or projectile is released at base attack speed, for champions not in `timings.json`. */

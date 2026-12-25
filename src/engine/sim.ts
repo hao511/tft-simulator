@@ -13,6 +13,7 @@ import {
   type Point,
   pointOf,
   quickestGoals,
+  span,
 } from './hex.ts';
 import { kitFor } from './kits/index.ts';
 import type { Recorder } from './recorder.ts';
@@ -763,7 +764,7 @@ export class Sim {
     u.move = null;
     m.done?.();
     // Take a fresh look around after every hex.
-    if (!m.dash && u.target && distance(u.cell, u.target.cell) > u.range) u.target = this.pickTarget(u) ?? u.target;
+    if (!m.dash && u.target && !this.reaches(u, u.target)) u.target = this.pickTarget(u) ?? u.target;
     return m.dash ? 0 : (m.p - 1) * length;
   }
 
@@ -772,13 +773,14 @@ export class Sim {
     if (this.t < u.stuckUntil || u.has('root')) return;
     const blocked = (c: number) => this.grid[c] !== null;
     const around = this.rng.shuffle(NEIGHBORS[u.cell]!);
-    let step = nextStep(u.cell, u.target!.cell, u.range, blocked, around);
+    const reach = u.range + RULES.attackReach;
+    let step = nextStep(u.cell, u.target!.cell, reach, blocked, around);
     if (step < 0) {
       // The way is blocked: go for somebody else who can be reached.
       const other = this.pickOnFoot(u);
       if (other) {
         u.target = other;
-        step = nextStep(u.cell, other.cell, u.range, blocked, around);
+        step = nextStep(u.cell, other.cell, reach, blocked, around);
       }
     }
     if (step < 0) {
@@ -792,6 +794,11 @@ export class Sim {
   }
 
   // ---- targeting ---------------------------------------------------------------------------
+
+  /** Whether `u` can attack `x` from where it stands, or from another cell. */
+  reaches(u: Unit, x: Unit, range = u.range, from = u.cell): boolean {
+    return span(from, x.cell) <= range + RULES.attackReach;
+  }
 
   private attackable(u: Unit): Unit[] {
     return this.foes(u).filter((x) => !x.has('shroud'));
@@ -808,14 +815,14 @@ export class Sim {
   private pickInRange(u: Unit): Unit | null {
     return this.closestOf(
       u,
-      this.attackable(u).filter((x) => distance(u.cell, x.cell) <= u.range),
+      this.attackable(u).filter((x) => this.reaches(u, x)),
     );
   }
 
   private pickOnFoot(u: Unit): Unit | null {
     const foes = this.attackable(u);
     const cells = foes.map((x) => x.cell);
-    const near = quickestGoals(u.cell, cells, u.range, (c) => this.grid[c] !== null);
+    const near = quickestGoals(u.cell, cells, u.range + RULES.attackReach, (c) => this.grid[c] !== null);
     return this.closestOf(
       u,
       near.map((i) => foes[i]!),
@@ -861,7 +868,7 @@ export class Sim {
       return;
     }
     // A target that left attack range is only followed when nobody else is in range.
-    if (distance(u.cell, t.cell) > u.range) u.target = this.pickInRange(u) ?? t;
+    if (!this.reaches(u, t)) u.target = this.pickInRange(u) ?? t;
   }
 
   // ---- actions -----------------------------------------------------------------------------
@@ -895,7 +902,7 @@ export class Sim {
       u.windingUp = false;
       return;
     }
-    const inRange = distance(u.cell, t.cell) <= u.range;
+    const inRange = this.reaches(u, t);
     if (u.windingUp) {
       if (!inRange) {
         u.windingUp = false;
@@ -921,7 +928,7 @@ export class Sim {
     if (u.def.role && u.def.role.resource !== 'Mana') return false;
     if (kit.canCast && !kit.canCast(u)) return false;
     if (kit.castRange === Number.POSITIVE_INFINITY) return true;
-    return u.target !== null && distance(u.cell, u.target.cell) <= (kit.castRange ?? u.range);
+    return u.target !== null && this.reaches(u, u.target, kit.castRange);
   }
 
   beginCast(u: Unit, free = false): void {

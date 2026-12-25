@@ -249,10 +249,13 @@ export const cost3: Record<string, Kit> = {
       if (landing !== null && gap(pointOf(landing), t.pos) < 2.2) sim.displace(t, landing);
       if (!sim.grid[spot]) sim.dash(u, spot);
       for (const x of hits) stun(u, x, u.row('StunDuration'));
-      sim.after(0.35, () => {
+      sim.after(0.45, () => {
+        if (u.alive) for (const x of hits) if (x.targetable) physical(u, x);
+      });
+      // "Nearby" are all enemies that can attack him from where they stand, even from the back row.
+      sim.after(1, () => {
         if (!u.alive) return;
-        for (const x of hits) if (x.targetable) physical(u, x);
-        for (const x of sim.foesNear(u, u.cell, 2)) sim.cc(u, x, 'taunt', 2);
+        for (const x of sim.foes(u)) if (!x.disabled && sim.reaches(x, u)) sim.cc(u, x, 'taunt', 2);
       });
     },
   },
