@@ -1,10 +1,13 @@
+import type { CompUnit } from '../data/comps.ts';
 import type { GameData, ItemDef, UnitDef } from '../data/types.ts';
-import { TRAITS } from '../engine/effects/traits.ts';
-import { countTraits, resolveTeam } from '../engine/roster.ts';
-import type { Scenario, TeamSetup } from '../engine/scenario.ts';
-import { addUnit, type Side } from '../state/edit.ts';
+import { emptyTeam, type Scenario } from '../engine/scenario.ts';
+import { arrange, type CompList, teamTraits } from '../state/comps.ts';
+import { type Side, setTeam } from '../state/edit.ts';
 
-/** Builds believable boards out of whatever the current set offers, so it never goes out of date. */
+/**
+ * Boards to try the simulator with. They are strong comps of the patch. While there are none, as
+ * in the first hours of a new set, believable ones are built out of whatever the set offers.
+ */
 
 const roll = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
 const isTank = (u: UnitDef): boolean => u.role?.cls === 'Tank' || (u.role?.cls === 'Fighter' && u.stats.range <= 1);
@@ -12,13 +15,13 @@ const isTank = (u: UnitDef): boolean => u.role?.cls === 'Tank' || (u.role?.cls =
 /** Sum of reached breakpoints, which is what a player tries to maximize. */
 function synergy(units: UnitDef[], data: GameData): number {
   const team = {
+    ...emptyTeam(),
     units: units.map((u) => ({ uid: u.id, id: u.id, star: 1, row: 0, col: 0, items: [] })),
-    augments: [],
-    traitBonus: {},
-    params: {},
-  } as unknown as TeamSetup;
-  const counted = countTraits(team, resolveTeam(team, data), data, (id) => TRAITS[id]?.count);
-  return counted.reduce((s, t) => s + (t.trait.unique ? 0.3 : t.tier * 1.5) + (t.tier ? 0 : 0.1 * t.count), 0);
+  };
+  return teamTraits(team, data).reduce(
+    (s, t) => s + (t.trait.unique ? 0.3 : t.tier * 1.5) + (t.tier ? 0 : 0.1 * t.count),
+    0,
+  );
 }
 
 function pickUnits(data: GameData, size: number): UnitDef[] {
@@ -51,29 +54,41 @@ function pickItems(data: GameData, u: UnitDef, n: number): string[] {
   return pool.slice(0, n).map((i) => i.id);
 }
 
-/** Fills one side with a random board. */
-export function randomTeam(data: GameData, s: Scenario, side: Side): void {
-  const team = s.teams[side];
-  team.units = [];
-  team.augments = [];
-  team.params = {};
-  team.traitBonus = {};
-  const units = pickUnits(data, Math.max(3, Math.min(10, team.level)));
+function invent(data: GameData, size: number): CompUnit[] {
+  const units = pickUnits(data, size);
   const byWorth = [...units].sort((a, b) => b.cost - a.cost);
-  const holders = [byWorth.find((u) => !isTank(u)), byWorth.find(isTank), byWorth.filter((u) => !isTank(u))[1]].filter(
-    (u) => u !== undefined,
-  );
-  for (const u of units.sort((a, b) => Number(isTank(b)) - Number(isTank(a)) || b.cost - a.cost)) {
-    addUnit(s, u, side, null);
-    const placed = team.units[team.units.length - 1];
-    if (placed && holders.includes(u)) placed.items = pickItems(data, u, 3);
-  }
+  const holders = [byWorth.find((u) => !isTank(u)), byWorth.find(isTank), byWorth.filter((u) => !isTank(u))[1]];
+  return units.map((u) => ({
+    id: u.id,
+    star: u.cost >= 5 ? 1 : 2,
+    items: holders.includes(u) ? pickItems(data, u, 3) : [],
+  }));
 }
 
-/** Two boards to try the simulator with. */
-export function exampleScenario(data: GameData, from: Scenario): Scenario {
+/** Fills one side with a random board, and not with the one it already has. */
+export function randomTeam(data: GameData, { comps }: CompList, s: Scenario, side: Side): void {
+  const team = s.teams[side];
+  const ids = (units: { id: string }[]) =>
+    units
+      .map((u) => u.id)
+      .sort()
+      .join();
+  const others = comps.filter((c) => ids(c.units) !== ids(team.units));
+  const units = others.length ? roll(others).units : invent(data, Math.max(3, Math.min(10, team.level)));
+  setTeam(s, side, { units: arrange(units, data) });
+}
+
+/** Two boards that give a close fight. */
+export function exampleScenario(data: GameData, list: CompList, from: Scenario): Scenario {
   const s = structuredClone(from);
-  randomTeam(data, s, 0);
-  randomTeam(data, s, 1);
+  if (list.matches.length) {
+    const match = roll(list.matches);
+    const first = roll([0, 1] as const);
+    setTeam(s, 0, { units: arrange(match[first]!.units, data) });
+    setTeam(s, 1, { units: arrange(match[1 - first]!.units, data) });
+  } else {
+    randomTeam(data, list, s, 0);
+    randomTeam(data, list, s, 1);
+  }
   return s;
 }

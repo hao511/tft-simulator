@@ -9,6 +9,8 @@ export const SOURCES = {
     `https://ddragon.leagueoflegends.com/cdn/${version}/img/${group}/${encodeURIComponent(file)}`,
   dakgg: (set: number, kind: 'champions' | 'traits' | 'items' | 'augments', lang: 'en' | 'zh-tw' = 'zh-tw') =>
     `https://tft.dakgg.io/api/v1/data/${kind}?hl=${lang}&season=set${set}`,
+  /** Boards of the last days in ranked games from Diamond up, grouped by similarity. */
+  comps: 'https://api.tft.tools/team-compositions/1/latest',
 };
 
 /** The set most champion ids of a Data Dragon release belong to. */

@@ -11,6 +11,10 @@ export const HOW_TO: Loc[] = [
     zh: '點選棋盤上的英雄，可以調整星級、裝備、生命、魔力、層數，以及該英雄專屬的設定。',
   },
   {
+    en: 'Boards at the top holds the strong comps of the patch and your own ones, ready to be put on either side.',
+    zh: '上方的「盤面」裡有本版本的強勢陣容，也能存下自己的常用組合，一鍵匯入任一方。',
+  },
+  {
     en: 'Traits, augments, level, player health and gold are set per side in the left column. Open a trait or augment with a gear to answer its questions.',
     zh: '左側可分別設定雙方的羈絆、強化符文、等級、玩家血量與金幣。有齒輪圖示的羈絆與符文可以展開細部設定。',
   },
@@ -55,6 +59,11 @@ export const CREDITS: { name: string; url: string; text: Loc }[] = [
     name: 'DAK.GG',
     url: 'https://dak.gg/tft',
     text: { en: 'cross-check for mid-patch changes', zh: '比對版本中的數值更新' },
+  },
+  {
+    name: 'tactics.tools',
+    url: 'https://tactics.tools/team-compositions',
+    text: { en: 'match statistics behind the strong comps', zh: '強勢陣容的對戰統計' },
   },
   {
     name: 'Riot Data Dragon',

@@ -153,7 +153,7 @@ export const MESSAGES = m({
   swapSides: { en: 'Swap sides', zh: '交換雙方' },
   mirror: { en: 'Copy your board to the opponent', zh: '將我方盤面複製給敵方' },
   clearSide: { en: 'Clear', zh: '清空' },
-  randomBoard: { en: 'Random board', zh: '隨機盤面' },
+  randomComp: { en: 'Random comp', zh: '隨機陣容' },
   emptyBoard: { en: 'Start by adding champions from the list', zh: '從清單點選英雄開始布陣' },
   tryExample: { en: 'Load an example', zh: '載入範例盤面' },
 
@@ -237,6 +237,23 @@ export const MESSAGES = m({
   seconds: { en: '{n} s', zh: '{n} 秒' },
 
   // boards dialog
+  comps: { en: 'Comps', zh: '常用組合' },
+  myComps: { en: 'My comps', zh: '我的組合' },
+  noComps: {
+    en: 'Save a team to have it at hand for either side. Comps stay in this browser.',
+    zh: '把盤面上的隊伍存起來，之後就能一鍵匯入任一方。組合只會保存在這個瀏覽器中。',
+  },
+  compName: { en: 'Name of the comp', zh: '組合名稱' },
+  saveSide: { en: 'Save {side}', zh: '儲存{side}' },
+  strongComps: { en: 'Strong comps of this patch', zh: '本版本強勢陣容' },
+  strongCompsFrom: {
+    en: 'Ranked games of the last days, Diamond and above. Updated daily, last on {date}. Source:',
+    zh: '近幾天鑽石以上積分對戰的統計，每天更新，最近一次是 {date}。資料來源：',
+  },
+  noStrongComps: { en: 'There are no statistics for this set yet.', zh: '這個賽季還沒有統計資料。' },
+  avgPlace: { en: 'Average place {n}', zh: '平均名次 {n}' },
+  useComp: { en: '{name}: use for {side}', zh: '{name}：匯入{side}' },
+  filesAndCodes: { en: 'Files and codes', zh: '檔案與代碼' },
   loaded: { en: 'Loaded: {name}', zh: '已載入：{name}' },
   saveCurrent: { en: 'Save current boards', zh: '儲存目前盤面' },
   boardName: { en: 'Name', zh: '名稱' },

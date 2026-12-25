@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react';
 import type { GameData } from '../../data/types.ts';
 import { boardCell, pointOf } from '../../engine/hex.ts';
 import { useLang } from '../../i18n/index.ts';
+import { compsFor } from '../../state/comps.ts';
 import { removeUnit } from '../../state/edit.ts';
 import type { Preview } from '../../state/preview.ts';
 import { useStore } from '../../state/store.ts';
@@ -15,7 +16,7 @@ import { Bars, Portrait, placeAt } from './Token.tsx';
 /** The board while it is being set up. */
 export function EditBoard({ data, preview }: { data: GameData; preview: Preview }) {
   const { t, loc } = useLang();
-  const { scenario, selected, spot, select, setSpot, setTab, edit, replaceScenario } = useStore();
+  const { comps, scenario, selected, spot, select, setSpot, setTab, edit, replaceScenario } = useStore();
   const over = useDrag((s) => s.over);
   const dragged = useDrag((s) => (s.payload?.kind === 'unit' ? s.payload.uid : null));
   const empty = scenario.teams.every((x) => !x.units.length);
@@ -97,7 +98,7 @@ export function EditBoard({ data, preview }: { data: GameData; preview: Preview 
           <button
             type="button"
             className="button"
-            onClick={() => replaceScenario(exampleScenario(data, useStore.getState().scenario))}
+            onClick={() => replaceScenario(exampleScenario(data, compsFor(comps, data), scenario))}
           >
             {t('tryExample')}
           </button>

@@ -1,4 +1,4 @@
-import type { Scenario } from '../engine/scenario.ts';
+import type { Scenario, TeamSetup } from '../engine/scenario.ts';
 
 /** Small wrapper around `localStorage`, which can be missing or full. */
 const PREFIX = 'tft-simulator:';
@@ -35,3 +35,16 @@ export const readSaves = (): Save[] => {
   return Array.isArray(list) ? list.filter((x) => x?.id && x.scenario) : [];
 };
 export const writeSaves = (list: Save[]): boolean => write('saves', list);
+
+/** One team the player wants at hand. */
+export interface SavedComp {
+  id: string;
+  name: string;
+  team: TeamSetup;
+}
+
+export const readComps = (): SavedComp[] => {
+  const list = read<SavedComp[]>('comps');
+  return Array.isArray(list) ? list.filter((x) => x?.id && Array.isArray(x.team?.units)) : [];
+};
+export const writeComps = (list: SavedComp[]): boolean => write('comps', list);

@@ -552,6 +552,104 @@
   border: 1px solid var(--cost);
 }
 
+.comps {
+  display: grid;
+  gap: 6px;
+}
+.comp {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 9px 12px;
+  padding: 8px 12px 14px;
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+.comp > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.comp .muted {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.comp-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 4px;
+}
+.comp-units > span {
+  position: relative;
+  width: 40px;
+}
+.comp-art {
+  display: block;
+  height: 40px;
+  border: 2px solid var(--cost);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.comp-units .stars {
+  position: absolute;
+  inset: -5px 0 auto;
+  font-size: 11px;
+  line-height: 1;
+  text-align: center;
+  text-shadow:
+    0 0 3px var(--ink),
+    0 0 2px var(--ink),
+    0 1px 1px var(--ink);
+}
+.comp-items {
+  position: absolute;
+  inset: auto -2px -7px;
+  display: flex;
+  justify-content: center;
+  gap: 1px;
+}
+.comp-items .art {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--ink);
+  font-size: 6px;
+}
+.comp-actions {
+  grid-area: 1 / 2 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.comp-actions .button {
+  color: var(--team);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--team-fill);
+}
+.comp-actions .button:hover {
+  color: var(--ink);
+  background: var(--team);
+}
+@media (max-width: 560px) {
+  .comp-units {
+    grid-column: 1 / -1;
+  }
+  .comp-units > span {
+    width: 32px;
+  }
+  .comp-art {
+    height: 32px;
+  }
+  .comp-items .art {
+    width: 11px;
+    height: 11px;
+  }
+  .comp-actions {
+    grid-area: 1 / 2;
+  }
+}
+
 .how-to {
   display: grid;
   gap: 6px;

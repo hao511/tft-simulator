@@ -7,32 +7,52 @@ import { readSaves, type Save, writeSaves } from '../state/persist.ts';
 import { exportPlanner, importPlanner } from '../state/planner.ts';
 import type { Preview } from '../state/preview.ts';
 import { useStore } from '../state/store.ts';
-import { costClass, IconButton, UnitArt } from './common.tsx';
+import { Comps } from './Comps.tsx';
+import { costClass, IconButton, Tabs, UnitArt } from './common.tsx';
 import { Icon } from './icons.tsx';
 import { Dialog } from './overlays.tsx';
 
-/** Saved boards, files and Team Planner codes. */
+/** Comps, saved boards, files and Team Planner codes. */
 export function BoardsDialog({ data, preview }: { data: GameData; preview: Preview }) {
   const { t } = useLang();
   const { setDialog } = useStore();
+  const [tab, setTab] = useState<'comps' | 'saves' | 'files'>('comps');
   const close = () => setDialog(null);
   return (
     <Dialog title={t('boards')} onClose={close}>
-      <Saves data={data} preview={preview} onDone={close} />
-      <Files onDone={close} />
-      <Planner data={data} preview={preview} onDone={close} />
+      <Tabs
+        value={tab}
+        label={t('boards')}
+        onChange={setTab}
+        tabs={[
+          { value: 'comps', label: t('comps') },
+          { value: 'saves', label: t('savedBoards') },
+          { value: 'files', label: t('filesAndCodes') },
+        ]}
+      />
+      {tab === 'comps' && <Comps data={data} onOpen={openBoards} />}
+      {tab === 'saves' && <Saves data={data} preview={preview} />}
+      {tab === 'files' && (
+        <>
+          <Files />
+          <Planner data={data} preview={preview} onDone={close} />
+        </>
+      )}
     </Dialog>
   );
 }
 
 /** Loads boards and goes back to the editor. */
-function openBoards(scenario: Scenario): void {
-  const { replaceScenario, setMode } = useStore.getState();
+function openBoards(scenario: Scenario, name: string): void {
+  const { notify, replaceScenario, setDialog, setMode } = useStore.getState();
+  // Entries that had to be left out are more important than the name and replace this message.
+  notify('loaded', { name });
   setMode('edit');
   replaceScenario(scenario);
+  setDialog(null);
 }
 
-function Saves({ data, preview, onDone }: { data: GameData; preview: Preview; onDone: () => void }) {
+function Saves({ data, preview }: { data: GameData; preview: Preview }) {
   const { t, loc, lang } = useLang();
   const { scenario, entry, notify } = useStore();
   const [saves, setSaves] = useState(readSaves);
@@ -51,7 +71,6 @@ function Saves({ data, preview, onDone }: { data: GameData; preview: Preview; on
   const date = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-TW' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   return (
     <section>
-      <h3>{t('savedBoards')}</h3>
       <form
         className="inline-form"
         onSubmit={(e) => {
@@ -83,15 +102,7 @@ function Saves({ data, preview, onDone }: { data: GameData; preview: Preview; on
       <ul className="saves">
         {saves.map((s) => (
           <li key={s.id}>
-            <button
-              type="button"
-              className="save"
-              onClick={() => {
-                openBoards(s.scenario);
-                notify('loaded', { name: s.name });
-                onDone();
-              }}
-            >
+            <button type="button" className="save" onClick={() => openBoards(s.scenario, s.name)}>
               <strong>{s.name}</strong>
               <span className="muted">
                 {date.format(new Date(s.savedAt))} · {t('patch')} {s.patch}
@@ -125,7 +136,7 @@ function Saves({ data, preview, onDone }: { data: GameData; preview: Preview; on
 
 const FILE_KIND = 'tft-simulator';
 
-function Files({ onDone }: { onDone: () => void }) {
+function Files() {
   const { t } = useLang();
   const { scenario, entry, notify } = useStore();
   const input = useRef<HTMLInputElement>(null);
@@ -143,9 +154,7 @@ function Files({ onDone }: { onDone: () => void }) {
       const x = JSON.parse(await file.text()) as { scenario?: Scenario } & Partial<Scenario>;
       const found = (x.scenario ?? x) as Scenario;
       if (!Array.isArray(found.teams) || found.teams.length !== 2) throw new Error('No teams');
-      openBoards(found);
-      notify('loaded', { name: file.name });
-      onDone();
+      openBoards(found, file.name);
     } catch {
       notify('importFailed', undefined, true);
     }

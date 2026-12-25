@@ -15,10 +15,10 @@ flowchart LR
 | `src/data`    | Fetching, normalizing and cross-checking game data. Runs in Node and in the browser.                                                    |
 | `src/engine`  | The fight itself. Plain TypeScript without dependencies; the same code runs in the page, in a worker, in tests and on the command line. |
 | `src/worker`  | Runs series of fights off the main thread.                                                                                              |
-| `src/state`   | Application state: loaded patch, boards, undo history, replay clock, saves, share links.                                                |
+| `src/state`   | Application state: loaded patch, boards, comps, undo history, replay clock, saves, share links.                                         |
 | `src/ui`      | React components. `board/` draws the hexes, `results/` everything next to a replay.                                                     |
 | `src/i18n`    | Interface texts in English and Traditional Chinese. Names and descriptions come with the data.                                          |
-| `public/data` | Snapshots of each patch, the manifest that lists them, and hand-made corrections.                                                       |
+| `public/data` | Snapshots of each patch, the manifest that lists them, the strong comps of the day, and hand-made corrections.                          |
 | `scripts`     | Command line tools, see [CONTRIBUTING](../CONTRIBUTING.md#commands).                                                                    |
 | `tests`       | Unit tests, plus a run of every champion, trait, item and augment of every snapshot.                                                    |
 

@@ -29,7 +29,7 @@ The command line tools run the TypeScript files directly, there is nothing to co
 | `npm run typecheck`                  | Checks types                                                                    |
 | `npm run build`                      | Checks types and builds the static site into `dist/`                            |
 | `npm run sim -- board.json`          | Simulates a board on the command line                                           |
-| `npm run data:update`                | Fetches the current patch (`-- --dry` only reports)                             |
+| `npm run data:update`                | Fetches the current patch and the strong comps (`-- --dry` only reports)        |
 | `npm run data:check`                 | Lists content without a script and scripts that no longer match the data        |
 | `npm run data:inspect -- unit Annie` | Prints description, tunables and formulas of a champion, trait, item or augment |
 | `npm run data:timings`               | Reads attack timings for a new set                                              |

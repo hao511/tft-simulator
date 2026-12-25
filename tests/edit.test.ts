@@ -13,6 +13,7 @@ import {
   occupant,
   removeItem,
   removeUnit,
+  setTeam,
   toggleAugment,
 } from '../src/state/edit.ts';
 import { champion, gameData, item, placed, scenario } from './helpers.ts';
@@ -117,6 +118,40 @@ describe('copies', () => {
     removeUnit(s, a.uid);
     expect(s.teams[0].units).toHaveLength(0);
     expect(s.teams[0].params.Band).toEqual({ biases: [] });
+  });
+});
+
+describe('ready-made teams', () => {
+  it('replace the champions and what belonged to them, but not the player', () => {
+    const s = scenario([placed('Melee', 0, 0)], [placed('Ranged', 3, 3)]);
+    Object.assign(s.teams[0], {
+      level: 1,
+      health: 30,
+      gold: 7,
+      augments: ['A'],
+      params: { A: {} },
+      traitBonus: { Band: 1 },
+    });
+    const next = [placed('Ranged', 3, 0), placed('Ranged', 3, 1)];
+    setTeam(s, 0, { units: next });
+    expect(s.teams[0]).toMatchObject({ level: 2, health: 30, gold: 7, augments: [], params: {}, traitBonus: {} });
+    expect(s.teams[0].units.map((u) => [u.id, u.row, u.col])).toEqual([
+      ['Ranged', 3, 0],
+      ['Ranged', 3, 1],
+    ]);
+    expect(s.teams[0].units[0]!.uid).not.toBe(next[0]!.uid);
+    expect(s.teams[1].units).toHaveLength(1);
+    setTeam(s, 1, { units: [], health: 55 });
+    expect(s.teams[1]).toMatchObject({ units: [], health: 55 });
+  });
+
+  it('make room for opponents that crossed the middle in a recorded fight', () => {
+    const s = scenario([], [placed('Melee', -1, 3), placed('Melee', -1, 2)]);
+    setTeam(s, 0, { units: [placed('Melee', 0, 3), placed('Ranged', 0, 4), placed('Ranged', 3, 0)] });
+    expect(s.teams[0].units).toHaveLength(3);
+    expect(new Set(cells(s)).size).toBe(5);
+    expect(s.teams[0].units.every((u) => u.row >= 0)).toBe(true);
+    expect(s.teams[0].units[2]).toMatchObject({ row: 3, col: 0 });
   });
 });
 

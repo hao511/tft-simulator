@@ -1,5 +1,5 @@
 import type { GameData, ItemDef, UnitDef } from '../data/types.ts';
-import { boardCell, COLS } from '../engine/hex.ts';
+import { BY_DISTANCE, boardCell, COLS, toBoard } from '../engine/hex.ts';
 import { newUid, type Scenario, type TeamSetup, type UnitSetup } from '../engine/scenario.ts';
 
 /** Changes to a scenario. All of them modify the draft they are given. */
@@ -179,7 +179,23 @@ const fresh = (t: TeamSetup): TeamSetup => {
   return copy;
 };
 
-/** Gives the opponent the same board. */
-export function mirrorTeam(s: Scenario): void {
-  s.teams[1] = fresh(s.teams[0]);
+/**
+ * Replaces a side with a ready-made team. Level, health and gold stay unless the team comes with
+ * its own, everything that belonged to the old champions goes.
+ */
+export function setTeam(s: Scenario, side: Side, team: Partial<TeamSetup> & Pick<TeamSetup, 'units'>): void {
+  const { units, ...rest } = fresh({ ...s.teams[side], augments: [], params: {}, traitBonus: {}, ...team });
+  s.teams[side] = { ...rest, units: [] };
+  for (const u of units) {
+    // Boards from a recorded moment can have champions in the way. The next free hex does as well.
+    const wanted = boardCell(side, u.row, u.col);
+    const at = BY_DISTANCE[wanted]!.map((cell) => ({ cell, side, ...toBoard(side, cell) })).find(
+      (x) => (x.cell === wanted || x.row >= 0) && !occupant(s, x),
+    );
+    if (at) s.teams[side].units.push({ ...u, row: at.row, col: at.col });
+  }
+  raiseLevel(s.teams[side]);
 }
+
+/** Gives the opponent the same board. */
+export const mirrorTeam = (s: Scenario): void => setTeam(s, 1, s.teams[0]);

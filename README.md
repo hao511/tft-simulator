@@ -11,6 +11,7 @@ TFT has no replays and no custom games, so a fight cannot be looked at twice, le
 ## What it does
 
 - **Set up everything that matters.** Both boards, star levels up to 4, items, emblems, augments, trait breakpoints, level, stage, player health and gold. Champions can start with less health, more mana, permanent stacks or any other extra attribute, and effects that depend on earlier rounds ask for the numbers they need.
+- **Start from strong comps.** The Boards dialog has the best comps of the last days with their usual items and star levels, refreshed every day. One click puts one on either side, next to comps of your own.
 - **Watch the fight.** Play it at up to 4× speed, scrub through it, or go step by step. Damage by source, a combat log and the live attributes of every champion are next to the board.
 - **Change the past.** Stop anywhere and continue editing from that moment.
 - **Get a win rate.** Hundreds of fights take about a second. Every one of them can be opened and watched, and the same boards with the same seed always give the same fight.
@@ -48,7 +49,7 @@ npm run sim -- "https://…/#s=…" --json
 ## Following the live game
 
 - **In the browser.** The app asks the public data sources for newer numbers when it starts, so an open tab picks up a patch or a mid-patch balance change on its own.
-- **In the repository.** A [scheduled workflow](.github/workflows/update-data.yml) does the same every four hours. It stores each version as a snapshot, runs the tests against it and publishes the app again. Older patches stay available in the patch menu.
+- **In the repository.** A [scheduled workflow](.github/workflows/update-data.yml) does the same every four hours. It stores each version as a snapshot, refreshes the strong comps once a day, runs the tests and publishes the app again. Older patches stay available in the patch menu.
 - **What needs a human.** Numbers, texts, new items and trait breakpoints update themselves. An effect that works differently after a patch needs a small change to its script, and the workflow opens an issue that lists those. Champions without a script fall back to an interpreter that reads their description.
 
 [docs/DATA.md](docs/DATA.md) explains the sources and how the numbers are checked.
@@ -75,6 +76,7 @@ Corrections are very welcome, from a single number to a whole trait. [CONTRIBUTI
 
 - [MetaTFT](https://www.metatft.com/) for champion, trait, item and augment data
 - [DAK.GG](https://dak.gg/tft) for cross-checking mid-patch changes
+- [tactics.tools](https://tactics.tools/team-compositions) for the match statistics behind the strong comps
 - [Riot Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) for official names and artwork
 - [CommunityDragon](https://www.communitydragon.org/) for attack timings and projectile speeds
 - [TFTraits](https://tftraits.com/) for the length of casts and the growth of the Rock Idol, which are rounded here

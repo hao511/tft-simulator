@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { RULES } from '../engine/rules.ts';
 import { useLang } from '../i18n/index.ts';
-import { mirrorTeam, type Side } from '../state/edit.ts';
+import { compsFor } from '../state/comps.ts';
+import { mirrorTeam, type Side, setTeam } from '../state/edit.ts';
 import { SPEEDS, usePlayer } from '../state/player.ts';
 import type { Watched } from '../state/runner.ts';
 import { useStore } from '../state/store.ts';
@@ -13,7 +14,7 @@ import { Icon } from './icons.tsx';
 /** Stage, seed and the buttons that start a fight. */
 export function EditBar() {
   const { t } = useLang();
-  const { data, scenario, edit, seed, setSeed, fight, startSeries, side } = useStore();
+  const { data, comps, scenario, edit, seed, setSeed, fight, startSeries, side } = useStore();
   const ready = scenario.teams.every((x) => x.units.length);
   const busy = scenario.teams.some((x) => x.units.length || x.augments.length);
   return (
@@ -71,8 +72,8 @@ export function EditBar() {
       <div className="control-group tools">
         <IconButton
           icon="dice"
-          label={`${side ? t('enemy') : t('you')} · ${t('randomBoard')}`}
-          onClick={() => data && edit((s) => randomTeam(data, s, side))}
+          label={`${side ? t('enemy') : t('you')} · ${t('randomComp')}`}
+          onClick={() => data && edit((s) => randomTeam(data, compsFor(comps, data), s, side))}
         />
         <IconButton
           icon="swap"
@@ -115,13 +116,7 @@ function ClearButton({ side }: { side: Side }) {
       label={`${t('clearSide')} · ${side ? t('enemy') : t('you')}`}
       disabled={!team.units.length && !team.augments.length}
       onClick={() => {
-        edit((s) => {
-          const x = s.teams[side];
-          x.units = [];
-          x.augments = [];
-          x.params = {};
-          x.traitBonus = {};
-        });
+        edit((s) => setTeam(s, side, { units: [] }));
         select(null);
       }}
     />

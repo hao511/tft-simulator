@@ -1,3 +1,4 @@
+import type { CompFile } from '../data/comps.ts';
 import type { OverrideFile } from '../data/hotfix.ts';
 import { reconcileWithDakgg } from '../data/hotfix.ts';
 import { contentHash, type Fetched, fetchLive, sanityCheck } from '../data/live.ts';
@@ -27,6 +28,11 @@ async function getJson(url: string, optional = false): Promise<Fetched | null> {
 export async function loadManifest(): Promise<Manifest> {
   const { body } = (await getJson(`${BASE}manifest.json`))!;
   return body as Manifest;
+}
+
+/** The strong comps of the day. Everything else works without them. */
+export async function loadComps(): Promise<CompFile | null> {
+  return ((await getJson(`${BASE}comps.json`, true))?.body as CompFile | undefined) ?? null;
 }
 
 export async function loadVersion(entry: ManifestEntry): Promise<GameData> {

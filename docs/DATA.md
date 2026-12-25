@@ -8,10 +8,11 @@ Everything the simulator knows about a patch is in one file such as `public/data
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | [MetaTFT](https://www.metatft.com/) exports                              | Champions, abilities with their formulas, traits, items, augments, role rules. English and Traditional Chinese, for the live game and the PBE. |
 | [DAK.GG](https://dak.gg/tft)                                             | Cross-check. Its pages change right after a mid-patch update, the export does not.                                                             |
+| [tactics.tools](https://tactics.tools/team-compositions)                 | Strong comps of the last days, see [below](#strong-comps).                                                                                     |
 | [Riot Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) | Which set is live, official Traditional Chinese names, images.                                                                                 |
 | [CommunityDragon](https://www.communitydragon.org/)                      | Release times and projectile speeds of basic attacks (`src/data/timings.json`).                                                                |
 
-All of them are public and need no key. Please keep the number of requests low: a check for updates makes two small requests and only downloads the rest when something changed.
+All of them are public and need no key. Please keep the number of requests low: a check for updates makes two small requests and only downloads the rest when something changed. The strong comps take a single request per day, made by the workflow and never by visitors.
 
 ## How a snapshot is made
 
@@ -41,6 +42,19 @@ The first value of a point is a star level for champions, a breakpoint for trait
 
 `npm run data:inspect -- unit Annie` prints everything a snapshot contains about a champion, and `trait`, `item` or `augment` do the same for the rest. It is the quickest way to find the names a script needs.
 
+## Strong comps
+
+`public/data/comps.json` holds the comps that the Boards dialog offers. `pickComps` in `src/data/comps.ts` takes them from the statistics of ranked games from Diamond up, where similar final boards form a group:
+
+- Groups that make up less than 0.5% of all boards are left out. Of the rest, the twelve with the best average placement stay.
+- A group is represented by its most common board without emblems. Champions get the star level they usually have in that group.
+- The three champions that hold full builds most often get their most common pair of items, and the item that is most often combined with both.
+- The statistics do not know positions, so `arrange` in `src/state/comps.ts` puts everybody where players usually have them: tanks in the middle of the front row, melee damage dealers behind them, champions with range in the last row and those with items in its corners.
+
+`matches` lists the pairs that win between 30% and 70% of 40 simulated fights against each other. **Load an example** picks one of these, because most pairs of comps are not close.
+
+The file is replaced on the first run of each day (UTC) and whenever the game data changes. When there are not enough games yet, as on the day of a patch, or the source does not answer, the previous comps stay. The app leaves out comps with champions or items that the loaded patch does not have.
+
 ## Correcting a number by hand
 
 When the sources are wrong, add the right number to `public/data/overrides.json` and say where it comes from:
@@ -58,11 +72,11 @@ When the sources are wrong, add the right number to `public/data/overrides.json`
 
 ## Updating
 
-- `npm run data:update` does everything above and writes a new snapshot if there is one. With `-- --dry` it only reports.
+- `npm run data:update` does everything above and writes a new snapshot if there is one, and new comps once a day. With `-- --dry` it only reports.
 - `npm run data:check` compares the scripts with the data: content without a script, tunables that a script asks for but the patch does not have, effects that are worded differently than in the patch before, and anything that crashes.
 - `npm run data:timings` reads attack timings again. It is only needed when a set brings new champions.
 
-The workflow [`update-data.yml`](../.github/workflows/update-data.yml) runs the first two every four hours, tests the result, commits it and opens an issue when a script needs attention. The app does not depend on it: every browser makes the same check when the page is opened, and keeps newer data in its own cache.
+The workflow [`update-data.yml`](../.github/workflows/update-data.yml) runs the first two every four hours, tests the result, commits it and opens an issue when a script needs attention or the comps have not changed for days. The app does not depend on it: every browser makes the same check when the page is opened, and keeps newer data in its own cache.
 
 ### A new set
 

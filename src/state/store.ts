@@ -1,10 +1,11 @@
 import { create } from 'zustand';
+import type { CompFile } from '../data/comps.ts';
 import type { GameData, Manifest, ManifestEntry } from '../data/types.ts';
 import { emptySeries, type SeriesResult } from '../engine/results.ts';
 import { cleanScenario, emptyScenario, type Scenario } from '../engine/scenario.ts';
 import type { Lang } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/messages.ts';
-import { cachedLive, checkLive, LIVE_ID, loadManifest, loadVersion } from './data.ts';
+import { cachedLive, checkLive, LIVE_ID, loadComps, loadManifest, loadVersion } from './data.ts';
 import { findUnit, type Side, type Spot } from './edit.ts';
 import { scenarioAt } from './moment.ts';
 import { read, write } from './persist.ts';
@@ -39,6 +40,7 @@ interface State {
   /** The patch in use. */
   entry: ManifestEntry | null;
   data: GameData | null;
+  comps: CompFile | null;
   updating: boolean;
   init: () => Promise<void>;
   openVersion: (id: string) => Promise<void>;
@@ -144,11 +146,12 @@ export const useStore = create<State>((set, get) => {
     manifest: null,
     entry: null,
     data: null,
+    comps: null,
     updating: false,
     async init() {
       set({ status: 'loading' });
       try {
-        const manifest = await loadManifest();
+        const [manifest, comps] = await Promise.all([loadManifest(), loadComps()]);
         const shared = /^#s=(.+)$/.exec(location.hash);
         const link = shared ? await decodeShare(shared[1]!) : null;
         if (shared) history.replaceState(null, '', location.pathname + location.search);
@@ -160,7 +163,7 @@ export const useStore = create<State>((set, get) => {
         const entry = wanted ?? cached?.entry ?? manifest.versions.find((v) => v.id === manifest.latest);
         if (!entry) throw new Error('The manifest is empty');
         const data = cached && entry === cached.entry ? cached.data : await loadVersion(entry);
-        set({ manifest });
+        set({ manifest, comps });
         adopt(data, entry);
         if (link) {
           set({ seed: link.seed ?? null });

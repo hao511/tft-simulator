@@ -1,6 +1,7 @@
 /**
  * Pulls the current patch from the public data sources and stores it as a snapshot under
- * public/data. Safe to run at any time: nothing is written unless the game data changed.
+ * public/data, together with the strong comps of the day. Safe to run at any time: nothing is
+ * written unless the game data changed or a new day has begun.
  *
  *   npm run data:update            check the live game and the PBE preview
  *   npm run data:update -- --dry   report what would change without writing
@@ -8,10 +9,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { CompFile } from '../src/data/comps.ts';
 import type { OverrideFile } from '../src/data/hotfix.ts';
 import { contentHash, type Fetched, fetchLive, sanityCheck } from '../src/data/live.ts';
 import type { GameData, Manifest } from '../src/data/types.ts';
 import { DATA_SCHEMA } from '../src/data/types.ts';
+import { fetchComps } from './comps.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'data');
 const dry = process.argv.includes('--dry');
@@ -36,15 +39,21 @@ async function getJson(url: string, optional = false): Promise<Fetched | null> {
   }
 }
 
-function readManifest(): Manifest {
+function read<T>(file: string, otherwise: T): T {
   try {
-    return JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
+    return JSON.parse(readFileSync(join(root, file), 'utf8'));
   } catch {
-    return { schema: DATA_SCHEMA, latest: '', versions: [] };
+    return otherwise;
   }
 }
 
-const manifest = readManifest();
+/** One comp per line, so that a commit shows which of them changed. */
+function printComps({ comps, ...rest }: CompFile): string {
+  const lines = comps.map((c) => `  ${JSON.stringify(c)}`).join(',\n');
+  return `${JSON.stringify(rest).slice(0, -1)},"comps":[\n${lines}\n]}\n`;
+}
+
+const manifest = read<Manifest>('manifest.json', { schema: DATA_SCHEMA, latest: '', versions: [] });
 if (manifest.schema !== DATA_SCHEMA) manifest.versions = [];
 manifest.schema = DATA_SCHEMA;
 
@@ -104,3 +113,16 @@ else if (manifest.versions.some((v) => v.channel === 'pbe')) {
 
 if (changed && !dry) writeFileSync(join(root, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(changed ? `Latest is ${manifest.latest}` : 'Already up to date');
+
+// Comps change with the meta and not only with the patch. The app gets by with those of yesterday,
+// so a source that is down is no reason to hold back new game data.
+const { updated } = read<Partial<CompFile>>('comps.json', {});
+if (dry || changed || updated !== new Date().toISOString().slice(0, 10)) {
+  try {
+    const comps = await fetchComps(getJson, live.data);
+    if (!dry) writeFileSync(join(root, 'comps.json'), printComps(comps));
+    console.log(`Strong comps of ${comps.updated}: ${comps.comps.length}, ${comps.matches.length} close matches`);
+  } catch (err) {
+    console.log(`Keeping the strong comps of ${updated ?? 'nowhere'}: ${err instanceof Error ? err.message : err}`);
+  }
+}
