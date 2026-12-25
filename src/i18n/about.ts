@@ -44,8 +44,12 @@ export const ACCURACY: Loc[] = [
     zh: '數值、羈絆、裝備與符文皆取自正式服資料，並隨版本更新；戰鬥規則依照 Riot 的更新公告。',
   },
   {
-    en: 'The game does not publish cast times, movement details or target tie-breaks, so those are estimates. Expect win rates to be close, not exact.',
-    zh: '官方沒有公開施放時間、移動細節與同距離目標的選擇方式，這些部分為估計值，因此勝率會接近但不會與實戰完全相同。',
+    en: 'The game does not publish cast times, movement details or target tie-breaks, so those are estimates. The simulator is good at comparing versions of one board, such as other positions or items. A difference below about 20 points may not hold in the game.',
+    zh: '官方沒有公開施放時間、移動細節與同距離目標的選擇方式，這些部分為估計值。模擬器適合比較同一個盤面的不同版本，例如換站位或換裝備；勝率差距在 20 個百分點以內時，實戰不一定如此。',
+  },
+  {
+    en: 'It is weaker at telling which of two different comps is stronger. Compared with real matches it was right in 64% of the cases, where a coin would get 50%.',
+    zh: '拿來判斷兩套不同陣容誰比較強則較不可靠：和真實對戰統計相比，只有 64% 判斷正確（隨便猜是 50%）。',
   },
 ];
 
