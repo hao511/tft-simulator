@@ -4,9 +4,12 @@ import type { DamageInput } from '../sim.ts';
 import type { DamageType, Hit, Unit } from '../unit.ts';
 
 /**
- * How long casting takes. Exact cast times are not part of the public data, so abilities are
- * grouped by the length of their animation; without a group they use the defaults in `rules.ts`.
+ * How long casting takes. The export has no cast times. TFTraits lists them for the current set
+ * (https://tftraits.com/cast-timelines/), and abilities are grouped by the length given there:
+ * without a group they use the defaults in `rules.ts`. INSTANT abilities have no animation, so the
+ * champion keeps attacking.
  */
+export const INSTANT = { windup: 0, time: 0 };
 export const QUICK = { windup: 0.2, time: 0.5 };
 export const SLOW = { windup: 0.5, time: 1.5 };
 export const LONG = { windup: 0.5, time: 2 };

@@ -716,7 +716,7 @@ const general: Record<string, AugmentScript> = {
 
   DA_SeraphimsStaff: {
     apply: forHolders('DA_ArchangelsStaff', (u, n, { row }) => {
-      u.addLive((x) => (x.ap >= row('APThreshold') ? { regen: n * row('ManaPerSecond') } : {}));
+      u.addLive((x) => (x.ap >= row('APThreshold') ? { regen: n * row('ManaPerSecond') } : {}), 3);
     }),
   },
 

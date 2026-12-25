@@ -824,7 +824,7 @@ export class Sim {
     this.retarget(u);
     if (!u.windingUp && this.readyToCast(u)) {
       this.beginCast(u);
-      return;
+      if (u.casting || u.move || !u.alive) return;
     }
     const t = u.target;
     if (!t) {
@@ -866,15 +866,20 @@ export class Sim {
     if (!free) u.mana = Math.max(0, u.mana - cost);
     u.casts++;
     u.tally.casts++;
+    const time = Math.max(windup, pickNumber(u, kit.time, RULES.castTime));
     u.casting = { fireAt: this.t + windup, target: u.target };
-    u.busyUntil = this.t + Math.max(windup, pickNumber(u, kit.time, RULES.castTime));
-    u.windingUp = false;
-    // The next attack starts right after the cast.
-    u.cycle = 1;
+    u.busyUntil = this.t + time;
     u.manaLockUntil = Math.max(this.t + RULES.manaLock, u.busyUntil);
+    if (time > 0) {
+      // The next attack starts right after the cast.
+      u.windingUp = false;
+      u.cycle = 1;
+    }
     this.rec?.cast(this, u, u.target);
     u.emit('castStart');
     if (!free && cost > 0) u.emit('mana', cost);
+    // Effects that punish casting can kill the champion before anything is released.
+    if (time === 0 && u.casting) this.release(u);
   }
 
   private release(u: Unit): void {

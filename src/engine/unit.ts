@@ -271,7 +271,7 @@ export class Unit implements CalcSource {
   private readonly perm: Stats = zeroStats();
   private permKeep = 1;
   readonly buffs = new Map<string, Buff>();
-  private readonly live: ((u: Unit) => Bonus)[] = [];
+  private readonly live: { fn: (u: Unit) => Bonus; order: number }[] = [];
   private stats: Stats = zeroStats();
   private keep = 1;
   private dirty = true;
@@ -340,9 +340,14 @@ export class Unit implements CalcSource {
     return this.buffs.get(id)?.stacks ?? 0;
   }
 
-  /** Bonus that is recomputed continuously, for example from missing health. */
-  addLive(fn: (u: Unit) => Bonus): void {
-    this.live.push(fn);
+  /**
+   * Bonus that is recomputed continuously, for example from missing health. If it is calculated
+   * from other attributes, it needs a higher `order` than the live bonuses it has to include:
+   * 1 for items that convert attributes, 2 for champions that do, 3 for everything that only reads.
+   */
+  addLive(fn: (u: Unit) => Bonus, order = 0): void {
+    this.live.push({ fn, order });
+    this.live.sort((a, b) => a.order - b.order);
     this.dirty = true;
   }
 
@@ -359,7 +364,7 @@ export class Unit implements CalcSource {
     }
     this.stats = s;
     this.keep = keep;
-    for (const fn of this.live) {
+    for (const { fn } of this.live) {
       const b = fn(this);
       accumulate(s, b);
       if (b.dur) this.keep *= 1 - b.dur;

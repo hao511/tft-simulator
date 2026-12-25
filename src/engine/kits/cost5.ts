@@ -10,6 +10,7 @@ import {
   closest,
   heal,
   healOver,
+  INSTANT,
   isBias,
   knockup,
   LONG,
@@ -95,12 +96,13 @@ export const cost5: Record<string, Kit> = {
   DA_Akali_TrueDamage19: {
     time: 1.4,
     windup: 0.1,
+    lock: (u) => u.row('ShroudDuration'),
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
       const time = u.row('StrikeDuration');
-      u.buff('shroud', { dur: u.row('ShroudDurability'), time: time + 0.3 });
-      u.setStatus('shroud', 1, time + 0.3, u);
+      u.buff('shroud', { dur: u.row('ShroudDurability'), time: u.row('ShroudDuration') });
+      u.setStatus('shroud', 1, u.row('ShroudDuration'), u);
       const n = u.row('NumSlashes');
       let aim: Unit | null = t;
       pulse(u, time, time / n, () => {
@@ -277,7 +279,6 @@ export const cost5: Record<string, Kit> = {
   DA_LeeSin19: {
     windup: 0.2,
     time: (u) => 0.3 + 0.45 * Math.min(8, comboLength(u)),
-    lock: (u) => 0.45 * Math.min(8, comboLength(u)) + 0.5,
     cast(u, t) {
       const { sim } = u;
       const n = Math.min(12, comboLength(u));
@@ -347,6 +348,8 @@ export const cost5: Record<string, Kit> = {
   DA_Mordekaiser19: {
     windup: 1,
     time: 1.5,
+    // The slams last for the rest of the fight, so there is no second cast.
+    lock: (u) => u.row('UltDuration'),
     castRange: 3,
     cast(u, t) {
       const { sim } = u;
@@ -525,7 +528,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Rell19: {
-    ...LONG,
+    windup: 0.9,
+    time: 2.5,
     castRange: 2,
     cast(u, t) {
       const { sim } = u;
@@ -603,7 +607,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Sona19: {
-    ...LONG,
+    windup: 1.3,
+    time: 2.5,
     castRange: Number.POSITIVE_INFINITY,
     params: [
       {
@@ -626,7 +631,7 @@ export const cost5: Record<string, Kit> = {
       u.noAttack = true;
       u.setStatus('unstoppable', 1, 999, u);
       // Attack damage and attack speed are converted to ability power.
-      u.addLive((x) => ({ ap: (x.s.ad + x.s.as) * x.row('StatConversionMult', 1) }));
+      u.addLive((x) => ({ ap: (x.adRatio - 1 + x.bonusAs) * x.row('StatConversionMult', 1) }), 2);
       sim.onStart(() => {
         if (isBias(u)) u.add({ regen: u.row('HeartsteelManaRegen') });
       });
@@ -757,6 +762,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_TwistedFate19: {
+    ...INSTANT,
     lockEmpowered: true,
     cast(u) {
       const { sim } = u;
@@ -782,8 +788,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Vi19: {
-    time: 1.4,
-    windup: 0.2,
+    time: 0.7,
+    windup: 0.3,
     cast(u, t) {
       const { sim } = u;
       const edm = u.team.tier('DA_EDM19') > 0;
@@ -859,7 +865,6 @@ export const cost5: Record<string, Kit> = {
   DA_Zeri19: {
     time: 1.7,
     windup: 0.15,
-    lock: 2.5,
     cast(u, t) {
       const { sim } = u;
       const n = u.row('NumLasers');

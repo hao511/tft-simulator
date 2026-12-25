@@ -1,4 +1,5 @@
 import { direction, distance, distanceToRay, gap, type Point, pointOf } from '../hex.ts';
+import { RULES } from '../rules.ts';
 import type { Kit } from '../script.ts';
 import type { AttackEvent, Unit } from '../unit.ts';
 import {
@@ -9,6 +10,7 @@ import {
   farthest,
   heal,
   healOver,
+  INSTANT,
   isBias,
   knockup,
   LONG,
@@ -171,6 +173,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Graves19: {
+    ...INSTANT,
     lockEmpowered: true,
     cast(u) {
       const { sim } = u;
@@ -206,7 +209,7 @@ export const cost4: Record<string, Kit> = {
     init(u) {
       u.fixedAttackSpeed = true;
       u.base.as = u.row('BaseAttackSpeed');
-      u.addLive((x) => ({ ad: x.bonusAs * x.row('ASToADRatio') }));
+      u.addLive((x) => ({ ad: x.bonusAs * x.row('ASToADRatio') }), 2);
       u.mana = 4;
     },
     attack(u, e) {
@@ -289,7 +292,7 @@ export const cost4: Record<string, Kit> = {
 
   DA_Kayle19: {
     ...QUICK,
-    lock: (u) => u.row('Duration') + 0.5,
+    lock: (u) => u.row('Duration'),
     init(u) {
       u.on('hit', (e) => void magic(u, e.tgt, u.calc('MagicDamageCalc1') * e.eff));
     },
@@ -417,6 +420,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Shyvana19: {
+    ...INSTANT,
     castRange: Number.POSITIVE_INFINITY,
     init(u) {
       u.onBelow(u.row('TransformHealthThreshold'), () => {
@@ -450,6 +454,7 @@ export const cost4: Record<string, Kit> = {
         { owner: u },
       );
     },
+    time: (u) => RULES.castTime + u.row('DrainDuration'),
     cast(u) {
       const { sim } = u;
       heal(u);
@@ -500,7 +505,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Wukong19: {
-    ...QUICK,
+    ...INSTANT,
     cast(u) {
       const { sim } = u;
       const total = u.calc('HealthCalc1');
@@ -585,7 +590,7 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Yone19: {
-    time: 1.2,
+    time: 0.7,
     windup: 0.2,
     init(u) {
       const spirit = () => u.ap > u.adRatio;
@@ -627,12 +632,12 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Yorick19: {
-    ...LONG,
     fidelity: 'approx',
-    lock: 3,
+    windup: 0.2,
+    time: 2.7,
     cast(u) {
       const { sim } = u;
-      const time = 3;
+      const time = 2.5;
       const at = u.cell;
       const r = u.row('HexRange');
       const total = u.calc('HealthCalc1');
@@ -703,7 +708,6 @@ export const cost4: Record<string, Kit> = {
   DA_Zac19: {
     windup: 0.1,
     time: (u) => u.row('ChargeDuration') + 0.3,
-    lock: (u) => u.row('ChargeDuration') + 1,
     cast(u, t) {
       const { sim } = u;
       const time = u.row('ChargeDuration');

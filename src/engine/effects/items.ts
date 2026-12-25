@@ -796,7 +796,7 @@ const emblems: Record<string, ItemScript> = {
   DA_Bodyguard19_Emblem: {
     apply({ u, row }) {
       const share = row('ResistConversionRatio') / 100;
-      u.addLive((x) => ({ ad: x.armor * share, ap: x.mr * share }));
+      u.addLive((x) => ({ ad: x.armor * share, ap: x.mr * share }), 1);
     },
   },
   DA_Choreographer19_Emblem: {

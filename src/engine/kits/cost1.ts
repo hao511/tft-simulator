@@ -8,6 +8,7 @@ import {
   closest,
   farthest,
   heal,
+  INSTANT,
   isBias,
   isStrongest,
   lowest,
@@ -123,7 +124,7 @@ export const cost1: Record<string, Kit> = {
 
   DA_Kennen19: {
     init(u) {
-      u.addLive(() => ({ block: u.calc('GenericCalc2') }));
+      u.addLive(() => ({ block: u.calc('GenericCalc2') }), 3);
       u.sim.every(
         u.row('RefreshDuration'),
         () => {
@@ -366,6 +367,7 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Yunara19: {
+    ...INSTANT,
     init(u) {
       u.on('attack', (e) => {
         for (let i = 0; i < u.stack; i++) {

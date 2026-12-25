@@ -131,6 +131,14 @@ describe('attributes', () => {
     expect(a.as).toBeCloseTo(1);
   });
 
+  it('converts attributes after every other continuous bonus, whatever was added first', () => {
+    const { a } = duel();
+    a.addLive((u) => ({ ap: u.adRatio - 1 }), 2);
+    a.addLive(() => ({ ad: 0.5 }));
+    expect(a.adRatio).toBeCloseTo(1.5);
+    expect(a.ap).toBeCloseTo(1.5);
+  });
+
   it('raises current health together with maximum health', () => {
     const { a, sim } = duel();
     sim.start();
@@ -222,6 +230,34 @@ describe('mana', () => {
     until(1.2);
     sim.gainMana(a, 20);
     expect(a.mana).toBeCloseTo(35);
+  });
+
+  it('can pay for an ability that does not interrupt attacks', () => {
+    const wall = champion('B', { hp: 1e6, ad: 0.001 });
+    let casts = 0;
+    const cast = () => void casts++;
+    const run = (kit: Kit) => {
+      casts = 0;
+      const { a, until } = duel(caster({ mana: 20 }), wall, { kit });
+      until(10.1);
+      return a.attacks;
+    };
+    const undisturbed = run({});
+    expect(run({ cast, windup: 0, time: 0 })).toBe(undisturbed);
+    expect(casts).toBeGreaterThan(1);
+    expect(run({ cast })).toBeLessThan(undisturbed);
+  });
+
+  it('is wasted when the champion dies from starting to cast', () => {
+    let casts = 0;
+    for (const time of [0, 1]) {
+      const kit: Kit = { cast: () => void casts++, windup: 0, time };
+      const { a, b, until } = duel(caster({ manaStart: 50 }), champion('B', { hp: 1e6 }), { kit });
+      a.on('mana', () => a.sim.damage({ src: b, tgt: a, amount: 1e6, type: 'true', kind: 'proc' }));
+      until(2);
+      expect(a.alive).toBe(false);
+    }
+    expect(casts).toBe(0);
   });
 
   it('is not gained behind a shield from the own ability', () => {

@@ -7,6 +7,7 @@ import {
   closest,
   farthest,
   heal,
+  INSTANT,
   isBias,
   isStrongest,
   LONG,
@@ -39,7 +40,7 @@ export function cellBehind(u: Unit, t: Unit): number {
 
 export const cost3: Record<string, Kit> = {
   DA_Amumu19: {
-    ...QUICK,
+    ...INSTANT,
     cast(u) {
       heal(u);
       for (const x of closest(u, u.row('NumTargets'))) {
@@ -53,15 +54,15 @@ export const cost3: Record<string, Kit> = {
 
   DA_Bard19: {
     init(u) {
-      u.sim.onStart(() => u.addLive(() => ({ attackMana: u.row('ManaPerAttack') * u.ap })));
+      u.sim.onStart(() => u.addLive(() => ({ attackMana: u.row('ManaPerAttack') * u.ap }), 3));
     },
     cast(u, t) {
       if (!t) return;
       let mul = 1;
       beam(u, u.pos, toward(u.pos, t.pos, 8), 0.6, 0.6);
       for (const x of u.sim.foesInLine(u, u.pos, t.pos, 9, 0.7)) {
-        u.sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc1', { mul: x.vars.meep ?? 1 }), { speed: 8 });
-        x.vars.meep = mul;
+        const share = mul;
+        u.sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc1', { mul: share }), { speed: 8 });
         mul = Math.max(u.row('MinimumDamagePercent'), mul - u.row('FalloffPerUnit'));
       }
     },
@@ -214,6 +215,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Kaisa19: {
+    ...INSTANT,
     init(u) {
       u.on('attack', (e) => {
         if (u.attacks % u.row('NumAttacksForMissiles') !== 0) return;
@@ -268,7 +270,6 @@ export const cost3: Record<string, Kit> = {
   DA_Malzahar19: {
     time: 2.2,
     windup: 0.2,
-    lock: 3,
     cast(u, t) {
       const time = u.row('DamageOverSecondsDONTCHANGE', 2);
       const tick = u.row('PrimaryTickRate', 0.25);
@@ -342,7 +343,8 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Syndra19: {
-    ...QUICK,
+    windup: 0.1,
+    time: 0.2,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;

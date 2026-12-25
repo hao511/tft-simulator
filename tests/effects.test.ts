@@ -100,6 +100,15 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     });
   });
 
+  describe('champions', () => {
+    it('Sona turns Attack Damage into Ability Power, also when an item gives both', () => {
+      const [without, holder] = holding('DA_Sona19', ['DA_HandOfJustice']);
+      // Hand of Justice gives 18% of each, twice that above half health.
+      expect(holder.adRatio - without.adRatio).toBeCloseTo(0.36);
+      expect(holder.ap - without.ap).toBeCloseTo(0.36 + 0.36);
+    });
+  });
+
   describe('traits', () => {
     it('protect the team with Bodyguards', () => {
       const [jax, kennen, ezreal] = start([
