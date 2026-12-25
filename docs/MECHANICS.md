@@ -52,7 +52,7 @@ An attack has a windup, then the hit or projectile is released, then the cycle c
 
 - A champion casts as soon as it has enough mana, its current target is in range and it is not busy. The next attack starts right after the cast.
 - Mana above the maximum is kept for the next cast, up to one more bar ([14.15], [wiki][mana]).
-- No mana is gained during a cast, and for at least one second after it starts ([wiki][mana]).
+- No mana is gained during a cast, and for at least one second after it starts ([wiki][mana]). [TFTraits][casts] assumes that only the cast itself counts, which matters for casts shorter than a second. Comparing item builds with real matches did not settle it: both rules fit equally well.
 - No mana is gained behind a shield from the champion's own ability ([14.15]), nor while attacks that were improved by the ability remain or a transformation lasts (**estimate**, applies to a few champions).
 - **Cast times are rounded.** The data export has none, so abilities are grouped by the lengths that [TFTraits][casts] lists for the current set. By default the effect comes 0.35 s after the start of a cast and the champion acts again after 1 s. Other groups are quick (0.2 s and 0.5 s), slow (0.5 s and 1.5 s) and long (0.5 s and 2 s), and a script can set its own times. Channelled abilities last as long as their description says.
 - Abilities without an animation take effect at once and do not interrupt attacks ([TFTraits][casts]).
@@ -144,13 +144,14 @@ Effects that depend on earlier rounds, such as permanent stacks, start at a typi
 
 How the simulator compared with independent sources in patch 19.2:
 
-| Compared with                                                                                      | Result                                                                                                         |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits    | Half of them are between 0.90 and 1.17 times the listed value, the median is 0.99                              |
-| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits          | 20 of them are within 10% of the listed value, the median is 0.99                                              |
-| Placements in real matches with 5 to 14 item builds for the same champion, 110 cases, from MetaTFT | Builds that win more simulated fights also place better in 80 cases, the correlation is 0.25 on average (weak) |
+| Compared with                                                                                                           | Result                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                         | Half of them are between 0.90 and 1.17 times the listed value, the median is 0.99                              |
+| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                               | 20 of them are within 10% of the listed value, the median is 0.99                                              |
+| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each       | Builds that win more simulated fights also place better in 80 pairs, the correlation is 0.25 on average (weak) |
+| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition | The simulated gain correlates with how often players choose them (0.55) and with how well they place (0.42)    |
 
-TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the last row is a rough check at best.
+TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the last two rows are rough checks.
 
 [mana]: https://wiki.leagueoflegends.com/en-us/TFT:Mana
 [casts]: https://tftraits.com/cast-timelines/
