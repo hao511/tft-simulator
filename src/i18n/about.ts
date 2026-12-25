@@ -66,6 +66,11 @@ export const CREDITS: { name: string; url: string; text: Loc }[] = [
     url: 'https://www.communitydragon.org/',
     text: { en: 'attack timings and projectile speeds', zh: '普攻時機與飛行速度' },
   },
+  {
+    name: 'TFTraits',
+    url: 'https://tftraits.com/',
+    text: { en: 'lengths of casts, in rounded form', zh: '施放時間（取概略值）' },
+  },
 ];
 
 /** Notice required by Riot's policy for fan projects. */
