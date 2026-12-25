@@ -8,6 +8,7 @@ import {
   traitFights,
 } from '../scripts/content.ts';
 import type { GameData } from '../src/data/types.ts';
+import { TRAITS } from '../src/engine/effects/traits.ts';
 import { toBoard } from '../src/engine/hex.ts';
 import { type FightResult, fight, summarize } from '../src/engine/results.ts';
 import { Rng } from '../src/engine/rng.ts';
@@ -50,6 +51,41 @@ describe.each([live, next].filter((id) => id !== undefined))('patch %s', (id) =>
     let n = 0;
     for (const { label, scenario } of fights(data)) check(fight(data, scenario, ++n), label);
     expect(n).toBeGreaterThan(atLeast);
+  });
+
+  it('changes the fight with every trait at every breakpoint', () => {
+    // Their rules live in the scripts of the champions, so there is nothing to switch off here.
+    const inKit = TRAITS.DA_EDM19!.apply;
+    const idle: string[] = [];
+    let n = 0;
+    for (const { label, scenario } of traitFights(data)) {
+      const trait = label.split(' ')[0]!;
+      const script = TRAITS[trait];
+      if (!script || script.fidelity === 'noncombat' || script.apply === inKit) continue;
+      // Some of them need somebody else on the team.
+      const mate = data.units.find((u) => u.shop && u.stats.range > 2 && !u.traits.includes(trait))!;
+      scenario.teams[0].units.push(placed(mate.id, 2, 3));
+      // Long enough for everything that takes time.
+      for (const u of scenario.teams.flatMap((t) => t.units)) u.bonus = { hp: 3000 };
+      const highest = script.params?.flatMap((x) => (x.type === 'number' ? [[x.key, x.max ?? 100]] : [])) ?? [];
+      const team = scenario.teams[0];
+      team.params[trait] = { ...Object.fromEntries(highest), ...team.params[trait] };
+      const outcome = () => {
+        const r = fight(data, scenario, 1);
+        return JSON.stringify([r.time, r.units.map((u) => [u.def, u.hpFrac, u.tally])]);
+      };
+      const active = outcome();
+      const { prepare: _, ...rest } = script;
+      TRAITS[trait] = { ...rest, apply: () => {} };
+      try {
+        if (active === outcome()) idle.push(label);
+      } finally {
+        TRAITS[trait] = script;
+      }
+      n++;
+    }
+    expect(idle).toEqual([]);
+    expect(n).toBeGreaterThan(50);
   });
 
   it('puts allies that come with something on the same hexes for both sides', () => {

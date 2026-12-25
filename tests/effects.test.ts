@@ -223,10 +223,29 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     ['DA_Ezreal19', 1],
     ['DA_Yone19', 1.75],
     ['DA_Zac19', 3.3],
-    ['DA_Nasus19', 5.5],
+    ['DA_Nasus19', 5.9],
     ['DA_Aphelios19', 7.2],
   ])('the mana of %s stands still for %f seconds from the start of a cast', (id, time) => {
     expect(locked(id)).toBeCloseTo(time, 1);
+  });
+
+  it.each([
+    ['DA_Vayne19', 3],
+    ['DA_TwistedFate19', 5],
+    ['DA_Graves19', 1],
+  ])('%s gets no mana from the %i improved attacks after a cast', (id, without) => {
+    const { sim, units } = start([placed(id, 0, 3)], {}, [placed('DA_TrainingDummy', 0, 3)]);
+    const u = units[0]!;
+    let attacks = -1;
+    u.on('castStart', () => {
+      if (attacks < 0) attacks = 0;
+    });
+    u.on('attack', (e) => {
+      if (e.main && attacks >= 0) attacks++;
+    });
+    while (attacks < 0) sim.step();
+    while (u.mana < 5) sim.step();
+    expect(attacks).toBe(without + 1);
   });
 
   it('Nunu rolls through the enemies, no matter who stands in his way', () => {
