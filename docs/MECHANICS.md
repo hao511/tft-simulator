@@ -6,7 +6,7 @@ The constants on this page live in `src/engine/rules.ts`. A rule marked **estima
 
 - [Time](#time) · [Attributes](#attributes) · [Roles](#roles) · [Basic attacks](#basic-attacks) · [Mana and casting](#mana-and-casting)
 - [Damage](#damage) · [Healing, shields and Burn](#healing-shields-and-burn) · [Status effects](#status-effects) · [Movement and targeting](#movement-and-targeting)
-- [Overtime and the end of a round](#overtime-and-the-end-of-a-round) · [Partly estimated effects](#partly-estimated-effects) · [Cross-checks](#cross-checks)
+- [Overtime and the end of a round](#overtime-and-the-end-of-a-round) · [Partly estimated effects](#partly-estimated-effects) · [Cross-checks](#cross-checks) · [How much the estimates matter](#how-much-the-estimates-matter)
 
 ## Time
 
@@ -144,15 +144,27 @@ Effects that depend on earlier rounds, such as permanent stacks, start at a typi
 
 How the simulator compared with independent sources in patch 19.2:
 
-| Compared with                                                                                                           | Result                                                                                                                  |
-| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                         | Half of them are between 0.90 and 1.17 times the listed value, the median is 0.99                                       |
-| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                               | 20 of them are within 10% of the listed value, the median is 0.99                                                       |
-| Average placement of 136 boards at level 8 and 125 at level 9 in real matches (MetaTFT)                                 | Boards that win more often against the others place better, the correlation is 0.41 at level 8 and only 0.14 at level 9 |
-| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each       | Builds that win more simulated fights also place better in 80 pairs, the correlation is 0.25 on average (weak)          |
-| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition | The simulated gain correlates with how often players choose them (0.55) and with how well they place (0.42)             |
+| Compared with                                                                                                                          | Result                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Damage per second](https://tftraits.com/damage/) of 64 champions with three items, by TFTraits                                        | Half of them are between 0.90 and 1.17 times the listed value, the median is 0.99                                                                         |
+| [Survival time](https://tftraits.com/tanks/) of 29 tanks under steady damage, by TFTraits                                              | 20 of them are within 10% of the listed value, the median is 0.99                                                                                         |
+| Average placement of 136 boards at level 8 and 125 at level 9 in real matches (MetaTFT)                                                | Boards that win more often against the others place better, the correlation is 0.41 at level 8 and only 0.14 at level 9                                   |
+| Placement by item build in real matches (MetaTFT), 110 pairs of champion and composition with 5 to 14 builds each                      | Builds that win more simulated fights also place better in 80 pairs, the correlation is 0.25 on average (weak)                                            |
+| Gain from Spear of Shojin or Blue Buff over other items in real matches (MetaTFT), 57 pairs of champion and composition                | The simulated gain correlates with how often players choose them (0.55) and with how well they place (0.42)                                               |
+| Hexes that players use most in real matches (MetaTFT) for 42 boards at level 8, against random hexes, with the same team on both sides | They win more often on all 42 boards, 83% of the fights on average. When the other side at least has everybody in a sensible row, it is 39 boards and 67% |
+| Which of two comps places worse when the other one is in the same lobby (MetaTFT), 121 pairs with a difference of at least 0.3         | The simulator names the same winner in 64% of them, chance would give 50%                                                                                 |
 
-TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the last three rows are rough checks.
+TFTraits calculates its values as well, so this shows that two independent models agree, not that both are right. The largest differences come from traits that only one of them includes. Placements depend on much more than one fight, from gold to the choice of opponents, so the rows that use them are rough checks. Nothing here has been compared with recordings of real fights yet.
+
+## How much the estimates matter
+
+Changing one estimate at a time shows how far a result can be trusted. The changes were: champions walk 20% slower or 25% faster, any of the closest enemies can become the target, no pause or twice the pause after an attack, and casts that take 1.3 seconds instead of 1.
+
+- **Win rates** of 13 even matchups moved by 9 points on average, and by less than 19 points in nine of ten cases. Smaller differences between two boards say little.
+- **Front and back rows** kept their effect. A carry with range in the front row, or tanks in the last one, did worse in 112 of 114 cases and never better.
+- **Left and right** matter as well, mostly because they decide who is attacked first. No such effect turned around, but in 13 of 72 cases it faded to about even.
+
+The last two were measured with the [strong comps](DATA.md#strong-comps) of 25 December 2026 against themselves, so that nothing but the hexes was different.
 
 [mana]: https://wiki.leagueoflegends.com/en-us/TFT:Mana
 [casts]: https://tftraits.com/cast-timelines/
