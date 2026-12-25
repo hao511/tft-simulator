@@ -212,14 +212,16 @@ export class Sim {
    * The first run happens after `first` seconds, one interval by default.
    */
   every(interval: number, fn: (n: number) => unknown, o: { owner?: Unit; first?: number; times?: number } = {}): void {
+    // Counted from the start: an interval that ends between two steps would otherwise get longer each time.
+    const start = this.t + (o.first ?? interval);
     let n = 0;
     const run = () => {
       if (this.over || (o.owner && !o.owner.alive)) return;
       if (fn(n++) === false) return;
       if (o.times !== undefined && n >= o.times) return;
-      this.after(interval, run);
+      this.after(start + n * interval - this.t, run);
     };
-    if (o.times === undefined || o.times > 0) this.after(o.first ?? interval, run);
+    if (o.times === undefined || o.times > 0) this.after(start - this.t, run);
   }
 
   start(): void {

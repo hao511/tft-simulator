@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitDef } from '../src/data/types.ts';
 import { boardCell, cellAt } from '../src/engine/hex.ts';
-import { RULES } from '../src/engine/rules.ts';
+import { DT, RULES } from '../src/engine/rules.ts';
 import type { Kit } from '../src/engine/script.ts';
 import type { Unit } from '../src/engine/unit.ts';
 import { arena, champion, PLAIN } from './helpers.ts';
@@ -306,6 +306,24 @@ describe('crowd control', () => {
     expect(at).toBeCloseTo(1.5, 1);
   });
 
+  it('does not prolong a cast that has taken effect', () => {
+    const kit: Kit = { windup: 0.2, time: 2, cast: () => {} };
+    const attacks = (stun: number) => {
+      const x = duel(champion('A', { mana: 500, manaStart: 500 }), champion('B', { hp: 1e6, as: 0 }), { kit });
+      x.sim.start();
+      x.until(1);
+      x.sim.cc(x.b, x.a, 'stun', stun);
+      let first = 0;
+      x.a.on('attack', () => {
+        first ||= x.sim.t;
+      });
+      x.until(5);
+      return first;
+    };
+    expect(attacks(1)).toBeCloseTo(attacks(0), 1);
+    expect(attacks(2)).toBeCloseTo(attacks(0) + 1, 1);
+  });
+
   it('makes a taunted champion attack the taunter', () => {
     const x = arena();
     const a = x.put(0, champion('A', { range: 4 }), 5, 3);
@@ -465,6 +483,28 @@ describe('attacks', () => {
     until(4.1);
     expect(done).toBe(true);
     expect(b.maxHp - b.hp).toBeCloseTo(30 + 30 + 10 + 10);
+  });
+});
+
+describe('repeated effects', () => {
+  it('keep their pace when the interval ends between two steps', () => {
+    const { sim } = duel(champion('A', { hp: 1e6 }), champion('B', { hp: 1e6 }));
+    const times: number[] = [];
+    sim.every(0.25, () => void times.push(sim.t), { times: 12 });
+    sim.run(4);
+    expect(times).toHaveLength(12);
+    for (const [i, t] of times.entries()) {
+      expect(t).toBeGreaterThan((i + 1) * 0.25 - 1e-6);
+      expect(t).toBeLessThan((i + 1) * 0.25 + DT);
+    }
+  });
+
+  it('can repeat several times within one step', () => {
+    const { sim } = duel(champion('A', { hp: 1e6 }), champion('B', { hp: 1e6 }));
+    let n = 0;
+    sim.every(DT / 4, () => void n++, { times: 40 });
+    sim.run(10 * DT);
+    expect(n).toBe(40);
   });
 });
 
