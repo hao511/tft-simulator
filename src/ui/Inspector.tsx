@@ -246,7 +246,9 @@ export function Details({ data, preview }: { data: GameData; preview: Preview })
             .filter(Boolean)
             .join(' · ')}
         </span>
-        {def !== r.base && !unit.params?.variant && <span className="muted">{t('asVariant')}</span>}
+        {def !== r.base && !kitFor(r.base).params?.some((d) => d.key === 'variant') && (
+          <span className="muted">{t('asVariant')}</span>
+        )}
       </p>
       <TraitNames data={data} ids={r.traits} />
 

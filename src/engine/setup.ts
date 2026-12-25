@@ -18,6 +18,7 @@ import {
   type ParamValue,
   paramsFor,
   type RowReader,
+  readParam,
   type TraitScript,
 } from './script.ts';
 import { Sim, type Team } from './sim.ts';
@@ -33,16 +34,6 @@ export interface SimOptions {
 
 type Param = <T extends ParamValue>(key: string) => T;
 
-/** Setting as the script expects it: the right type, within its limits, or the default. */
-function readParam(v: ParamValue | undefined, def: ParamDef | undefined): ParamValue | undefined {
-  if (!def || v === undefined) return def ? def.def : v;
-  if (def.type !== 'number') {
-    const list = def.type === 'cells' || def.type === 'champions';
-    return Array.isArray(v) === list && (list || typeof v === typeof def.def) ? v : def.def;
-  }
-  return typeof v === 'number' ? Math.max(def.min ?? v, Math.min(def.max ?? v, v)) : def.def;
-}
-
 /** Reads settings, falling back to the defaults declared by the script. */
 function paramReader(values: Record<string, ParamValue> | undefined, defs: ParamDef[] | undefined, prefix = ''): Param {
   return <T extends ParamValue>(key: string): T =>
@@ -54,7 +45,7 @@ function paramReader(values: Record<string, ParamValue> | undefined, defs: Param
 
 /** Reads settings of a trait or augment. */
 const teamParam = (team: Team, id: string, script: TraitScript | AugmentScript): Param => {
-  const champions = team.units.map((u) => u.baseId);
+  const champions = team.units.map((u) => ({ id: u.baseId, star: u.star }));
   return paramReader(team.params[id], paramsFor(script.params, champions));
 };
 
@@ -182,7 +173,7 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
       u.baseId = r.base.id;
       u.items = [...r.setup.items];
       u.params = { ...r.setup.params };
-      for (const d of u.kit.params ?? []) {
+      for (const d of paramsFor(u.kit.params, setup.units) ?? []) {
         if (u.params[d.key] !== undefined) u.params[d.key] = readParam(u.params[d.key], d)!;
       }
       if (r.setup.hpPct !== undefined) u.params.hpPct = r.setup.hpPct;

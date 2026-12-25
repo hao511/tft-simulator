@@ -20,15 +20,11 @@ import {
   pulse,
   QUICK,
   ring,
+  rotate,
   SLOW,
   shield,
   toward,
 } from './lib.ts';
-
-const rotate = (d: Point, degrees: number): Point => {
-  const a = (degrees * Math.PI) / 180;
-  return { x: d.x * Math.cos(a) - d.y * Math.sin(a), y: d.x * Math.sin(a) + d.y * Math.cos(a) };
-};
 
 /** First enemy touched by a projectile flying from `from` along `dir`. */
 export function firstOnRay(u: Unit, from: Point, dir: Point, length: number, halfWidth = 0.45): Unit | null {

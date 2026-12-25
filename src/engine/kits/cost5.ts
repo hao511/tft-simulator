@@ -1,5 +1,5 @@
-import { cellAt, direction, distance, distanceToRay, gap, type Point, pointOf, rowOf } from '../hex.ts';
-import { DT, HEX } from '../rules.ts';
+import { COLS, cellAt, direction, distance, distanceToRay, gap, type Point, pointOf, ROWS, rowOf } from '../hex.ts';
+import { DT, HEX, RULES } from '../rules.ts';
 import type { Kit } from '../script.ts';
 import type { Unit } from '../unit.ts';
 import { cellBehind } from './cost3.ts';
@@ -21,6 +21,7 @@ import {
   pulse,
   QUICK,
   ring,
+  rotate,
   SLOW,
   shield,
   stun,
@@ -333,26 +334,9 @@ export const cost5: Record<string, Kit> = {
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
-      const max = u.row('ProjectileHitNumBeforeExpire');
-      const bounce = (x: Unit, n: number, mul: number, from: Point) => {
-        sim.missile(
-          u,
-          x,
-          (y) => {
-            physical(u, y, 'PhysicalDamageCalc1', { mul });
-            next(y, n, mul);
-          },
-          { from, speed: 12, lost: () => next(x, n, mul) },
-        );
-      };
-      const next = (y: Unit, n: number, mul: number) => {
-        if (n >= max) return;
-        const others = sim.byDistance(y.cell, sim.foes(u)).filter((z) => z !== y);
-        const z = sim.rng.pick(others.slice(0, 3)) ?? (y.targetable ? y : null);
-        if (z)
-          bounce(z, n + 1, Math.max(u.row('MinimumDamagePercent'), mul - u.row('DamageReductionPerHit')), { ...y.pos });
-      };
-      bounce(t, 1, 1, { ...u.pos });
+      const encore = u.vars.encore ?? 0;
+      pinball(u, t);
+      if (encore > 0) sim.after(RULES.encoreDelay, () => pinball(u, t, encore));
     },
   },
 
@@ -937,6 +921,66 @@ const paintedCells = new WeakMap<Unit, Set<number>>();
 const infectors = new WeakMap<Unit, (x: Unit) => void>();
 
 const comboLength = (u: Unit): number => u.calc('GenericCalc2') + u.row('ExtraMovesPerCast') * Math.max(0, u.casts - 1);
+
+/** Hexes per second, and how close to a champion the ball hits. */
+const PINBALL = { speed: 1500 / HEX, reach: 0.5 };
+/** Where the ball turns around at the edge of the board. */
+const WALLS = { left: -0.5, right: COLS, top: 0, bottom: pointOf(cellAt(ROWS - 1, 0)).y };
+
+/**
+ * A ball that flies in straight lines and bounces off enemies and the edge of the board until it has
+ * hit often enough. Path, speed and edges were measured in a broadcast of patch 19.2b, the angles are
+ * part of the export: every bounce goes astray a little, but the ball turns to an enemy close to its way.
+ */
+function pinball(u: Unit, t: Unit, strength = 1): void {
+  const { sim } = u;
+  const least = u.row('MinimumDamagePercent');
+  const astray = u.row('PinballBounceRandomAngleAmount');
+  const helped = Math.cos((u.row('PinballAimbotMaxAngleCheck') * Math.PI) / 180);
+  const speed = PINBALL.speed * DT;
+  let at = { ...u.pos };
+  let way = direction(at, t.pos);
+  let trail = at;
+  let left = u.row('ProjectileHitNumBeforeExpire');
+  let mul = 1;
+  let last: Unit | null = null;
+  const bounce = (off: Point) => {
+    const against = way.x * off.x + way.y * off.y;
+    if (against < 0) way = { x: way.x - 2 * against * off.x, y: way.y - 2 * against * off.y };
+    way = rotate(way, (sim.rng.next() * 2 - 1) * astray);
+    const straight = (x: Unit) => {
+      const d = direction(at, x.pos);
+      return d.x * way.x + d.y * way.y;
+    };
+    const goal = maxBy(
+      sim.foes(u).filter((x) => x !== last),
+      straight,
+    );
+    if (goal && straight(goal) >= helped) way = direction(at, goal.pos);
+  };
+  sim.every(DT, (n) => {
+    at = { x: at.x + way.x * speed, y: at.y + way.y * speed };
+    const hit = sim.foes(u).find((x) => x !== last && gap(x.pos, at) <= PINBALL.reach);
+    if (hit) {
+      sim.weakened(u, strength, () => physical(u, hit, 'PhysicalDamageCalc1', { mul }));
+      mul = Math.max(least, mul - u.row('DamageReductionPerHit'));
+      last = hit;
+      bounce(direction(hit.pos, at));
+      left--;
+    } else if (at.x < WALLS.left || at.x > WALLS.right) {
+      last = null;
+      bounce({ x: at.x < WALLS.left ? 1 : -1, y: 0 });
+    } else if (at.y < WALLS.top || at.y > WALLS.bottom) {
+      last = null;
+      bounce({ x: 0, y: at.y < WALLS.top ? 1 : -1 });
+    }
+    if (n % 3 === 2 || hit) {
+      beam(u, trail, at, 0.15, 0.3, 'physical');
+      trail = at;
+    }
+    return left > 0;
+  });
+}
 
 /** Damages the target and everyone standing on an X through it, executing the weak ones. */
 function pykeStrike(u: Unit, t: Unit): void {

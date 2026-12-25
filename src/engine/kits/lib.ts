@@ -89,6 +89,11 @@ export function toward(from: Point, to: Point, length: number): Point {
   return { x: from.x + ((to.x - from.x) / d) * length, y: from.y + ((to.y - from.y) / d) * length };
 }
 
+export function rotate(d: Point, degrees: number): Point {
+  const a = (degrees * Math.PI) / 180;
+  return { x: d.x * Math.cos(a) - d.y * Math.sin(a), y: d.x * Math.sin(a) + d.y * Math.cos(a) };
+}
+
 /** Center cell that catches the most enemies within `r` hexes, close enough to reach. */
 export function bestCluster(u: Unit, r: number, reach = 99, weight: (x: Unit) => number = () => 1): Unit | null {
   const foes = u.sim.foes(u);

@@ -137,6 +137,62 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       const total = 565 + 0.08 * yorick.maxHp;
       expect(healed.map((x) => x.amount / total)).toEqual([0.4, 0.15, 0.15, 0.15, 0.15].map((x) => expect.closeTo(x)));
     });
+
+    // The numbers of the next three were read from a broadcast of this patch.
+    const dummies = (...cols: number[]) => cols.map((c) => placed('DA_TrainingDummy', 0, c));
+    /** Everything the ability of a champion does during its first cast. */
+    function firstCast(own: UnitSetup, foe: UnitSetup[], time: number) {
+      const { sim, units, foes } = start([own], {}, foe);
+      const u = units[0]!;
+      const hits: { at: number; amount: number; foe: number }[] = [];
+      let from = 0;
+      u.on('cast', () => {
+        from ||= sim.t;
+        u.noAttack = true;
+      });
+      foes.forEach((x, i) => {
+        x.on('taken', (h) => {
+          if (h.by === 'ability') hits.push({ at: sim.t - from, amount: h.amount * h.mul, foe: i });
+        });
+      });
+      const max = u.maxMana;
+      sim.gainMana(u, max);
+      while (!from) sim.step();
+      sim.run(from + time);
+      return { sim, u, hits };
+    }
+
+    it('Seraphine plays 30 notes, and two volleys of bonus notes once she is a Rising Star', () => {
+      const { u, hits } = firstCast(placed('DA_Seraphine19_Indie', 3, 3, { star: 3 }), dummies(1, 3, 4, 6), 4);
+      const [note, bonus] = [u.calc('MagicDamageCalc1') / 30, u.calc('MagicDamageCalc2')];
+      const count = (size: number) => hits.filter((h) => Math.abs(h.amount / size - 1) < 0.01).length;
+      expect(count(note)).toBe(30);
+      expect(count(bonus)).toBe(u.calc('GenericCalc1'));
+      const far = hits.filter((h) => Math.abs(h.amount / bonus - 1) < 0.01).map((h) => h.foe);
+      expect(new Set(far).size).toBe(u.calc('GenericCalc1') / 2);
+      const indie = firstCast(placed('DA_Seraphine19_Indie', 3, 3, { star: 2 }), dummies(1, 3, 4, 6), 4);
+      expect(indie.hits).toHaveLength(30);
+    });
+
+    it('the field of Nasus splits five seconds into eleven parts, the first one at once', () => {
+      const { u, hits } = firstCast(placed('DA_Nasus19', 0, 3), dummies(3), 6);
+      expect(hits.map((h) => Math.round((h.at - hits[0]!.at) * 10) / 10)).toEqual(
+        Array.from({ length: 11 }, (_, i) => i / 2),
+      );
+      expect(hits.reduce((sum, h) => sum + h.amount, 0)).toBeCloseTo(5 * u.calc('MagicDamageCalc1'));
+    });
+
+    it('the ball of Miss Fortune comes back from the edge of the board until it has hit twelve times', () => {
+      const { u, hits } = firstCast(placed('DA_MissFortune19', 3, 3), dummies(2, 3, 4), 25);
+      const full = u.calc('PhysicalDamageCalc1');
+      expect(hits.map((h) => h.amount / full)).toEqual(
+        Array.from({ length: 12 }, (_, i) => expect.closeTo(Math.max(0.2, 1 - 0.3 * i))),
+      );
+      // About one hit per second. In the broadcast it took 0.9 to 1.1 seconds from one hit to the next.
+      const pace = (hits.at(-1)!.at - hits[0]!.at) / 11;
+      expect(pace).toBeGreaterThan(0.6);
+      expect(pace).toBeLessThan(1.6);
+    });
   });
 
   /** Seconds from the start of a cast until mana from outside counts again. */

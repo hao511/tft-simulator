@@ -35,27 +35,26 @@ const seraphine: Kit = {
       def: '',
       options: [
         { value: '', label: { en: 'Indie', zh: '硬地音樂' } },
-        { value: 'DA_SeraphineRisingStar19', label: { en: 'Rising Star', zh: '閃耀新星' } },
-        { value: 'DA_SeraphineSuperstar19', label: { en: 'Superstar', zh: '超級巨星' } },
+        { value: 'DA_SeraphineRisingStar19', label: { en: 'Rising Star', zh: '閃耀新星' }, stars: 1 },
+        { value: 'DA_SeraphineSuperstar19', label: { en: 'Superstar', zh: '超級巨星' }, stars: 4 },
       ],
     },
   ],
   cast(u, t) {
     const { sim } = u;
-    const stage = u.params.variant === 'DA_SeraphineSuperstar19' ? 2 : u.params.variant ? 1 : 0;
-    if (stage === 2) for (const x of sim.foes(u)) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc3'));
-    const n = 10;
-    const bonus = stage ? u.calc('GenericCalc1') : 0;
+    const superstar = u.traits.has('DA_Seraphine19_SuperstarTrait');
+    const rising = superstar || u.traits.has('DA_Seraphine19_RisingStarTrait');
+    if (superstar) for (const x of sim.foes(u)) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc3'));
+    // In a broadcast of patch 19.2b one note deals 1/30 of the damage, and the bonus notes come in two volleys.
+    const n = 30;
+    const volley = rising ? u.calc('GenericCalc1') / 2 : 0;
     let target = t;
     pulse(u, 2.5, 2.5 / n, (i) => {
       if (!target?.targetable) target = closest(u, 1)[0] ?? null;
       if (!target) return;
       sim.missile(u, target, (x) => void magic(u, x, u.calc('MagicDamageCalc1') / n));
-      if (i < bonus) {
-        const others = closest(u, 4).filter((x) => x !== target);
-        const extra = others[i % Math.max(1, others.length)] ?? target;
-        sim.missile(u, extra, (x) => void magic(u, x, 'MagicDamageCalc2'));
-      }
+      if (volley && (i === n / 3 || i === (2 * n) / 3))
+        for (const x of closest(u, volley)) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
     });
   },
 };
@@ -320,15 +319,22 @@ export const cost2: Record<string, Kit> = {
       const r = u.row('FieldHexRange');
       const tick = u.row('FieldTickRate', 0.5);
       const time = u.row('FieldDuration');
+      // In a broadcast of patch 19.2b the 5 seconds are split into 11 parts: one at once, the last one at the end.
+      const parts = Math.round(time / tick) + 1;
+      const share = time / parts;
       ring(u, at, r, time, 'field');
-      pulse(u, time, tick, () => {
-        heal(u, u.calc('GenericCalc1') * tick);
-        for (const a of sim.near(at, r, sim.allies(u))) if (a !== u) heal(u, u.calc('HealthCalc2') * tick, a);
-        for (const x of sim.foesNear(u, at, r)) {
-          magic(u, x, u.calc('MagicDamageCalc1') * tick);
-          if (x.maxHp < u.maxHp) captivate(u, x, u.row('CaptivateDuration'));
-        }
-      });
+      sim.every(
+        tick,
+        () => {
+          heal(u, u.calc('GenericCalc1') * share);
+          for (const a of sim.near(at, r, sim.allies(u))) if (a !== u) heal(u, u.calc('HealthCalc2') * share, a);
+          for (const x of sim.foesNear(u, at, r)) {
+            magic(u, x, u.calc('MagicDamageCalc1') * share);
+            if (x.maxHp < u.maxHp) captivate(u, x, u.row('CaptivateDuration'));
+          }
+        },
+        { owner: u, times: parts, first: 0 },
+      );
     },
   },
 

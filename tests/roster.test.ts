@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { countTraits, resolveTeam, thresholds, withVariant } from '../src/engine/roster.ts';
 import { emptyTeam } from '../src/engine/scenario.ts';
+import { type ParamDef, paramsFor, readParam } from '../src/engine/script.ts';
 import { champion, gameData, item, placed, trait } from './helpers.ts';
 
 const band = trait('Band', [2, 4], {
@@ -80,5 +81,43 @@ describe('variants', () => {
     expect(v.ability.name.en).toBe('Other');
     expect(withVariant(d, 'D2')).toBe(v);
     expect(withVariant(d, 'unknown')).toBe(d);
+  });
+});
+
+describe('settings', () => {
+  const label = { en: '', zh: '' };
+  const career: ParamDef = {
+    key: 'variant',
+    label,
+    type: 'select',
+    def: '',
+    options: [
+      { value: '', label },
+      { value: 'Known', label, stars: 1 },
+      { value: 'Famous', label, stars: 4 },
+    ],
+  };
+  const board = (...units: [id: string, star: number][]) => units.map(([id, star]) => ({ id, star }));
+  const choice = (units: { id: string; star: number }[], value?: string) =>
+    readParam(value, paramsFor([career], units)![0]);
+
+  it('go as far as the champions with three stars take them', () => {
+    expect(choice(board(['A', 2], ['B', 1]))).toBe('');
+    expect(choice(board(['A', 3], ['B', 2]))).toBe('Known');
+    expect(choice(board(['A', 3], ['A', 3], ['A', 3], ['A', 3]))).toBe('Known');
+    expect(choice(board(['A', 3], ['B', 3], ['C', 4], ['D', 3]))).toBe('Famous');
+  });
+
+  it('keep a later choice, because champions with three stars can sit on the bench', () => {
+    expect(choice(board(['A', 2]), 'Famous')).toBe('Famous');
+    expect(choice(board(['A', 3]), 'Famous')).toBe('Famous');
+    expect(choice(board(['A', 3]), '')).toBe('Known');
+    expect(paramsFor([career], board(['A', 3]))![0]!.options!.map((o) => o.value)).toEqual(['Known', 'Famous']);
+  });
+
+  it('fall back to the default when a value is out of place', () => {
+    expect(choice(board(['A', 1]), 'unknown')).toBe('');
+    const size: ParamDef = { key: 'size', label, type: 'number', def: 3, min: 1, max: 5 };
+    expect([readParam(9, size), readParam('9', size), readParam(undefined, size)]).toEqual([5, 3, 3]);
   });
 });
