@@ -267,7 +267,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     sim.run(20);
     expect(sim.grid).not.toContain(nunu);
     expect(foes.every((x) => sim.grid[x.cell] === x)).toBe(true);
-    expect(hits.filter((list) => list.length > 1).length).toBeGreaterThan(5);
+    expect(hits.filter((list) => list.length > 1).length).toBeGreaterThan(3);
     for (const list of hits)
       for (let i = 1; i < list.length; i++) expect(list[i]! - list[i - 1]!).toBeGreaterThan(0.99);
   });

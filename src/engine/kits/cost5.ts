@@ -509,6 +509,7 @@ export const cost5: Record<string, Kit> = {
       let goal: Unit | null = null;
       let passed: Unit | null = null;
       let beyond = 0;
+      let first = true;
       let way: Point | null = null;
       sim.every(
         DT,
@@ -518,17 +519,21 @@ export const cost5: Record<string, Kit> = {
           const step = (Math.min(u.row('MaxMovementSpeed'), speed) / HEX) * DT;
           if (beyond <= 0) {
             if (!goal?.targetable) {
+              // In four fights of patch 19.2b he went for the closest enemy first. After that he chose neither
+              // the closest nor the farthest one, and they were always more than two hexes away.
               const others = sim.foes(u).filter((x) => x !== passed);
               const far = others.filter((x) => gap(u.pos, x.pos) >= 2);
-              goal = sim.rng.pick(far.length ? far : others) ?? passed;
+              goal = (first ? closest(u, 1)[0] : sim.rng.pick(far.length ? far : others)) ?? passed;
+              first = false;
             }
             if (!goal?.targetable) return;
             const to = direction(u.pos, goal.pos);
-            way = way ? steer(way, to, step / 0.35) : to;
+            way = way ? steer(way, to, step / 0.5) : to;
             if (gap(u.pos, goal.pos) < 0.5) {
               passed = goal;
               goal = null;
-              beyond = 1.2;
+              // He rolls about one and a half hexes past an enemy, unless the board ends there.
+              beyond = 2;
             }
           }
           beyond -= step;
@@ -995,7 +1000,7 @@ const slamEvery = (n: number): number => Math.min(0.38, 1.9 / Math.max(1, n - 1)
 const comboLength = (u: Unit): number => u.calc('GenericCalc2') + u.row('ExtraMovesPerCast') * Math.max(0, u.casts - 1);
 
 /** Hexes per second, and how close to a champion the ball hits. */
-const PINBALL = { speed: 1500 / HEX, reach: 0.5 };
+const PINBALL = { speed: 1500 / HEX, reach: 0.4 };
 /** Where the ball turns around at the edge of the board. */
 const WALLS = { left: -0.5, right: COLS, top: 0, bottom: pointOf(cellAt(ROWS - 1, 0)).y };
 
