@@ -9,14 +9,12 @@ import {
   heal,
   isBias,
   LONG,
-  lowest,
   magic,
   maxBy,
   physical,
   pulse,
   QUICK,
   ring,
-  SLOW,
   safeCell,
   shield,
   stacksParam,
@@ -56,9 +54,11 @@ const seraphine: Kit = {
       if (!target) return;
       sim.missile(u, target, (x) => void magic(u, x, u.calc('MagicDamageCalc1') / n));
       if (!volley || (i !== n / 3 && i !== (2 * n) / 3)) return;
-      // Both volleys go to the same enemies: her target and others nearby, which are not always the closest.
+      // Both volleys go to the same enemies. In eight casts of patch 19.2b neither distance nor health explained
+      // the choice, her target got none in two of them, and nobody more than six hexes away was hit.
       const nearby = sim.rng.shuffle(sim.foesNear(u, u.cell, 6));
-      aimed = [...new Set([target, ...aimed.filter((x) => x.targetable), ...nearby])].slice(0, volley);
+      aimed = [...new Set([...aimed.filter((x) => x.targetable), ...nearby])].slice(0, volley);
+      if (!aimed.length) aimed = [target];
       for (const x of aimed) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
     });
   },
@@ -211,7 +211,9 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Jax19: {
-    ...QUICK,
+    // 60 casts in eight fights of patch 19.2b.
+    windup: 0.2,
+    time: 0.6,
     cast(u, t) {
       u.add({ as: u.row('ASonCast') });
       if (!t) return;
@@ -252,6 +254,7 @@ export const cost2: Record<string, Kit> = {
 
   DA_Lucian19: {
     windup: 0.2,
+    time: 0.7,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -275,8 +278,9 @@ export const cost2: Record<string, Kit> = {
       const mates = sim.allies(u).filter((x) => x !== u && !x.passive);
       if (u.casts % 2 === 1) {
         const time = u.row('WhimsyDuration');
-        const pal =
-          maxBy(mates, (x) => (x.has('stun') ? 0 : 1) + x.as * (x.role?.taunting ? 0.3 : 1) + x.items.length) ?? u;
+        // In five fights from broadcasts of patch 19.2b it went to whoever had probably dealt the most damage so far:
+        // to a tank early in the fight, and to the carry later on.
+        const pal = maxBy(mates, (x) => x.tally.physical + x.tally.magic + x.tally.true) ?? u;
         pal.buff('whimsy', { as: u.calc('AttackSpeedCalc1'), time, decay: true });
         const off = pal.on('hit', (e) => {
           if (u.alive || u.team.alive.length) magic(u, e.tgt, u.calc('MagicDamageCalc3') * e.eff);
@@ -285,7 +289,8 @@ export const cost2: Record<string, Kit> = {
         return;
       }
       const time = u.row('WildGrowthDuration');
-      const pal = lowest(mates.length ? mates : [u])!;
+      // All five times this was seen in broadcasts of patch 19.2b, Lulu herself grew, though others were hurt.
+      const pal = u;
       pal.buff('wildgrowth', { hp: u.calc('HealthCalc1'), time });
       sim.every(
         u.row('WildGrowthTickInterval', 1),
@@ -344,7 +349,9 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Qiyana19: {
-    ...SLOW,
+    // Two casts in patch 19.2b: the hit comes 0.65 s after her mana is spent, the next attack after 0.7 and 1.25 s.
+    windup: 0.6,
+    time: 0.8,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;

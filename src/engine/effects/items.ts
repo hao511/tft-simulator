@@ -401,9 +401,9 @@ export function spawnVoid(owner: Unit, cell?: number): Unit | null {
   const { sim, team } = owner;
   const def = findUnit(sim.data, 'SIM_Voidspawn')!;
   const at = cell ?? sim.ownCell(team, (c) => -distance(c, owner.cell) - toBoard(team.id, c).row * 0.1);
-  const v = sim.enlist({ team, def, star: 1, cell: at, owner });
-  if (!v) return null;
   const i = Math.max(0, Math.min(VOIDSPAWN.hp.length, sim.stage) - 1);
+  const v = sim.enlist({ team, def, star: VOIDSPAWN.star[i]!, cell: at, owner });
+  if (!v) return null;
   v.base.hp = VOIDSPAWN.hp[i]!;
   v.base.ad = VOIDSPAWN.ad[i]!;
   v.add({});

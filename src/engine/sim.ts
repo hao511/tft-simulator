@@ -404,7 +404,8 @@ export class Sim {
       h.mul *= 1 + tgt.statusValue('vulnerable');
     }
     if (h.kind !== 'dot') tgt.emit('take', h);
-    h.pre = Math.max(0, h.amount * Math.max(0, amp) * h.mul);
+    // Damage Amp does not raise true damage.
+    h.pre = Math.max(0, h.amount * (h.type === 'true' ? 1 : Math.max(0, amp)) * h.mul);
     if (h.redirect?.to.alive) {
       const { to, share } = h.redirect;
       this.damage({ src, tgt: to, amount: h.pre * share, type: h.type, kind: 'dot', by: h.by, fixed: true });
@@ -935,7 +936,7 @@ export class Sim {
     const { kit } = u;
     const windup = pickNumber(u, kit.windup, RULES.castWindup);
     const cost = u.maxMana;
-    if (!free) u.mana = Math.max(0, u.mana - cost);
+    if (!free) u.mana = kit.overflow === false ? 0 : Math.max(0, u.mana - cost);
     u.casts++;
     u.tally.casts++;
     const time = Math.max(windup, pickNumber(u, kit.time, RULES.castTime));

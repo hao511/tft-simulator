@@ -52,10 +52,11 @@ export const cost3: Record<string, Kit> = {
     cast(u, t) {
       if (!t) return;
       let mul = 1;
-      beam(u, u.pos, toward(u.pos, t.pos, 8), 0.6, 0.6);
-      for (const x of u.sim.foesInLine(u, u.pos, t.pos, 9, 0.7)) {
+      // In a broadcast of patch 19.2b the wave is 2.3 hexes wide and crosses about 4.5 hexes per second.
+      beam(u, u.pos, toward(u.pos, t.pos, 8), 0.6, 1.15);
+      for (const x of u.sim.foesInLine(u, u.pos, t.pos, 9, 1.15)) {
         const share = mul;
-        u.sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc1', { mul: share }), { speed: 8 });
+        u.sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc1', { mul: share }), { speed: 4.5 });
         mul = Math.max(u.row('MinimumDamagePercent'), mul - u.row('FalloffPerUnit'));
       }
     },
@@ -210,6 +211,8 @@ export const cost3: Record<string, Kit> = {
 
   DA_Kaisa19: {
     ...INSTANT,
+    // Her bar is empty after each of ten casts in two fights of patch 19.2b, although a tenth of it was left over.
+    overflow: false,
     init(u) {
       u.on('attack', (e) => {
         if (u.attacks % u.row('NumAttacksForMissiles') !== 0) return;
@@ -286,6 +289,9 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Senna19: {
+    // The cast fits between two attacks: she casts every four seconds, which is three attacks.
+    windup: 0.3,
+    time: 0.6,
     init(u) {
       u.on('kill', (x) => {
         if (x.vars[`mark${u.id}`]) u.add({ amp: u.row('BonusDA') });

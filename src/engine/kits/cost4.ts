@@ -46,6 +46,9 @@ export function firstOnRay(u: Unit, from: Point, dir: Point, length: number, hal
 /** Keeps shooting: the given target while it lives, otherwise the closest enemy. */
 const keepAim = (u: Unit, t: Unit | null): Unit | null => (t?.targetable ? t : (closest(u, 1)[0] ?? null));
 
+/** Seconds from the heal of Thresh to the marks on the enemies he drains, in three casts of patch 19.2b. */
+const DRAIN_DELAY = 0.5;
+
 export const cost4: Record<string, Kit> = {
   DA_19_Ahri: {
     init(u) {
@@ -271,7 +274,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Jinx19: {
-    time: 2,
+    // Four casts in patch 19.2b come 6.7, 5.5 and 5.3 s apart, half a second more than with 2 s.
+    time: 2.4,
     windup: 0.4,
     cast(u, t) {
       const { sim } = u;
@@ -366,6 +370,10 @@ export const cost4: Record<string, Kit> = {
 
   DA_Locke19: {
     castRange: 4,
+    // In four casts of patch 19.2b the nails hit 0.33 s apart. He lands right after the third, and the
+    // final damage follows a quarter of a second later.
+    windup: 0.55,
+    time: 1.55,
     init(u) {
       const mark = `nail${u.id}`;
       u.on('deal', (h) => {
@@ -383,7 +391,7 @@ export const cost4: Record<string, Kit> = {
       if (u.hasRow('Heal')) heal(u, 'HealthCalc1');
       const from = { ...u.pos };
       for (let i = 0; i < 3; i++) {
-        sim.after(0.08 * i, () => {
+        sim.after(i / 3, () => {
           beam(u, from, aim.pos, 0.15, 0.2);
           const hits = new Set([...sim.foesInLine(u, from, aim.pos, gap(from, aim.pos) + 0.3), aim]);
           for (const x of hits) {
@@ -393,13 +401,15 @@ export const cost4: Record<string, Kit> = {
           }
         });
       }
-      sim.after(0.3, () => {
+      sim.after(0.72, () => {
         if (!u.alive) return;
         const x = keepAim(u, aim);
         if (!x) return;
         sim.teleport(u, sim.freeCell(x.cell, u.pos));
         u.target = x;
-        magic(u, x, 'MagicDamageCalc3');
+        sim.after(0.25, () => {
+          if (u.alive && x.targetable) magic(u, x, 'MagicDamageCalc3');
+        });
       });
     },
   },
@@ -474,19 +484,24 @@ export const cost4: Record<string, Kit> = {
         { owner: u },
       );
     },
-    time: (u) => RULES.castWindup + u.row('DrainDuration'),
+    time: (u) => RULES.castWindup + DRAIN_DELAY + u.row('DrainDuration'),
     cast(u) {
       const { sim } = u;
       heal(u);
       const time = u.row('DrainDuration');
-      u.buff('drain', { dur: u.row('Durability'), time });
-      const tick = 0.5;
-      const list = sim
-        .near(u.cell, Math.ceil(u.row('SearchHexRange')), closest(u, 99))
-        .slice(0, u.row('NumEnemiesToDrain'));
+      const tick = u.row('TickRate');
+      const reach = u.row('SearchHexRange');
+      let list: Unit[] = [];
       sim.every(
         tick,
-        () => {
+        (i) => {
+          if (i === 0) {
+            u.buff('drain', { dur: u.row('Durability'), time });
+            // Not the closest three: one cast of patch 19.2b left out the second closest for two farther away.
+            const near = sim.foes(u).filter((x) => gap(u.pos, x.pos) <= reach);
+            list = sim.rng.shuffle(near).slice(0, u.row('NumEnemiesToDrain'));
+            return;
+          }
           const each = (u.calc('MagicDamageCalc1') * tick) / time;
           for (const x of list) {
             if (!x.targetable) continue;
@@ -496,7 +511,7 @@ export const cost4: Record<string, Kit> = {
             u.add({ hp: taken });
           }
         },
-        { owner: u, times: time / tick },
+        { owner: u, first: DRAIN_DELAY, times: 1 + time / tick },
       );
     },
   },

@@ -8,7 +8,7 @@ import { kitFor } from './kits/index.ts';
 import { strength } from './kits/lib.ts';
 import { Recorder } from './recorder.ts';
 import { countTraits, type Resolved, resolveTeam } from './roster.ts';
-import { FIGHTER_STAGES } from './rules.ts';
+import { FIGHTER_GROWTH } from './rules.ts';
 import type { Scenario } from './scenario.ts';
 import {
   type AugmentScript,
@@ -138,8 +138,7 @@ function fillGloves(u: Unit): void {
 function applyRole(u: Unit, stage: number): void {
   const [from, to] = u.role?.asByStage ?? [0, 0];
   if (!to) return;
-  const [first, last] = FIGHTER_STAGES;
-  const f = Math.max(0, Math.min(1, (stage - first) / (last - first)));
+  const f = FIGHTER_GROWTH[Math.max(0, Math.min(FIGHTER_GROWTH.length - 1, stage - 2))]!;
   u.add({ as: from + (to - from) * f });
 }
 

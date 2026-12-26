@@ -107,10 +107,17 @@ export const cost5: Record<string, Kit> = {
       );
       sim.dash(u, landing ?? u.cell, { speed });
       if (u.casts % u.row('NumCastsForMegaCast') === 0) {
-        sim.after(0.6, () => {
+        // The fire starts next to her a second after the ride, spreads over the paint and takes it away.
+        u.busyUntil = sim.t + 2.2;
+        sim.after(1.65, () => {
+          const at = { ...u.pos };
+          const burnt = [...cells];
+          cells.clear();
           for (const x of sim.foes(u)) {
-            if (x.vars[paint] || cells.has(x.cell)) physical(u, x, 'PhysicalDamageCalc3');
+            if (!x.vars[paint] && !burnt.includes(x.cell)) continue;
+            sim.after(gap(at, x.pos) / speed, () => void physical(u, x, 'PhysicalDamageCalc3'));
           }
+          for (const x of u.team.foe.units) x.vars[paint] = 0;
         });
       }
     },
@@ -400,8 +407,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Nidalee19: {
-    ...SLOW,
-    fidelity: 'approx',
+    windup: 0,
+    time: 1.5,
     init(u) {
       const cat = u.sim.data.units.find((x) => x.id === COUGAR)?.stats;
       const human = { ...u.base };
@@ -416,36 +423,59 @@ export const cost5: Record<string, Kit> = {
       u.vars.cougar = 0;
       u.on('castStart', () => {
         if (!u.vars.cougar && u.hpFrac >= u.row('HealthThresholdCougar')) swap(true);
-        else if (u.vars.cougar && u.hpFrac < u.row('HealthThresholdHuman')) swap(false);
       });
+      // In a broadcast of patch 19.2b she leaps to a far corner after her pounces and is human again at once.
+      u.sim.every(
+        0.1,
+        () => {
+          if (!u.vars.cougar || u.disabled || u.move || u.sim.t < u.busyUntil) return;
+          if (u.hpFrac >= u.row('HealthThresholdHuman')) return;
+          swap(false);
+          const foes = u.sim.foes(u);
+          const away = maxBy(u.sim.freeCells(), (c) => Math.min(...foes.map((x) => gap(x.pos, pointOf(c)))));
+          if (foes.length && away !== null) u.sim.dash(u, away, { speed: 14 });
+        },
+        { owner: u },
+      );
     },
     castRange: 6,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
       if (!u.vars.cougar) {
+        // The heal comes at once. The javelin leaves 0.75 s after the mana is spent.
         heal(u);
-        sim.missile(u, t, (x) => {
-          const at = x.cell;
-          magic(u, x);
-          sim.after(0.6, () => {
-            ring(u, at, 1.5, 0.4);
-            // Three flowers around the target: enemies close to it are caught by more of them.
-            for (const y of sim.foesNear(u, at, 2)) {
-              const d = distance(at, y.cell);
-              const n = d === 0 ? 3 : d === 1 ? 2 : 1;
-              for (let i = 0; i < Math.min(n, u.row('NumFlowers')); i++) magic(u, y, 'MagicDamageCalc3');
+        sim.after(0.75, () => {
+          const aim = aimAt(u, t);
+          if (!u.alive || !aim) return;
+          sim.missile(u, aim, (x) => {
+            const at = { ...x.pos };
+            const turn = sim.rng.int(6);
+            magic(u, x);
+            // The flowers grow a hex away from the target in three directions and burst one after the other.
+            for (let i = 0; i < u.row('NumFlowers'); i++) {
+              const angle = ((turn + 2 * i) * Math.PI) / 3;
+              const flower = { x: at.x + Math.cos(angle), y: at.y + Math.sin(angle) };
+              sim.after(0.75 + 0.15 * i, () => {
+                ring(u, flower, u.row('AOEHexRange'), 0.3);
+                for (const y of sim.foes(u)) {
+                  if (gap(flower, y.pos) <= u.row('AOEHexRange') + 0.2) magic(u, y, 'MagicDamageCalc3');
+                }
+              });
             }
           });
         });
         return;
       }
       const n = Math.min(12, u.row('NumPounces'));
-      u.busyUntil = sim.t + 0.3 * n;
+      // In a broadcast of patch 19.2b the first pounce lands 0.7 s after the mana is spent, the others 0.48 s apart.
+      const first = 0.7;
+      const pause = 0.48;
+      u.busyUntil = sim.t + first + pause * n;
       let mul = 1;
       let last: Unit | null = null;
       for (let i = 0; i < n; i++) {
-        sim.after(0.3 * i, () => {
+        sim.after(first + pause * i, () => {
           if (!u.alive) return;
           const pool = sim.foesNear(u, (last ?? t).cell, u.row('PounceSearchRadius')).filter((x) => x !== last);
           const x = maxBy(pool, (y) => -distance(u.cell, y.cell) - y.hpFrac) ?? aimAt(u, last ?? t);
@@ -479,6 +509,7 @@ export const cost5: Record<string, Kit> = {
       let goal: Unit | null = null;
       let passed: Unit | null = null;
       let beyond = 0;
+      let first = true;
       let way: Point | null = null;
       sim.every(
         DT,
@@ -488,17 +519,21 @@ export const cost5: Record<string, Kit> = {
           const step = (Math.min(u.row('MaxMovementSpeed'), speed) / HEX) * DT;
           if (beyond <= 0) {
             if (!goal?.targetable) {
+              // In four fights of patch 19.2b he went for the closest enemy first. After that he chose neither
+              // the closest nor the farthest one, and they were always more than two hexes away.
               const others = sim.foes(u).filter((x) => x !== passed);
               const far = others.filter((x) => gap(u.pos, x.pos) >= 2);
-              goal = sim.rng.pick(far.length ? far : others) ?? passed;
+              goal = (first ? closest(u, 1)[0] : sim.rng.pick(far.length ? far : others)) ?? passed;
+              first = false;
             }
             if (!goal?.targetable) return;
             const to = direction(u.pos, goal.pos);
-            way = way ? steer(way, to, step / 0.35) : to;
+            way = way ? steer(way, to, step / 0.5) : to;
             if (gap(u.pos, goal.pos) < 0.5) {
               passed = goal;
               goal = null;
-              beyond = 1.2;
+              // He rolls about one and a half hexes past an enemy, unless the board ends there.
+              beyond = 2;
             }
           }
           beyond -= step;
@@ -965,7 +1000,7 @@ const slamEvery = (n: number): number => Math.min(0.38, 1.9 / Math.max(1, n - 1)
 const comboLength = (u: Unit): number => u.calc('GenericCalc2') + u.row('ExtraMovesPerCast') * Math.max(0, u.casts - 1);
 
 /** Hexes per second, and how close to a champion the ball hits. */
-const PINBALL = { speed: 1500 / HEX, reach: 0.5 };
+const PINBALL = { speed: 1500 / HEX, reach: 0.4 };
 /** Where the ball turns around at the edge of the board. */
 const WALLS = { left: -0.5, right: COLS, top: 0, bottom: pointOf(cellAt(ROWS - 1, 0)).y };
 
