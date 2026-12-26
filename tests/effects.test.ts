@@ -1555,6 +1555,20 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(seen[1]).toBeCloseTo(health * 1.25);
     });
 
+    // They broke 0.44 to 0.58 s into four fights. In two of them somebody stood on their hex after that.
+    it('instruments break soon after the start and free their hex', () => {
+      const own = inBand('DA_OceanSong19', 3).map((id, i) => placed(id, 3, i));
+      const { sim } = start(own, { params: { DA_OceanSong19: { instruments: [5] } } });
+      const drums = sim.teams[0].units.find((u) => u.def.id === 'TFT19_Ukelele')!;
+      let deaths = 0;
+      sim.on('death', () => void deaths++);
+      sim.run(0.4);
+      expect(sim.freeCells()).not.toContain(drums.cell);
+      sim.run(0.6);
+      expect(sim.freeCells()).toContain(drums.cell);
+      expect(deaths).toBe(0);
+    });
+
     it('Trickshot ricochets deal their share of the damage before mitigation', () => {
       const own = inBand('DA_Trickshot19', 2).map((id, i) => placed(id, 3, i * 2));
       const { sim, foes } = start(own, {}, [placed(tanks[0]!, 0, 3), placed(tanks[0]!, 0, 4)]);

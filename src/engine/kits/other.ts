@@ -4,13 +4,17 @@ import type { Unit } from '../unit.ts';
 import { cost4 } from './cost4.ts';
 import { beam, bestLine, closest, heal, magic, physical, ring, toward } from './lib.ts';
 
-/** Stands on the board without taking part: cannot act, cannot be hit, does not keep a team alive. */
-const prop: Kit = {
+/**
+ * An instrument. It cannot act, cannot be hit and does not keep a team alive. Half a second into the
+ * fight it breaks, and from then on champions can stand on its hex.
+ */
+const instrument: Kit = {
   init(u) {
     u.passive = true;
     u.noAttack = true;
     u.counts = false;
     u.setStatus('untargetable', 1, 999, u);
+    u.sim.onStart(() => u.sim.after(0.5, () => u.sim.remove(u)));
   },
 };
 
@@ -124,10 +128,10 @@ export const other: Record<string, Kit> = {
     },
   },
 
-  TFT19_Bongos: prop,
-  TFT19_Maracas: prop,
-  TFT19_Panflute: prop,
-  TFT19_Rainstick: prop,
-  TFT19_Steeldrum: prop,
-  TFT19_Ukelele: prop,
+  TFT19_Bongos: instrument,
+  TFT19_Maracas: instrument,
+  TFT19_Panflute: instrument,
+  TFT19_Rainstick: instrument,
+  TFT19_Steeldrum: instrument,
+  TFT19_Ukelele: instrument,
 };

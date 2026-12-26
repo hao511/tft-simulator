@@ -223,6 +223,7 @@ They also show details of abilities that no text mentions:
 - **Janna**'s tornado sets out 0.2 seconds into the fight, crosses the whole board in her column at 5.5 hexes per second and lifts champions about half a hex from its middle, but not those 0.85 hexes away. Two fights show it.
 - **The Drop** has a row of its own in the damage panel, in seven fights, and so has K/DA, even with 0 damage below the breakpoint of its wave. So the damage of a trait or an augment itself counts for no champion here either. That Light up the Sky and the fans of Ionic Spark have rows as well is an **estimate**.
 - The **Infernal Idol** of Rock has the health that [TFTraits][rock] lists for the stage and the stars: 760, 960, 1080 and 1670 were read off its bar in stages 2, 3 and 5, where the simulator gives 735, 963, 1085 and 1680.
+- The instruments of **Beach Pop** break half a second after the fight begins: 0.44 to 0.58 seconds in four fights. Until then they are in the way, and afterwards their hexes are free. In round 5-5 of the broadcast Taric first steps back from one and then goes onto its hex, and in round 4-3 Graves dashes onto the hex of another.
 - **Pentakill** ghouls leap out of their victim onto the free hex next to an enemy that is the closest to the middle of the board, never onto the victim's own hex. All 16 leaps that could be read in eleven fights fit, one of them over more than four hexes. They fly for about half a second, and their 200% Attack Speed wears off from the landing on. One ghoul hit 0.7 seconds after the death of its victim, and then 0.47, 0.9, 1.4, 2.05, 2.7 and 3.4 seconds after this first hit. In the simulator these are 0.6 seconds, and 0.43, 0.9, 1.43, 2.03, 2.73 and 3.67. The star level follows the breakpoint of the trait, as the mark at the health bar shows, and the data list the damage by it. The lines in the bar are 300 health apart, which gives 500 in stage 4 and 650 to 680 in stage 5, so the health also grows between the stages that the data list. Ghouls of the enemy count as victims too, twice in one fight.
 - **The Iron Maiden** rises on the hex of her victim, ten times out of ten. When she is dead by the fifth kill after that, she comes back on the hex of the fifth victim. Two fights show it.
 - **Illbeats** shows 13% health and 24% Attack Damage for 8 decibels, as in the table that the community measured.
@@ -255,13 +256,13 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [4-3][r4-3] | lost               |             0% |               22 s |           23.9 s |
+| [4-3][r4-3] | lost               |             0% |               22 s |           23.7 s |
 | [4-5][r4-5] | lost               |             2% |             29.5 s |           30.0 s |
 | [4-6][r4-6] | lost               |             0% |               22 s |           21.7 s |
 | [5-1][r5-1] | lost               |            22% |               26 s |           26.8 s |
 | [5-2][r5-2] | won                |           100% |             24.4 s |           24.2 s |
 | [5-3][r5-3] | won                |            97% |             24.5 s |           24.6 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           21.8 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           21.7 s |
 | [5-6][r5-6] | lost               |            53% |               26 s |           28.9 s |
 
 The side that won is the clear favorite in seven of the eight fights, though boxbox still wins 22% of the simulations of round 5-1. Round 5-6 is close to even. In round 5-1 two items were added about six seconds after the start: the board has the opponent's Jeweled Gauntlet from the beginning and leaves out boxbox's Chain Vest, with which he would win 29%. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.

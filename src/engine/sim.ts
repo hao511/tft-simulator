@@ -630,9 +630,14 @@ export class Sim {
     for (const [x, at] of u.hurtBy) if (x.alive && this.t - at <= RULES.takedownWindow) x.emit('takedown', u);
   }
 
-  /** Removes a champion without counting as a kill. */
+  /** Takes something off the board that is not a champion. Unlike a death it sets off nothing. */
   remove(u: Unit): void {
-    this.kill(u, null);
+    if (!u.alive) return;
+    u.alive = false;
+    u.hp = 0;
+    u.diedAt = this.t;
+    u.tally.alive = this.t;
+    if (this.grid[u.cell] === u) this.grid[u.cell] = null;
   }
 
   /**
