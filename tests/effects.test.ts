@@ -802,6 +802,27 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     for (const { time } of hits.values()) expect(Math.abs(time - 0.45)).toBeLessThan(0.06);
   });
 
+  it("the color of Qiyana's ring is up to chance", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = scenario([placed('DA_Qiyana19', 0, 3)], [placed('DA_TrainingDummy', 0, 3)], { stage: 4 });
+      const sim = createSim(data, s, { seed });
+      sim.start();
+      const qiyana = sim.units.find((u) => u.def.id === 'DA_Qiyana19')!;
+      const plain = qiyana.calc('PhysicalDamageCalc1');
+      qiyana.mana = qiyana.maxMana;
+      const colors: string[] = [];
+      qiyana.on('dealt', (h) => {
+        if (h.by !== 'ability' || colors.length) return;
+        // Blue gives mana back at once, green heals after the hit.
+        colors.push(h.raw > plain * 1.1 ? 'red' : qiyana.mana > 0 ? 'blue' : 'green');
+      });
+      while (!colors.length && sim.t < 5) sim.step();
+      seen.add(colors[0]!);
+    }
+    expect([...seen].sort()).toEqual(['blue', 'green', 'red']);
+  });
+
   it('the casts Pyke gets for weak enemies are free, but take as long as the others', () => {
     const { sim, units, foes } = start([placed('DA_Pyke19', 0, 3)], {}, [
       placed('DA_TrainingDummy', 0, 3, { star: 3 }),

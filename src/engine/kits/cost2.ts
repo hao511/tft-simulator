@@ -362,6 +362,18 @@ export const cost2: Record<string, Kit> = {
     windup: 0,
     time: 0.88,
     castRange: 2,
+    init(u) {
+      const red = u.row('RedWeight');
+      const green = u.row('GreenWeight');
+      const all = red + green + u.row('BlueWeight');
+      // The colors come in no fixed order: in three fights blue came right after red as well as before it.
+      const change = () => {
+        const roll = u.sim.rng.next() * all;
+        u.vars.color = roll < red ? 0 : roll < red + green ? 1 : 2;
+      };
+      change();
+      u.sim.every(u.row('TimeRingChange'), change, { owner: u });
+    },
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -377,13 +389,9 @@ export const cost2: Record<string, Kit> = {
       };
       const strike = () => {
         if (!u.alive) return;
-        const colors = ['red', 'green', 'blue'] as const;
-        const step = Math.floor(sim.t / u.row('TimeRingChange', 1.5));
-        let color: (typeof colors)[number] = colors[(step + u.id) % 3]!;
-        if (sim.rng.chance(u.row('GoldChanceIndependent'))) {
-          color = sim.rng.pick(colors)!;
-          u.stack += u.row('GoldAmount');
-        }
+        // Gold uses one of the other effects.
+        if (sim.rng.chance(u.row('GoldChanceIndependent'))) u.stack += u.row('GoldAmount');
+        const color = (['red', 'green', 'blue'] as const)[u.vars.color ?? 0];
         const mul = color === 'red' ? 1 + u.row('RedBonusDamagePercent') : 1;
         beam(u, u.pos, toward(u.pos, t.pos, gap(u.pos, t.pos) + behind), 0.85, 0.5, 'physical');
         for (const { x, way } of wave(u.pos)) {
@@ -396,8 +404,9 @@ export const cost2: Record<string, Kit> = {
         }
         if (color === 'blue') u.mana += u.row('BlueManaRefund');
       };
-      // In 11 of 29 casts she first dashed one or two hexes, often away from her target, to hit more enemies.
-      const spots = sim.freeCells().filter((c) => distance(u.cell, c) <= 2 && distance(t.cell, c) <= 2);
+      // In 12 of 31 casts she first dashed one or two hexes to hit more enemies. Whenever her target was known, she
+      // landed next to it.
+      const spots = sim.freeCells().filter((c) => distance(u.cell, c) <= 2 && distance(t.cell, c) === 1);
       const spot = maxBy(spots, (c) => wave(pointOf(c)).length - distance(u.cell, c) / 10);
       if (spot === null || wave(pointOf(spot)).length <= wave(u.pos).length) {
         sim.after(0.45, strike);
