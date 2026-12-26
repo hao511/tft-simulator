@@ -8,6 +8,7 @@ root=$PWD
 DEV_ONLY=(
   .github/workflows/ci.yml
   .release
+  CLAUDE.md
   CONTRIBUTING.md
   biome.json
   scripts/inspect.ts
