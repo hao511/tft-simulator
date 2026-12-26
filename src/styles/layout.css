@@ -139,6 +139,9 @@
 /* ---- controls below the board ---- */
 
 .control-bar {
+  /* Nunu rolls past the edge of the board and must not cover the controls. */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
