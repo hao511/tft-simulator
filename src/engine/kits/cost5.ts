@@ -441,11 +441,14 @@ export const cost5: Record<string, Kit> = {
         return;
       }
       const n = Math.min(12, u.row('NumPounces'));
-      u.busyUntil = sim.t + 0.3 * n;
+      // In a broadcast of patch 19.2b the first pounce lands 0.7 s after the mana is spent, the others 0.48 s apart.
+      const first = 0.2;
+      const pause = 0.48;
+      u.busyUntil = sim.t + first + pause * n;
       let mul = 1;
       let last: Unit | null = null;
       for (let i = 0; i < n; i++) {
-        sim.after(0.3 * i, () => {
+        sim.after(first + pause * i, () => {
           if (!u.alive) return;
           const pool = sim.foesNear(u, (last ?? t).cell, u.row('PounceSearchRadius')).filter((x) => x !== last);
           const x = maxBy(pool, (y) => -distance(u.cell, y.cell) - y.hpFrac) ?? aimAt(u, last ?? t);

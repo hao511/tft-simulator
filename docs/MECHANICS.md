@@ -193,6 +193,9 @@ They also show details of abilities that no text mentions:
 - **Graves** lands next to his target. How far he goes for a target that is in range anyway is an **estimate**.
 - **Nasus** splits the five seconds of his field into eleven parts, the first one at once.
 - **Miss Fortune** shoots a ball that flies at about 1500 units per second and turns around at the edge of the board. It hits about once per second, so its twelve hits take more than ten seconds. How close to a champion it has to come is an **estimate**.
+- **Zoe**'s ball flies away behind her first, passes her again 1.2 seconds after her mana is spent, and then goes for the farthest enemy with 13 hexes per second.
+- **Nidalee** starts to pounce as soon as she casts above three quarters of her health. The first pounce lands after 0.7 seconds and the others 0.48 seconds apart. Her human form was not in any recording, so where the flowers land is an **estimate**.
+- **Lulu** gave Whimsy to the carry with the most items, and Wild Growth to herself all three times it was seen, although others had lost more health. That she always chooses like this is an **estimate**.
 - **Nunu & Willump** roll straight through an enemy and a little further, then on to the next one.
 - **Syndra** leaps up for her spike: the ball leaves about 1.2 seconds after her mana is spent, and she attacks again after 1.85 seconds. Two fights show it. TFTraits lists 0.19 seconds, so its value for her damage is higher.
 - **Encore** projectiles leave 0.1 to 0.15 seconds after the ones they copy, 0.15 here.

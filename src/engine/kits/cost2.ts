@@ -9,7 +9,6 @@ import {
   heal,
   isBias,
   LONG,
-  lowest,
   magic,
   maxBy,
   physical,
@@ -287,7 +286,8 @@ export const cost2: Record<string, Kit> = {
         return;
       }
       const time = u.row('WildGrowthDuration');
-      const pal = lowest(mates.length ? mates : [u])!;
+      // All three times this was seen in broadcasts of patch 19.2b, Lulu herself grew, though others were hurt.
+      const pal = u;
       pal.buff('wildgrowth', { hp: u.calc('HealthCalc1'), time });
       sim.every(
         u.row('WildGrowthTickInterval', 1),

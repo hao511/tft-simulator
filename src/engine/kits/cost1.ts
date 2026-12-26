@@ -391,6 +391,9 @@ export const cost1: Record<string, Kit> = {
     ...SLOW,
     fidelity: 'approx',
     cast(u) {
+      // In two broadcasts of patch 19.2b the ball first flies away behind her. It passes her again 1.2 seconds
+      // after the mana is spent and goes straight for the farthest enemy.
+      const back = 0.7;
       const { sim } = u;
       const seen = new Set<Unit>();
       const throwBall = (amount: number, from = { ...u.pos }) => {
@@ -406,10 +409,10 @@ export const cost1: Record<string, Kit> = {
             const h = magic(u, x, amount);
             if (h.killed && h.over > 1 && h.dealt > 0) throwBall((amount * h.over) / h.dealt, { ...x.pos });
           },
-          { from },
+          { from, speed: 13 },
         );
       };
-      throwBall(u.calc('MagicDamageCalc1'));
+      sim.after(back, () => throwBall(u.calc('MagicDamageCalc1')));
     },
   },
 
