@@ -170,9 +170,9 @@ TFTraits calculates its values as well, so this shows that two independent model
 
 ## Real fights
 
-Recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b. Fifteen more broadcasts of the same patch were searched for single abilities.
+Recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b. Eighteen more broadcasts of the same patch were searched for single abilities.
 
-Every champion of the set was compared with its description and its numbers. All of them were also seen casting in a recording or belong to the fights below, except for Baron Nashor: the champion is on none of the boards in about 130 hours, of which one picture every 20 seconds was looked at. Its timing is an **estimate**.
+Every champion of the set was compared with its description and its numbers. All of them were also seen casting in a recording or belong to the fights below, except for Baron Nashor: the champion is on none of the boards in about 155 hours, of which one picture every 20 seconds was looked at. Its timing is an **estimate**. The Tower in stages 3 and 4, the statues of Immortalized in Theater, Electrocharge and the prismatic form of Ionic Spark were looked for as well and not found, and neither two enemies at the same distance nor walks in overtime could be told apart well enough to measure those rules.
 
 | Measured                                                           | In the game                                      | In the simulator                                           |
 | ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------- |
@@ -226,24 +226,24 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [4-3][r4-3] | lost               |             0% |               22 s |           22.0 s |
-| [4-5][r4-5] | lost               |            30% |             29.5 s |           30.5 s |
-| [4-6][r4-6] | lost               |             0% |               22 s |           21.0 s |
-| [5-1][r5-1] | lost               |            36% |               26 s |           25.9 s |
-| [5-2][r5-2] | won                |           100% |             24.4 s |           23.0 s |
-| [5-3][r5-3] | won                |            99% |             24.5 s |           23.5 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           21.4 s |
-| [5-6][r5-6] | lost               |            55% |               26 s |           27.5 s |
+| [4-3][r4-3] | lost               |             0% |               22 s |           21.8 s |
+| [4-5][r4-5] | lost               |             9% |             29.5 s |           30.1 s |
+| [4-6][r4-6] | lost               |             0% |               22 s |           22.1 s |
+| [5-1][r5-1] | lost               |            33% |               26 s |           26.0 s |
+| [5-2][r5-2] | won                |           100% |             24.4 s |           23.9 s |
+| [5-3][r5-3] | won                |            95% |             24.5 s |           24.5 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           22.0 s |
+| [5-6][r5-6] | lost               |            49% |               26 s |           28.1 s |
 
-The side that won is the clear favorite in six of the eight fights and a slight one in round 5-1. In round 5-6 the side that lost is slightly ahead. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
+The side that won is the clear favorite in seven of the eight fights, though boxbox still wins a third of the simulations of round 5-1. Round 5-6 is even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
 Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, Tango and Kai'Sa's mana were corrected with them, which moved the length of the first two from 17.0 and 20.0 seconds to the ones below.
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [5-3][n5-3] | lost               |             2% |             22.5 s |           21.4 s |
-| [5-6][n5-6] | lost               |            24% |             24.5 s |           24.3 s |
-| [6-3][n6-3] | lost               |           100% |             23.6 s |           21.7 s |
+| [5-3][n5-3] | lost               |             2% |             22.5 s |           21.5 s |
+| [5-6][n5-6] | lost               |            23% |             24.5 s |           24.7 s |
+| [6-3][n6-3] | lost               |           100% |             23.6 s |           21.6 s |
 
 The third one is wrong. The augments of that opponent were never shown, so the board has none, and their Graves and Evelynn hardly lose health in the game. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
 
