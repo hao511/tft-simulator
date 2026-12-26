@@ -63,5 +63,8 @@ export const RULES = {
 
 export const DT = 1 / RULES.tickRate;
 
-/** Stage the Fighter role's attack speed starts and stops growing at. */
-export const FIGHTER_STAGES = [2, 7] as const;
+/**
+ * How far the attack speed of the Fighter role has grown from its lowest to its highest value, from
+ * stage 2 on. Patch 15.4 lists 5/10/20/30/30% for stages 2 to 6, and the role text still has both ends.
+ */
+export const FIGHTER_GROWTH = [0, 0.2, 0.6, 1] as const;

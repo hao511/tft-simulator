@@ -468,6 +468,23 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(holder.maxMana - without.maxMana).toBe(130);
   });
 
+  // Patch 15.4 lists 5/10/20/30/30% for stages 2 to 6.
+  it.each([
+    [2, 0.05],
+    [3, 0.1],
+    [4, 0.2],
+    [5, 0.3],
+    [6, 0.3],
+    [7, 0.3],
+  ])('Fighters gain attack speed with the stage, on top of items: stage %i', (stage, bonus) => {
+    const id = data.units.find((u) => u.shop && u.role?.cls === 'Fighter')!.id;
+    const speed = (items: string[], at: number) =>
+      start([placed(id, 3, 3, { items })], {}, undefined, at).units[0]!.bonusAs;
+    expect(speed([], stage) - speed([], 2)).toBeCloseTo(bonus - 0.05);
+    const bow = data.items.find((x) => x.name.en === 'Recurve Bow')!;
+    expect(speed([bow.id], stage) - speed([], stage)).toBeCloseTo(bow.stats.as!);
+  });
+
   describe('traits', () => {
     it('protect the team with Bodyguards', () => {
       const [jax, kennen, ezreal] = start([

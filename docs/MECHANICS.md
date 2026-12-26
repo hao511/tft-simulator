@@ -31,7 +31,7 @@ What a role does is read from its description, so changes apply by themselves.
 | Role       | Mana per attack | Also                                                                                                                                     |
 | ---------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Tank       | 5               | Mana from damage taken: 1% of it before and 3% after mitigation, at most 42.5 per hit ([wiki][mana]). Preferred target at equal distance |
-| Fighter    | 10              | 5–30% attack speed depending on the stage. It grows evenly from stage 2 to stage 7 (**estimate**: only both ends are known)              |
+| Fighter    | 10              | 5, 10, 20, 30 and 30% attack speed in stages 2 to 6 ([15.4]), on top of items, traits and augments                                       |
 | Assassin   | 10              | 15% less damage from everyone except the current target ([16.1])                                                                         |
 | Marksman   | 10              |                                                                                                                                          |
 | Caster     | 7               | 2 mana per second                                                                                                                        |
@@ -214,13 +214,13 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
 | [4-3][r4-3] | lost               |             0% |               22 s |           22.0 s |
-| [4-5][r4-5] | lost               |            25% |             29.5 s |           30.4 s |
-| [4-6][r4-6] | lost               |             0% |               22 s |           21.6 s |
-| [5-1][r5-1] | lost               |            34% |               26 s |           25.9 s |
-| [5-2][r5-2] | won                |            95% |             24.4 s |           28.2 s |
-| [5-3][r5-3] | won                |            99% |             24.5 s |           23.8 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           21.2 s |
-| [5-6][r5-6] | lost               |            57% |               26 s |           27.2 s |
+| [4-5][r4-5] | lost               |            30% |             29.5 s |           30.5 s |
+| [4-6][r4-6] | lost               |             0% |               22 s |           21.0 s |
+| [5-1][r5-1] | lost               |            33% |               26 s |           25.8 s |
+| [5-2][r5-2] | won                |            98% |             24.4 s |           27.2 s |
+| [5-3][r5-3] | won                |            99% |             24.5 s |           23.5 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           21.4 s |
+| [5-6][r5-6] | lost               |            56% |               26 s |           27.4 s |
 
 The side that won is the clear favorite in six of the eight fights and a slight one in round 5-1. In round 5-6 the side that lost is slightly ahead. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
