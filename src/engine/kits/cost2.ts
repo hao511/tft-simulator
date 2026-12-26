@@ -253,6 +253,7 @@ export const cost2: Record<string, Kit> = {
 
   DA_Lucian19: {
     windup: 0.2,
+    time: 0.7,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;

@@ -289,6 +289,9 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Senna19: {
+    // The cast fits between two attacks: she casts every four seconds, which is three attacks.
+    windup: 0.3,
+    time: 0.6,
     init(u) {
       u.on('kill', (x) => {
         if (x.vars[`mark${u.id}`]) u.add({ amp: u.row('BonusDA') });

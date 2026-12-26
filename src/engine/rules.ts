@@ -31,7 +31,8 @@ export const RULES = {
   moveSpeed: WALK_SPEED / HEX,
   /** Game units per second that a role walks faster. The role texts do not mention it. */
   roleSpeed: { Fighter: 200, Assassin: 200 } as Partial<Record<RoleClass, number>>,
-  dashSpeed: 1800 / HEX,
+  /** Hexes per second of dashes whose own speed is not known, as fast as those of Graves and Lucian. */
+  dashSpeed: 2500 / HEX,
   /** Hexes per second of ability projectiles, and of basic attacks for champions not in `timings.json`. */
   projectileSpeed: 2000 / HEX,
 
