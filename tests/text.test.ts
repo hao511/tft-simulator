@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyFormat, formatNumber, plainText, tokenize } from '../src/data/text.ts';
+import { applyFormat, formatNumber, plainText, tokenize, withValue } from '../src/data/text.ts';
 
 describe('descriptions', () => {
   it('finds tunables, formulas and icons', () => {
@@ -26,6 +26,16 @@ describe('descriptions', () => {
     const source =
       '<TFTConditionalStyle ActiveStyle="Gold" InactiveStyle="Hide">30%</TFTConditionalStyle><TFTConditionalStyle ActiveStyle="Hide" InactiveStyle="Normal">20%</TFTConditionalStyle>';
     expect(plainText(source)).toBe('20%');
+  });
+
+  it('adds the value to lines that only name it', () => {
+    const desc = 'Stun for <TFTCurveTable row="Stun"/> seconds and deal <TFTCurveTable row="Share" format="percent"/>.';
+    const stun = withValue({ en: 'Stun Duration', zh: '暈眩持續時間', row: 'Stun' }, desc);
+    expect([plainText(stun.en), plainText(stun.zh)]).toEqual(['Stun Duration: {Stun}', '暈眩持續時間：{Stun}']);
+    const share = withValue({ en: 'Max Health Damage', zh: '最大生命傷害', row: 'Share' }, desc);
+    expect(tokenize(share.en).at(-1)).toMatchObject({ t: 'row', id: 'Share', format: 'percent' });
+    const complete = { en: 'Damage: <TFTCurveTable row="Damage"/>', zh: '傷害', row: 'Damage' };
+    expect(withValue(complete, desc)).toBe(complete);
   });
 
   it('formats numbers the way the game does', () => {

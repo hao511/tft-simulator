@@ -1,3 +1,5 @@
+import type { FooterLine, Loc } from './types.ts';
+
 /**
  * Descriptions in the game data contain markup: references to tunables and formulas, icons and
  * styles. This module turns them into a flat list of tokens that the UI renders, the fallback
@@ -156,4 +158,15 @@ export function plainText(source: string): string {
       }
     })
     .join('');
+}
+
+/**
+ * Some lines below an ability only name a value, such as "Stun Duration". The game lists the value of every line
+ * for all star levels, so these get it as well, written like in the description.
+ */
+export function withValue(line: FooterLine, desc: string): Loc {
+  if (!line.row || tokenize(line.en).some((x) => x.t !== 'text' && x.t !== 'icon')) return line;
+  const same = tokenize(desc).find((x) => x.t === 'row' && x.id === line.row) as ValueToken | undefined;
+  const value = `<TFTCurveTable row="${line.row}"${same?.format === 'percent' ? ' format="percent"' : ''}/>`;
+  return { en: `${line.en}: ${value}`, zh: `${line.zh}：${value}` };
 }

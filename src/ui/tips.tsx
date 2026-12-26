@@ -1,4 +1,4 @@
-import { plainText } from '../data/text.ts';
+import { plainText, withValue } from '../data/text.ts';
 import type { AugmentDef, GameData, ItemDef, Loc, UnitDef } from '../data/types.ts';
 import { augmentFidelity } from '../engine/effects/augments.ts';
 import { itemFidelity } from '../engine/effects/items.ts';
@@ -113,7 +113,7 @@ export function AbilityText({ def, unit }: { def: UnitDef; unit?: Unit | undefin
       {def.ability.footer.length > 0 && (
         <div className="ability-footer">
           {def.ability.footer.map((line) => (
-            <Describe key={line.en} text={line} resolve={abilityResolver(def)} />
+            <Describe key={line.en} text={withValue(line, def.ability.desc.en)} resolve={abilityResolver(def)} />
           ))}
         </div>
       )}
