@@ -186,7 +186,7 @@ Every champion of the set was compared with its description and its numbers. All
 They also show details of abilities that no text mentions:
 
 - **Yorick** restores 40% of his heal at once and 15% every half second after it. His zone hurts at once and eight more times, and the final note lands after 2.25 seconds.
-- **Seraphine** plays 30 notes in 2.5 seconds. As a Rising Star or a Superstar she also sends two volleys of bonus notes, after one and two thirds of them. Both volleys go to the same three enemies: her target and two others nearby, which are not always the closest ones: in one more fight they were the closest three, but in an earlier one a closer enemy got none, and health does not explain it either. The simulator picks those two at random within six hexes, which is an **estimate**. She becomes a Rising Star with the first champion that reaches three stars, herself included, and a Superstar with the fourth. The simulator picks at least the stage that the board allows.
+- **Seraphine** plays 30 notes in 2.5 seconds. As a Rising Star or a Superstar she also sends two volleys of bonus notes, after one and two thirds of them. Both volleys go to the same three enemies. Eight casts of patch 19.2b could be followed: in both casts of one fight a closer enemy got none, in two others her own target got none, and health does not explain the choice either. Nobody more than six hexes away was hit. So the simulator picks three at random within six hexes. She becomes a Rising Star with the first champion that reaches three stars, herself included, and a Superstar with the fourth. The simulator picks at least the stage that the board allows.
 - **K'Sante** slams about half a second after his charge and taunts another half second later. All enemies who can attack him from where they stand are taunted, so champions with range follow even from the back row, while melee champions have to be next to him. This held for all six casts that were looked at. That enemies he has stunned are left out was seen as well. The length of the taunt, two seconds, is an **estimate**.
 - **Vayne** really moves when she tumbles: on every cast, and when she is hit, but not by Burn. The cooldown only counts for the tumbles when she is hit. She goes to the free hex within three that is the farthest from the closest enemy while her target stays in range, which fits all 11 tumbles in the broadcast.
 - **Lucian** dashes two hexes, chosen in the same way.
@@ -195,7 +195,7 @@ They also show details of abilities that no text mentions:
 - **Miss Fortune** shoots a ball that flies at about 1500 units per second and turns around at the edge of the board. It hits about once per second, so its twelve hits take more than ten seconds. It hits a champion when it comes within 0.4 hexes: at nine hits it turned around 0.33 hexes from the middle on average, and it moves 0.2 hexes per step.
 - **Zoe**'s ball flies away behind her first, passes her again 1.2 seconds after her mana is spent, and then goes for the farthest enemy with 13 hexes per second.
 - **Nidalee** starts to pounce as soon as she casts above three quarters of her health. The first pounce lands after 0.7 seconds and the others 0.48 seconds apart. When she has less than half of her health after that, she leaps to a far corner at once and is human again. There her heal comes as soon as the mana is spent, the javelin leaves 0.75 seconds later, and the flowers grow one hex from the target in three directions. They burst one after the other, between 0.75 and 1.05 seconds after the hit.
-- **Thresh** drains up to three enemies. In the only fight where the marks on them could be read, two of the four enemies next to him clearly had one. That he takes the closest, and whom he takes among equals, is an **estimate**.
+- **Thresh** drains three enemies. The marks on them appear half a second after his heal and stay for three seconds. Three casts of patch 19.2b could be followed, each with at least four enemies in reach. One left out the second closest and marked two enemies farther away, the next one of the same Thresh marked the closest three, and in the third only two marks could be read, neither of them on the closest enemy. So he does not simply take the closest: the simulator picks three at random within the 2.8 hexes from the game data.
 - **Lulu** gave Whimsy to a carry in three fights and to a tank in the front in two, which fits the ally with the most damage dealt so far. Wild Growth went to herself all five times it was seen, although others had lost more health. That she always chooses like this is an **estimate**.
 - **Nunu & Willump** roll to the closest enemy first, straight through and about one and a half hexes further or to the edge of the board, and then turn around within half a hex to the next one. Followed through four fights, the next one was neither the closest nor the farthest enemy, but always more than two hexes away. The simulator picks one of those at random, which is an **estimate**.
 - **Syndra** leaps up for her spike: the ball leaves about 1.2 seconds after her mana is spent, and she attacks again after 1.85 seconds. Two fights show it. TFTraits lists 0.19 seconds, so its value for her damage is higher.
@@ -226,13 +226,13 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [4-3][r4-3] | lost               |             0% |               22 s |           21.8 s |
-| [4-5][r4-5] | lost               |             9% |             29.5 s |           30.1 s |
+| [4-3][r4-3] | lost               |             0% |               22 s |           21.9 s |
+| [4-5][r4-5] | lost               |             8% |             29.5 s |           30.1 s |
 | [4-6][r4-6] | lost               |             0% |               22 s |           22.1 s |
-| [5-1][r5-1] | lost               |            36% |               26 s |           26.5 s |
+| [5-1][r5-1] | lost               |            32% |               26 s |           26.3 s |
 | [5-2][r5-2] | won                |           100% |             24.4 s |           23.9 s |
 | [5-3][r5-3] | won                |            95% |             24.5 s |           24.5 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           22.0 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           21.9 s |
 | [5-6][r5-6] | lost               |            51% |               26 s |           28.2 s |
 
 The side that won is the clear favorite in seven of the eight fights, though boxbox still wins a third of the simulations of round 5-1. Round 5-6 is even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.

@@ -46,6 +46,9 @@ export function firstOnRay(u: Unit, from: Point, dir: Point, length: number, hal
 /** Keeps shooting: the given target while it lives, otherwise the closest enemy. */
 const keepAim = (u: Unit, t: Unit | null): Unit | null => (t?.targetable ? t : (closest(u, 1)[0] ?? null));
 
+/** Seconds from the heal of Thresh to the marks on the enemies he drains, in three casts of patch 19.2b. */
+const DRAIN_DELAY = 0.5;
+
 export const cost4: Record<string, Kit> = {
   DA_19_Ahri: {
     init(u) {
@@ -481,19 +484,24 @@ export const cost4: Record<string, Kit> = {
         { owner: u },
       );
     },
-    time: (u) => RULES.castWindup + u.row('DrainDuration'),
+    time: (u) => RULES.castWindup + DRAIN_DELAY + u.row('DrainDuration'),
     cast(u) {
       const { sim } = u;
       heal(u);
       const time = u.row('DrainDuration');
-      u.buff('drain', { dur: u.row('Durability'), time });
-      const tick = 0.5;
-      const list = sim
-        .near(u.cell, Math.ceil(u.row('SearchHexRange')), closest(u, 99))
-        .slice(0, u.row('NumEnemiesToDrain'));
+      const tick = u.row('TickRate');
+      const reach = u.row('SearchHexRange');
+      let list: Unit[] = [];
       sim.every(
         tick,
-        () => {
+        (i) => {
+          if (i === 0) {
+            u.buff('drain', { dur: u.row('Durability'), time });
+            // Not the closest three: one cast of patch 19.2b left out the second closest for two farther away.
+            const near = sim.foes(u).filter((x) => gap(u.pos, x.pos) <= reach);
+            list = sim.rng.shuffle(near).slice(0, u.row('NumEnemiesToDrain'));
+            return;
+          }
           const each = (u.calc('MagicDamageCalc1') * tick) / time;
           for (const x of list) {
             if (!x.targetable) continue;
@@ -503,7 +511,7 @@ export const cost4: Record<string, Kit> = {
             u.add({ hp: taken });
           }
         },
-        { owner: u, times: time / tick },
+        { owner: u, first: DRAIN_DELAY, times: 1 + time / tick },
       );
     },
   },

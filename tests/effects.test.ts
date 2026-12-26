@@ -168,13 +168,32 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       const notes = hitBy(u.calc('MagicDamageCalc1') / 30);
       expect(notes).toHaveLength(30);
       expect(new Set(notes).size).toBe(1);
-      // Both volleys go to the same three enemies, and her target is one of them.
+      // Both volleys go to the same three enemies.
       const bonus = hitBy(u.calc('MagicDamageCalc2'));
       expect(bonus).toHaveLength(u.calc('GenericCalc1'));
       expect(new Set(bonus).size).toBe(u.calc('GenericCalc1') / 2);
-      expect(bonus).toContain(notes[0]);
       const indie = firstCast(placed('DA_Seraphine19_Indie', 3, 3, { star: 2 }), dummies(1, 3, 4, 6), 4);
       expect(indie.hits).toHaveLength(30);
+    });
+
+    it('Thresh drains three of the enemies around him for three seconds, not always the closest ones', () => {
+      const drained = (seed: number) => {
+        const foes = [2, 3, 4, 5].map((col) => placed(tanks[0]!, 0, col));
+        const sim = createSim(data, scenario([placed('DA_Thresh19', 0, 3)], foes, { stage: 4 }), { seed });
+        sim.start();
+        const u = sim.teams[0].units[0]!;
+        const list = sim.teams[1].units;
+        u.mana = u.maxMana;
+        const full = list.map((x) => x.maxHp);
+        sim.run(0.8);
+        expect(list.map((x) => x.maxHp)).toEqual(full);
+        sim.run(5);
+        const lost = list.map((x, i) => full[i]! - x.maxHp);
+        const each = u.calc('MagicDamageCalc1');
+        expect(lost.filter((n) => Math.abs(n - each) < 1)).toHaveLength(3);
+        return lost.findIndex((n) => n < 1);
+      };
+      expect(new Set(Array.from({ length: 12 }, (_, i) => drained(i + 1))).size).toBeGreaterThan(1);
     });
 
     it('the field of Nasus splits five seconds into eleven parts, the first one at once', () => {

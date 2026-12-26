@@ -54,9 +54,11 @@ const seraphine: Kit = {
       if (!target) return;
       sim.missile(u, target, (x) => void magic(u, x, u.calc('MagicDamageCalc1') / n));
       if (!volley || (i !== n / 3 && i !== (2 * n) / 3)) return;
-      // Both volleys go to the same enemies: her target and others nearby, which are not always the closest.
+      // Both volleys go to the same enemies. In eight casts of patch 19.2b neither distance nor health explained
+      // the choice, her target got none in two of them, and nobody more than six hexes away was hit.
       const nearby = sim.rng.shuffle(sim.foesNear(u, u.cell, 6));
-      aimed = [...new Set([target, ...aimed.filter((x) => x.targetable), ...nearby])].slice(0, volley);
+      aimed = [...new Set([...aimed.filter((x) => x.targetable), ...nearby])].slice(0, volley);
+      if (!aimed.length) aimed = [target];
       for (const x of aimed) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
     });
   },
