@@ -142,6 +142,7 @@ export const stacksParam = (en: string, zh: string, max = 999, def = 0, step = 1
   min: 0,
   max,
   step,
+  ...(def === 0 && { hint: { en: 'Counts as 0 until you enter it.', zh: '沒有填就以 0 計算。' } }),
 });
 
 /** True when the champion is one of its team's Heartsteel Biases. */

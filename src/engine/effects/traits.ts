@@ -434,6 +434,7 @@ const bands: Record<string, TraitScript> = {
   },
 
   DA_Heartsteel19: {
+    fidelity: 'approx',
     params: [
       {
         key: 'biases',

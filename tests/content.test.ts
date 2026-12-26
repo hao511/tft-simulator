@@ -8,9 +8,10 @@ import {
   traitFights,
 } from '../scripts/content.ts';
 import type { GameData } from '../src/data/types.ts';
-import { AUGMENTS } from '../src/engine/effects/augments.ts';
+import { AUGMENTS, augmentFidelity } from '../src/engine/effects/augments.ts';
 import { TRAITS } from '../src/engine/effects/traits.ts';
 import { toBoard } from '../src/engine/hex.ts';
+import { heroVariant, kitFor } from '../src/engine/kits/index.ts';
 import { type FightResult, fight, summarize } from '../src/engine/results.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { RULES } from '../src/engine/rules.ts';
@@ -221,6 +222,14 @@ describe('random boards', () => {
       const before = JSON.stringify(s);
       fight(data, s, seed);
       expect(JSON.stringify(s)).toBe(before);
+    }
+  });
+
+  it('marks hero augments like the ability they swap in', () => {
+    for (const a of data.augments) {
+      const hero = heroVariant(a.id, data);
+      const unit = hero && (hero.def ?? data.units.find((u) => u.id === hero.unit));
+      if (unit) expect(augmentFidelity(a), a.id).toBe(kitFor(unit, hero.variant).fidelity ?? 'full');
     }
   });
 });

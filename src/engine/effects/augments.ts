@@ -1204,7 +1204,10 @@ const REWARD =
 /** How faithful an augment is, for the UI. */
 export function augmentFidelity(a: AugmentDef): Fidelity {
   const hero = /^(.+)_HeroAugment$/.exec(a.id)?.[1];
-  if (hero) return Object.keys(KITS).some((id) => id.startsWith(a.id)) || KITS[heroUnit(hero)] ? 'full' : 'missing';
+  if (hero) {
+    const kit = KITS[Object.keys(KITS).find((id) => id.startsWith(a.id)) ?? heroUnit(hero)];
+    return kit ? (kit.fidelity ?? 'full') : 'missing';
+  }
   const s = augmentScript(a);
   if (s) return s.fidelity ?? 'full';
   const text = tokenize(a.desc.en)
