@@ -8,7 +8,6 @@ import {
   closest,
   heal,
   isBias,
-  LONG,
   magic,
   maxBy,
   physical,
@@ -255,7 +254,7 @@ export const cost2: Record<string, Kit> = {
   DA_Lucian19: {
     // The dash comes at once, the shots after 0.4 and 0.55 s.
     windup: 0,
-    time: 0.9,
+    time: 1.05,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -319,26 +318,26 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Nasus19: {
-    ...LONG,
+    // The field opens 1 s after the start and moves with him, his bar stays empty until it closes.
+    windup: 0.95,
+    time: 2,
     castRange: 2,
-    // In six fights his bar stays empty for about 6 s after the cast.
-    lock: (u) => u.row('FieldDuration') + 0.4,
+    lock: (u) => u.row('FieldDuration'),
     cast(u) {
       const { sim } = u;
-      const at = u.cell;
       const r = u.row('FieldHexRange');
       const tick = u.row('FieldTickRate', 0.5);
       const time = u.row('FieldDuration');
       // In a broadcast of patch 19.2b the 5 seconds are split into 11 parts: one at once, the last one at the end.
       const parts = Math.round(time / tick) + 1;
       const share = time / parts;
-      ring(u, at, r, time, 'field');
+      ring(u, u, r, time, 'field');
       sim.every(
         tick,
         () => {
           heal(u, u.calc('GenericCalc1') * share);
-          for (const a of sim.near(at, r, sim.allies(u))) if (a !== u) heal(u, u.calc('HealthCalc2') * share, a);
-          for (const x of sim.foesNear(u, at, r)) {
+          for (const a of sim.near(u.cell, r, sim.allies(u))) if (a !== u) heal(u, u.calc('HealthCalc2') * share, a);
+          for (const x of sim.foesNear(u, u.cell, r)) {
             magic(u, x, u.calc('MagicDamageCalc1') * share);
             if (x.maxHp < u.maxHp) captivate(u, x, u.row('CaptivateDuration'));
           }

@@ -256,6 +256,18 @@ describe('mana', () => {
     expect(pause).toBeLessThan(RULES.castRecovery + 0.1);
   });
 
+  it('starts a cast as soon as the bar is full, instead of an attack that is still drawn back', () => {
+    const kit: Kit = { windup: 0.2, time: 0.8, cast: () => {} };
+    const { a, sim } = duel(caster({ mana: 1000 }), champion('B', { hp: 1e6, ad: 0 }), { kit });
+    while (!a.windingUp) sim.step();
+    sim.step();
+    a.mana = 1000;
+    sim.step();
+    expect(a.casting).not.toBeNull();
+    sim.run(sim.t + 0.7);
+    expect(a.attacks).toBe(0);
+  });
+
   it('can pay for the next cast the moment the last one ends', () => {
     const starts: number[] = [];
     const kit: Kit = {

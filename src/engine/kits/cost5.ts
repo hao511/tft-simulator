@@ -948,7 +948,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Zeri19: {
-    // She runs around the edge of the arena and is back on her hex before the lasers she left there go off.
+    // She runs around the edge of the arena and is back on her hex before the lasers she left there go off,
+    // all six within a third of a second.
     windup: 2.45,
     time: 3.1,
     cast(u, t) {
@@ -958,7 +959,7 @@ export const cost5: Record<string, Kit> = {
       const start = Math.atan2(u.pos.y - middle.y, u.pos.x - middle.x);
       let aim = t;
       for (let i = 0; i < n; i++) {
-        sim.after(i * 0.1, () => {
+        sim.after(i / 15, () => {
           aim = u.alive ? aimAt(u, aim) : null;
           if (!aim) return;
           const angle = start + (2 * Math.PI * (i + 0.5)) / n;

@@ -79,7 +79,7 @@ export interface FxEvent {
   y: number;
   /** Seconds on screen. */
   time: number;
-  /** Target champion (missiles). */
+  /** Target champion (missiles), or the one it moves with (areas). */
   d?: number;
   x2?: number;
   y2?: number;
@@ -211,8 +211,8 @@ export class Recorder {
   missile(sim: Sim, from: Point, tgt: Unit, time: number, style: string, src: Unit): void {
     this.replay.fx.push({ t: sim.t, k: 'missile', team: src.team.id, x: from.x, y: from.y, d: tgt.id, time, style });
   }
-  area(sim: Sim, team: 0 | 1, at: Point, r: number, time: number, style = 'magic'): void {
-    this.replay.fx.push({ t: sim.t, k: 'area', team, x: at.x, y: at.y, r, time, style });
+  area(sim: Sim, team: 0 | 1, at: Point, r: number, time: number, style = 'magic', d?: number): void {
+    this.replay.fx.push({ t: sim.t, k: 'area', team, x: at.x, y: at.y, d, r, time, style });
   }
   line(sim: Sim, team: 0 | 1, from: Point, to: Point, r: number, time: number, style = 'magic'): void {
     this.replay.fx.push({ t: sim.t, k: 'line', team, x: from.x, y: from.y, x2: to.x, y2: to.y, r, time, style });

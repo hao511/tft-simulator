@@ -903,7 +903,8 @@ export class Sim {
     }
 
     this.retarget(u);
-    if (!u.windingUp && this.readyToCast(u)) {
+    // A cast does not wait for an attack that is still drawn back, it takes its place.
+    if (this.readyToCast(u)) {
       this.beginCast(u);
       if (u.casting || u.move || !u.alive) return;
     }

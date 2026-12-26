@@ -292,6 +292,28 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(hits.reduce((sum, h) => sum + h.amount, 0)).toBeCloseTo(5 * u.calc('MagicDamageCalc1'));
     });
 
+    it('the field of Nasus opens a second after the start of the cast and moves with him', () => {
+      const foes = [placed('DA_TrainingDummy', 0, 3), placed('DA_TrainingDummy', 3, 3)];
+      const { sim, units, foes: list } = start([placed('DA_Nasus19', 0, 3)], {}, foes);
+      const u = units[0]!;
+      for (const x of list) x.noAttack = true;
+      let begin = -1;
+      const at: number[][] = [[], []];
+      u.on('castStart', () => {
+        if (begin < 0) begin = sim.t;
+      });
+      list.forEach((x, i) => {
+        x.on('taken', (h) => void (h.by === 'ability' && at[i]!.push(sim.t - begin)));
+      });
+      sim.gainMana(u, u.maxMana);
+      while (at[0]!.length < 3) sim.step();
+      expect(at[0]![0]).toBeCloseTo(1, 1);
+      expect(at[1]).toEqual([]);
+      sim.teleport(u, boardCell(1, 2, 3));
+      sim.run(begin + 6.2);
+      expect(at[1]).toHaveLength(8);
+    });
+
     it('the wave of Bard hits three times and loses 30% of what is left with every enemy it passes', () => {
       const spots = [
         [0, 3],
@@ -410,8 +432,10 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     ['DA_Ezreal19', 1.2],
     ['DA_Illaoi19', 1.2],
     ['DA_Jax19', 0.57],
+    ['DA_Lucian19', 1.05],
     ['DA_Lux19', 1.6],
     ['DA_Seraphine19_Indie', 2.7],
+    ['DA_Senna19', 1.05],
     ['DA_Bard19', 0.9],
     ['DA_Draven19', 1.7],
     ['DA_Ekko19', 1.15],
@@ -424,7 +448,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     ['DA_Yorick19', 2.71],
     ['DA_Yuumi19', 1],
     ['DA_Zac19', 3.3],
-    ['DA_Nasus19', 5.9],
+    ['DA_Nasus19', 5.95],
     ['DA_Aphelios19', 7.2],
     ['DA_Gwen19', 1.7],
     ['DA_Pyke19', 0.65],
@@ -469,6 +493,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     ['DA_Illaoi19', [0.8]],
     ['DA_Jax19', [0.45]],
     ['DA_Karthus19', [1.15]],
+    ['DA_Senna19', [0.3]],
     ['DA_Viego19', [1.05]],
     ['DA_Alistar19', [0.65]],
     ['DA_Yasuo19', [0.2]],

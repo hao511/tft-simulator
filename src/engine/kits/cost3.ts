@@ -328,9 +328,8 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Senna19: {
-    // The cast fits between two attacks: she casts every four seconds, which is three attacks.
-    windup: 0.3,
-    time: 0.7,
+    windup: 0.25,
+    time: 1.05,
     init(u) {
       u.on('kill', (x) => {
         if (x.vars[`mark${u.id}`]) u.add({ amp: u.row('BonusDA') });
@@ -353,7 +352,8 @@ export const cost3: Record<string, Kit> = {
           physical(u, x, 'PhysicalDamageCalc2');
           u.add({ amp: u.row('BonusDA') });
         },
-        { speed: 18 },
+        // The shot itself takes no visible time.
+        { speed: 60 },
       );
     },
   },

@@ -12,7 +12,6 @@ import type { DamageType, Hit, Unit } from '../unit.ts';
 export const INSTANT = { windup: 0, time: 0 };
 export const QUICK = { windup: 0.2, time: 0.5 };
 export const SLOW = { windup: 0.5, time: 1.5 };
-export const LONG = { windup: 0.5, time: 2 };
 
 /** Shared vocabulary for champion scripts. Amounts can be numbers or formula names. */
 type Amount = number | string;
@@ -75,9 +74,11 @@ export const isStrongest = (u: Unit): boolean =>
     strength,
   ) === u;
 
-/** Circle on the ground, for replays only. */
-export function ring(u: Unit, at: number | Point, r: number, time = 0.4, style = 'magic'): void {
-  u.sim.rec?.area(u.sim, u.team.id, typeof at === 'number' ? pointOf(at) : at, r, time, style);
+/** Circle on the ground, for replays only. Around a champion it moves with them. */
+export function ring(u: Unit, at: number | Point | Unit, r: number, time = 0.4, style = 'magic'): void {
+  const who = typeof at === 'object' && 'pos' in at ? at : null;
+  const spot = who ? who.pos : typeof at === 'number' ? pointOf(at) : (at as Point);
+  u.sim.rec?.area(u.sim, u.team.id, spot, r, time, style, who?.id);
 }
 /** Beam on the ground, for replays only. */
 export function beam(u: Unit, from: Point, to: Point, r = 0.3, time = 0.35, style = 'magic'): void {
