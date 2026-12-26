@@ -461,6 +461,23 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(rest[0]! - begin).toBeLessThan(7);
   });
 
+  it('Locke throws three nails a third of a second apart and strikes after he has landed', () => {
+    const { sim, units } = start([placed('DA_Locke19', 3, 3)]);
+    const [locke] = units as [Unit];
+    let begin = 0;
+    const hits: number[] = [];
+    locke.on('castStart', () => {
+      begin ||= sim.t;
+    });
+    locke.on('dealt', (h) => {
+      if (begin && h.kind === 'ability' && sim.t < begin + 1.6) hits.push(sim.t - begin);
+    });
+    while (!begin || sim.t < begin + 1.6) sim.step();
+    const times = [...new Set(hits.map((t) => Math.round(t * 100) / 100))];
+    expect(times).toHaveLength(4);
+    for (const [i, t] of [0.55, 0.88, 1.22, 1.52].entries()) expect(Math.abs(times[i]! - t)).toBeLessThan(0.06);
+  });
+
   it('Bard gains extra mana from attacks only while he holds his horn', () => {
     const [without, holder] = holding('DA_Bard19', ['DA_Bard19_UniqueItem']);
     expect(without.attackMana).toBe(10);

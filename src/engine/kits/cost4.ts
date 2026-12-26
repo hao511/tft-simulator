@@ -366,6 +366,10 @@ export const cost4: Record<string, Kit> = {
 
   DA_Locke19: {
     castRange: 4,
+    // In four casts of patch 19.2b the nails hit 0.33 s apart. He lands right after the third, and the
+    // final damage follows a quarter of a second later.
+    windup: 0.55,
+    time: 1.55,
     init(u) {
       const mark = `nail${u.id}`;
       u.on('deal', (h) => {
@@ -383,7 +387,7 @@ export const cost4: Record<string, Kit> = {
       if (u.hasRow('Heal')) heal(u, 'HealthCalc1');
       const from = { ...u.pos };
       for (let i = 0; i < 3; i++) {
-        sim.after(0.08 * i, () => {
+        sim.after(i / 3, () => {
           beam(u, from, aim.pos, 0.15, 0.2);
           const hits = new Set([...sim.foesInLine(u, from, aim.pos, gap(from, aim.pos) + 0.3), aim]);
           for (const x of hits) {
@@ -393,13 +397,15 @@ export const cost4: Record<string, Kit> = {
           }
         });
       }
-      sim.after(0.3, () => {
+      sim.after(0.72, () => {
         if (!u.alive) return;
         const x = keepAim(u, aim);
         if (!x) return;
         sim.teleport(u, sim.freeCell(x.cell, u.pos));
         u.target = x;
-        magic(u, x, 'MagicDamageCalc3');
+        sim.after(0.25, () => {
+          if (u.alive && x.targetable) magic(u, x, 'MagicDamageCalc3');
+        });
       });
     },
   },
