@@ -44,22 +44,24 @@ An attack has a windup, then the hit or projectile is released, then the cycle c
 - **Windup and projectile speed** of each champion come from the game files of its most recent appearance, collected by [CommunityDragon][cdragon]. They belong to the animation and hardly change between sets. Champions without an entry use 0.3 s and 2000 units per second (**estimate**). The windup gets shorter with attack speed.
 - Attacks from a neighboring hex hit right away. Others arrive when the projectile does.
 - An attack is cancelled when the target leaves the range during the windup, or by a stun.
-- The attacker stands still for another 15% of the attack cycle after the release (**estimate**). In boxbox's [broadcast][vod] of 24 December 2026, ten champions set out between 0 and 0.5 s after their target had died, half of them within 0.1 s, which is in the same range as in the simulator.
+- The attacker does not walk for another 15% of the attack cycle after the release (**estimate**), but a cast does not wait for it. In boxbox's [broadcast][vod] of 24 December 2026, ten champions set out between 0 and 0.5 s after their target had died, half of them within 0.1 s, which is in the same range as in the simulator.
 - Mana is gained when the attack is released.
 - Extra bolts and ricochets that deal a share of an attack's damage apply on-hit effects at the same share ([17.1]).
 
 ## Mana and casting
 
-- A champion casts as soon as it has enough mana, its current target is in range and it is not busy. The next attack starts right after the cast.
+- A champion casts as soon as it has enough mana, its current target is in range and it is not busy. In broadcasts of patch 19.2b the cast begins together with the attack that fills the bar, although the bar itself falls only 0.25 s later.
+- After a cast the next one can begin at once. The next attack or step begins 0.1 s later: in 70 casts of 24 champions the pause was 0.12 s in the middle. It does not wait for the attack speed.
 - Mana above the maximum is kept for the next cast, but only from the gain that fills the bar, and never from damage taken ([14.15]). A full bar gains nothing. The [broadcast][vod] agrees: after four casts of one Yone 13%, 21%, 2% and 11% of a bar are left, and this rule gives 12%, 20%, 0% and 12%.
 - **Kai'Sa** is the exception: ten casts in three fights left nothing in her bar, although some mana was above the maximum.
-- No mana is gained during a cast ([wiki][mana]). The wiki also names a minimum of one second, but in the broadcast Jax gains mana again 0.2 to 0.5 s after he starts to cast.
+- No mana is gained during a cast ([wiki][mana]). The wiki also names a minimum of one second, but the bars of Jax, Evelynn and Pyke move again after 0.57 to 0.65 s.
 - **Mana lock.** Riot does not list which abilities keep the bar empty after the cast. These do in recordings, or are listed by [TFTraits][casts]:
   - A shield from the champion's own ability, until it breaks or ends ([14.15]). For Shyvana this takes 4.1 to 4.6 s when nobody breaks it, and 1.5 to 2.6 s when somebody does.
   - Abilities that last for some time: the field of Nasus (about 6 s in six fights), the forms of Kayle, Kobuko, Gragas, Dr. Mundo and Aphelios, the drain of Thresh, the shroud of Akali (True Damage), and Mordekaiser for the rest of the fight.
   - Attacks improved by an ability. The bar of Vayne is empty for 2.8 s and that of Twisted Fate for 3.7 to 4 s: it moves again with the first normal attack, also for Briar. The same rule for Ashe is an **estimate**. Graves gets mana from his last volley already.
   - Nothing gives mana during a lock: no attack, no damage taken, no regeneration and no item.
-- **Cast times are rounded.** The data export has none, so abilities are grouped by the lengths that [TFTraits][casts] lists for the current set. By default the effect comes 0.35 s after the start of a cast and the champion acts again after 1 s. Other groups are quick (0.2 s and 0.5 s), slow (0.5 s and 1.5 s) and long (0.5 s and 2 s), and a script can set its own times. Those of Ezreal, Yone, Zac and Aphelios are read off their mana bars in the broadcast, and that of Syndra off her leap. Channelled abilities last as long as their description says.
+- **Cast times** are not in the data export. Those of most champions were [measured](#cast-times) in broadcasts of patch 19.2b. The others are grouped by the lengths that [TFTraits][casts] lists for the current set: by default the effect comes 0.35 s after the start of a cast, which ends after 1 s. Other groups are quick (0.2 s and 0.5 s), slow (0.5 s and 1.5 s) and long (0.5 s and 2 s). Channelled abilities last as long as their description says.
+- Many abilities do something the moment the cast begins, before the bar falls: the heals of Alistar, Garen, Illaoi and Lillia, the shields of Annie, Braum, Galio, Leona, Shyvana and Tibbers, and the dashes of Kayn, Lucian, Qiyana and Yasuo.
 - Abilities without an animation take effect at once and do not interrupt attacks ([TFTraits][casts]).
 - A stun during the windup of a cast delays its effect (**estimate**). After that it changes nothing: in Riot's [clip of the Pentakill trait][overview] Yorick is stunned in the middle of his solo, plays on, and attacks right after the stun.
 
@@ -141,6 +143,7 @@ The app marks these with a yellow dot. Numbers are official, but the listed deta
 | Effect                                                                                 | What is estimated                                                                                                                                                                                                                                                                                                                                |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Zoe, Nunu & Willump, Baron Nashor, Thresh, Akali (K/DA), Lulu, Seraphine, Miss Fortune | Paths, delays or the choice of targets of an ability with several parts                                                                                                                                                                                                                                                                          |
+| Taliyah, Qiyana                                                                        | Which line Taliyah's wave takes and that nobody can hit her until she is back, and when Qiyana dashes before she strikes                                                                                                                                                                                                                         |
 | Ionic Spark                                                                            | The prismatic form. That there are three waves, 1.5 seconds apart, is listed by [TFTraits][ionic], their damage of 700 and that they ignore half of the magic resist by the [notes][19.2]. How they "ramp up over combat" is not public, and no recording showed more than seven members: here they deal 50%, 100% and 150% of it to every enemy |
 | Heartsteel                                                                             | The tour car arrives 2 seconds into the fight. Seven members gain 120% more of their bonuses, as the broadcast shows, while the tooltip promises 140%                                                                                                                                                                                            |
 | Aegis of Dawn and Dusk, Zz'Rot Portal, The Indomitable, Bard's Horn                    | Growth by stage, how enemies are pulled, or a cast without a combat effect                                                                                                                                                                                                                                                                       |
@@ -154,7 +157,7 @@ Effects that depend on earlier rounds, such as permanent stacks or kills, count 
 
 ## Cross-checks
 
-How the simulator compared with independent sources in patch 19.2:
+How the simulator compared with independent sources in patch 19.2, before most of the [cast times](#cast-times) were measured:
 
 | Compared with                                                                                                                          | Result                                                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -187,71 +190,110 @@ They also show details of abilities that no text mentions:
 
 - **Yorick** restores 40% of his heal at once and 15% every half second after it. His zone hurts at once and eight more times, and the final note lands after 2.25 seconds.
 - **Seraphine** plays 30 notes in 2.5 seconds. As a Rising Star or a Superstar she also sends two volleys of bonus notes, after one and two thirds of them. Both volleys go to the same three enemies. Eight casts of patch 19.2b could be followed: in both casts of one fight a closer enemy got none, in two others her own target got none, and health does not explain the choice either. Nobody more than six hexes away was hit. So the simulator picks three at random within six hexes. She becomes a Rising Star with the first champion that reaches three stars, herself included, and a Superstar with the fourth. The simulator picks at least the stage that the board allows.
-- **K'Sante** slams about half a second after his charge and taunts another half second later. All enemies who can attack him from where they stand are taunted, so champions with range follow even from the back row, while melee champions have to be next to him. This held for all six casts that were looked at. That enemies he has stunned are left out was seen as well. The length of the taunt, two seconds, is an **estimate**.
+- **K'Sante** charges 0.3 seconds after the start of his cast, slams about half a second later and taunts another half second later. All enemies who can attack him from where they stand are taunted, so champions with range follow even from the back row, while melee champions have to be next to him. This held for all six casts that were looked at. That enemies he has stunned are left out was seen as well. The length of the taunt, two seconds, is an **estimate**.
 - **Vayne** really moves when she tumbles: on every cast, and when she is hit, but not by Burn. The cooldown only counts for the tumbles when she is hit. She goes to the free hex within three that is the farthest from the closest enemy while her target stays in range, which fits all 11 tumbles in the broadcast.
-- **Lucian** dashes two hexes, chosen in the same way.
+- **Lucian** dashes two hexes, chosen in the same way, as soon as he casts. His two shots follow after 0.4 and 0.55 seconds.
 - **Graves** lands next to his target. How far he goes for a target that is in range anyway is an **estimate**.
 - **Nasus** splits the five seconds of his field into eleven parts, the first one at once.
-- **Miss Fortune** shoots a ball that flies at about 1500 units per second and turns around at the edge of the board. It hits about once per second, so its twelve hits take more than ten seconds. It hits a champion when it comes within 0.4 hexes: at nine hits it turned around 0.33 hexes from the middle on average, and it moves 0.2 hexes per step.
+- **Miss Fortune** shoots a ball that flies at about 1500 units per second and turns around at the edge of the board. It hits about once per second, so its twelve hits take more than ten seconds. Each deals 70% of the one before: 109, 76, 53 and 36 in one cast, 104, 73 and 48 in another. It hits a champion when it comes within 0.4 hexes: at nine hits it turned around 0.33 hexes from the middle on average, and it moves 0.2 hexes per step.
 - **Zoe**'s ball flies away behind her first, passes her again 1.2 seconds after her mana is spent, and then goes for the farthest enemy with 13 hexes per second.
-- **Nidalee** starts to pounce as soon as she casts above three quarters of her health. The first pounce lands after 0.7 seconds and the others 0.48 seconds apart. When she has less than half of her health after that, she leaps to a far corner at once and is human again. There her heal comes as soon as the mana is spent, the javelin leaves 0.75 seconds later, and the flowers grow one hex from the target in three directions. They burst one after the other, between 0.75 and 1.05 seconds after the hit.
+- **Nidalee** starts to pounce as soon as she casts above three quarters of her health. The first pounce lands after 0.5 to 0.6 seconds and the others 0.48 seconds apart, in three casts. When she has less than half of her health after that, she leaps to a far corner at once and is human again. There her heal comes as soon as the bar falls, the javelin leaves 0.75 seconds later, and the flowers grow one hex from the target in three directions. They burst one after the other, between 0.75 and 1.05 seconds after the hit.
 - **Thresh** drains three enemies. The marks on them appear half a second after his heal and stay for three seconds. Three casts of patch 19.2b could be followed, each with at least four enemies in reach. One left out the second closest and marked two enemies farther away, the next one of the same Thresh marked the closest three, and in the third only two marks could be read, neither of them on the closest enemy. So he does not simply take the closest: the simulator picks three at random within the 2.8 hexes from the game data.
 - **Lulu** gave Whimsy to a carry in three fights and to a tank in the front in two, which fits the ally with the most damage dealt so far. Wild Growth went to herself all five times it was seen, although others had lost more health. That she always chooses like this is an **estimate**.
 - **Nunu & Willump** roll to the closest enemy first, straight through and about one and a half hexes further or to the edge of the board, and then turn around within half a hex to the next one. Followed through four fights, the next one was neither the closest nor the farthest enemy, but always more than two hexes away. The simulator picks one of those at random, which is an **estimate**.
-- **Syndra** leaps up for her spike: the ball leaves about 1.2 seconds after her mana is spent, and she attacks again after 1.85 seconds. Two fights show it. TFTraits lists 0.19 seconds, so its value for her damage is higher.
+- **Syndra** leaps up for her spike: the ball leaves 1.45 seconds after the start of the cast, which ends after 2 seconds. TFTraits lists 0.19 seconds, so its value for her damage is higher.
+- **Ezreal** marks his target first. The blast that sets the mark off leaves half a second later.
+- **Katarina** strikes twice, 0.65 seconds apart.
+- **Tristana**'s bombs leave one after another, a little more than half a second apart.
+- **Swain** needs 1.5 seconds for his first cast, in which he transforms, and 0.8 seconds for the others.
+- **Aurora** is gone after 0.55 seconds, fires from the other hex half a second later and is back after 1.65 seconds. All 12 casts show it.
+- **Yasuo** dashes first when his target is farther than one hex away, which delays the thrust by 0.3 seconds. His third cast lifts the target with the thrust and slams 0.7 seconds later.
 - **Encore** projectiles leave 0.1 to 0.15 seconds after the ones they copy, 0.15 here.
-- **Trickshot** ricochets deal their share of the damage before mitigation, then the armor of the new target counts: attacks that deal 30, or 38 once the target is sundered, both send on a 6. They need about 0.06 seconds per hex and go to the closest other enemy, counted in hexes: about 45 of 50 ricochets in six more fights did. The others jumped one hex further, and an earlier fight had a longer jump past a closer enemy. No rule was found for those. If two enemies are equally close, the game keeps to one of them, while the simulator takes the one that is closer in a straight line.
+- **Trickshot** ricochets deal their share of the damage before mitigation, then the armor of the new target counts: attacks that deal 30, or 38 once the target is sundered, both send on a 6. They need about 0.06 seconds per hex and go to the closest other enemy, counted in hexes: about 45 of 50 ricochets in six more fights did. The others jumped one hex further, and an earlier fight had a longer jump past a closer enemy. No rule was found for those. If two enemies are equally close, the game keeps to one of them, while the simulator takes the one that is closer in a straight line. The pulses of Draven's vortex do not bounce.
+- **Draven**'s vortex sticks to the champion that the record hits, also when Locke teleports away with it. It pulses six times, half a second apart, the first time together with the record. When its target dies, it moves on to the closest enemy within 0.35 seconds, once over six hexes. Four deaths show it. A ricochet of the record leaves a vortex of its own with the share of the ricochet: 10 and 10 next to 49 and 49 on the same two wolves.
 - **Janna**'s tornado sets out 0.2 seconds into the fight, crosses the whole board in her column at 5.5 hexes per second and lifts champions about half a hex from its middle, but not those 0.85 hexes away. Two fights show it.
 - The **Infernal Idol** of Rock has the health that [TFTraits][rock] lists for the stage and the stars: 760, 960, 1080 and 1670 were read off its bar in stages 2, 3 and 5, where the simulator gives 735, 963, 1085 and 1680.
 - **Illbeats** shows 13% health and 24% Attack Damage for 8 decibels, as in the table that the community measured.
 - **Rakan**'s clones have half of his health, his items and their own mana. They fight and cast on after he dies.
 - **Collab** champions are inspired once per fight each: the counter of the trait went up by exactly the number of members per fight, seven after fights with four and three of them and six after two fights with three, twice.
 - **Twisted Fate** gets the Attack Speed and the Burn of Tango as well, not only his partner. The Chinese text names just the ally, the English one says "they". In three fights both glow, and he attacks every 1.05 to 1.1 seconds, which needs the 15%.
-- **Qiyana** hits 0.65 seconds after her mana is spent and attacks again after 0.7 to 1.25 seconds. Two casts show it.
-- **Bard** gains extra mana from attacks only while he holds his horn. His wave is 2.3 hexes wide and crosses about 4.5 hexes per second.
+- **Qiyana** hits 0.45 seconds after the start of her cast. In 8 of 19 casts she dashed one or two hexes first, often away from her target, and hit half a second later. The simulator lets her do so when more enemies are in line from there, which is an **estimate**.
+- **Pyke**'s passive gives him a real cast: it takes as long as the others, 0.65 seconds, only the mana is free. Two casts show the delay of his next attack.
+- **Rell**'s speakers send their first wave together with her shield and three more a second apart, in two casts.
+- **Taliyah**'s three rocks leave 0.4 seconds apart. On every third cast she leaves the board after 1.4 seconds and comes back on a wave from the far side, which crosses everything at 7 hexes per second and reaches almost two hexes to either side. She lands in her own back row after 3.4 seconds, on her old hex in two of four casts. That she takes the line with the most enemies, and cannot be hit while she is gone, is an **estimate**.
+- **Bard** gains extra mana from attacks only while he holds his horn. His wave is 2.3 hexes wide and crosses about 4.5 hexes per second. It hits everyone three times, about 0.1 seconds apart, and each time for a third of the damage. Every enemy takes 70% of what the one before took: 173, 121, 85 and 59 on four wolves. The wave does not follow his target. In 30 casts from five broadcasts it moved in a multiple of 10 degrees. For 24 of them the enemies were counted: in 19 no other of these 36 directions hits more of them, in the other five one direction hits one more.
 - **Locke** throws his three nails a third of a second apart, is gone right after the last one lands and deals the final damage a quarter of a second after he appears. Four casts in two fights show it.
-- **Vi** stands behind her fists until the last slam. The first one lands 0.8 seconds after her mana is spent, the others 0.38 seconds apart. With EDM she attacks again after 3.5 to 3.8 seconds, in four casts from three fights.
+- **Vi** stands behind her fists until the last slam. The first one lands 1.05 seconds after the start of her cast, the others 0.38 seconds apart. With EDM she attacks again after 3.5 to 3.8 seconds, in four casts from three fights.
 - **Smeech** hits the ground 0.6 seconds after he starts to cast and strikes four times, half a second apart. Only then do the four seconds until the next cast begin, so he casts every seven seconds. Two fights show it.
-- **Zeri** runs around the edge of the arena, comes back to her hex and only then fires, 2.2 seconds after her mana is spent.
+- **Zeri** runs around the edge of the arena, comes back to her hex and only then fires, 2.45 seconds after the start of her cast.
 - **Akali** (True Damage) is gone for the whole shroud. Her bomb goes off about half a second after she comes back.
 - **Akali** (K/DA) needs about 0.6 seconds for her ride across the board and attacks again 1.45 seconds after her mana is spent. The paint covers the hexes within half a hex of her line, as it does here. After her third ride she stands still. The fire starts next to her a second later, spreads at about 10 hexes per second, and the paint is gone afterwards.
 - **Briar** lands 0.9 seconds after her mana is spent, slashes three times without gaining mana, and hits normally again after 2.9 to 3 seconds. Two casts show it.
 - **Teemo** launches his mushroom 0.95 seconds after his last attack. It flies for one second whatever the distance and lands on a hex within four of him, so a denser group farther away is left alone. He attacks again 1.4 seconds after the launch. Four casts in two fights show it.
 - **Kayle** keeps her form for 4.5 seconds. Then she rises into the air, her swords come down a second later, and she attacks again after about 1.6 to 1.8 seconds. Two fights show it.
-- **Sona**, **Rakan**, **Taliyah**, **Thresh**, **Lux** and **Katarina** have cast times measured in recordings, not the ones of their group. **Wukong** heals in five parts after the first one.
+- **Wukong** heals in five parts after the first one.
 
-Other games of the same broadcast were used to compare the time between two casts. Draven casts every 5.5 seconds with a Spear of Shojin and every 5.47 in the simulator, Renata Glasc every 6.8 seconds in both, and Ahri every 2.9 and 3.0. Kai'Sa casts after every third attack in both. Senna and Lucian cast every 4.0 seconds in both, which is as long as three attacks. Their casts, like those of Jax and Jinx, were shortened or lengthened until the intervals agreed.
+Other games of the same broadcast were used to compare the time between two casts. Draven cast every 5.5 seconds with a Spear of Shojin and every 5.47 in the simulator, Renata Glasc every 6.8 seconds in both, and Ahri every 2.9 and 3.0. Kai'Sa casts after every third attack in both. Senna and Lucian cast every 4.0 seconds in both, which is as long as three attacks. The cast times measured afterwards changed these intervals by at most 0.15 seconds.
 
 Every fight of that game against another player from round 4-3 to 5-6 is rebuilt here, with the champions, stars, items, hexes and augments in the picture. The links open the boards in the simulator, and the simulated values are averages of 1000 fights.
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [4-3][r4-3] | lost               |             0% |               22 s |           21.9 s |
-| [4-5][r4-5] | lost               |             8% |             29.5 s |           30.1 s |
-| [4-6][r4-6] | lost               |             0% |               22 s |           22.1 s |
-| [5-1][r5-1] | lost               |            32% |               26 s |           26.3 s |
-| [5-2][r5-2] | won                |           100% |             24.4 s |           23.9 s |
-| [5-3][r5-3] | won                |            95% |             24.5 s |           24.4 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           22.2 s |
-| [5-6][r5-6] | lost               |            51% |               26 s |           28.2 s |
+| [4-3][r4-3] | lost               |             0% |               22 s |           21.7 s |
+| [4-5][r4-5] | lost               |             3% |             29.5 s |           30.2 s |
+| [4-6][r4-6] | lost               |             0% |               22 s |           21.6 s |
+| [5-1][r5-1] | lost               |            30% |               26 s |           26.9 s |
+| [5-2][r5-2] | won                |           100% |             24.4 s |           23.6 s |
+| [5-3][r5-3] | won                |            97% |             24.5 s |           24.6 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           22.0 s |
+| [5-6][r5-6] | lost               |            57% |               26 s |           28.7 s |
 
-The side that won is the clear favorite in seven of the eight fights, though boxbox still wins a third of the simulations of round 5-1. Round 5-6 is even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
+The side that won is the clear favorite in seven of the eight fights, though boxbox still wins 30% of the simulations of round 5-1. Round 5-6 is close to even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
-Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, Tango and Kai'Sa's mana were corrected with them, which moved the length of the first two from 17.8 and 21.1 seconds to the ones below.
+Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, Tango, Kai'Sa's mana, the direction of Bard's wave and Draven's vortex were corrected with them.
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [5-3][n5-3] | lost               |             2% |             22.5 s |           20.6 s |
-| [5-6][n5-6] | lost               |            28% |             24.5 s |           24.7 s |
-| [6-3][n6-3] | lost               |           100% |             23.6 s |           21.8 s |
+| [5-3][n5-3] | lost               |             0% |             22.5 s |           18.5 s |
+| [5-6][n5-6] | lost               |            31% |             24.5 s |           24.1 s |
+| [6-3][n6-3] | lost               |           100% |             23.6 s |           20.9 s |
 
 The third one is wrong. The augments of that opponent were never shown, so the board has none, and their Graves and Evelynn hardly lose health in the game. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
 
-The damage of the opponents in round 5-6 of that game does not fit yet. They deal about as much in total, 38,500 in the game and 39,400 here, but Locke deals 4,430 in the game and about 7,900 here, and Bard 9,725 and about 6,000. The reason is not known.
+The opponents in round 5-6 of that game deal 38,500 damage in the game and 40,400 here. Bard's share fits, 9,725 and 8,800, but Locke deals 4,430 in the game and 6,800 here: in the game he dies after 8.6 seconds and three casts, in Draven's vortex among others, here after 12 seconds and five casts.
+
+### Cast times
+
+Read off more than 60 fights in broadcasts of patch 19.2b, picture by picture. Seconds count from the start of the cast, which is the attack that fills the bar. The cast ends when mana counts again. The effect is the first damage of the ability, or the moment its projectile leaves. What the simulator uses is rounded to 0.05 seconds.
+
+| Champion            | Effect    | End      | Casts | Champion         | Effect     | End  | Casts |
+| ------------------- | --------- | -------- | ----: | ---------------- | ---------- | ---- | ----: |
+| Elise               |           | 1.05     |     3 | Syndra           | 1.45       | 2.0  |    18 |
+| Katarina            | 0.25, 0.9 | 1.05     |     4 | Viego            | 1.05       | 1.9  |     2 |
+| Kayn                | 0.35      | 1.05     |     5 | Alistar          | 0.65       | 1.15 |     5 |
+| Kennen (hero)       |           | 1.2      |     4 | Alune            | 0.95       | 1.35 |     3 |
+| Lillia              | 0.85      | 1.55     |     7 | Aurora           | 1.05       | 2.05 |    12 |
+| Ziggs               |           | 0.8      |     3 | Garen            | 1.15       |      |     1 |
+| Ezreal              | 0.85      | 1.2      |    10 | Jinx             |            | 2.25 |     3 |
+| Illaoi              | 0.8       | 1.2      |     6 | Locke            | 0.8        | 1.7  |     1 |
+| Jax                 | 0.45      | 0.57     |    14 | Mel              | 0.5        | 2.1  |     6 |
+| Karthus             | 1.15      | 1.35     |     6 | Thresh           |            | 3.7  |     3 |
+| Lucian              | 0.4, 0.55 | 0.9      |    15 | Xayah            |            | 2.0  |     4 |
+| Lux                 | 1.05      | 1.6      |     8 | Yasuo            | 0.2        | 0.75 |     6 |
+| Qiyana              | 0.45      | 0.88     |    19 | Yone             |            | 1.95 |     2 |
+| Seraphine           |           | 2.7      |    13 | Yorick           |            | 2.71 |     3 |
+| Tristana            | 0.65      | 2.3      |     2 | Gwen             | 1.55       | 1.7  |     3 |
+| Bard                | 0.5       | 0.9      |     8 | Nidalee (cougar) | 0.5 to 0.6 | 2.2  |     5 |
+| Draven              | 0.7       | 1.7      |    19 | Pyke             | 0.5        | 0.65 |     7 |
+| Ekko                | 0.12      | 1.15     |     9 | Taliyah          | 0.3        | 1.95 |     8 |
+| Evelynn             | 0.2       | 0.6      |    40 | Vladimir         | 0.15       | 0.95 |     8 |
+| Swain, first, later | 0.6, 0.3  | 1.5, 0.8 |     6 | Zeri             | 2.45       | 3.1  |     4 |
+
+TFTraits agrees about nearly every effect, but its lengths are often shorter than what the bars show: 0.67 seconds for Ezreal, 0.60 for Katarina, 0.64 for Tristana, 0.91 for Seraphine and 0.52 for Aurora, for example.
 
 ## How much the estimates matter
 
-Changing one estimate at a time shows how far a result can be trusted. The changes were: Assassins walk as slowly as everyone else, any of the equally close enemies can become the target, no pause or twice the pause after an attack, and casts that take 1.3 seconds instead of 1.
+Changing one estimate at a time shows how far a result can be trusted. This and the next section were measured before most of the [cast times](#cast-times) were. The changes were: Assassins walk as slowly as everyone else, any of the equally close enemies can become the target, no pause or twice the pause after an attack, and casts that take 1.3 seconds instead of 1.
 
 - **Win rates** of 15 even matchups moved by 7 points on average, and by at most 23 points in nine of ten cases. Smaller differences between two boards say little. The largest change was 41 points.
 - **Front and back rows** kept their effect. A carry with range in the front row, or tanks in the last one, did worse in all 85 cases.

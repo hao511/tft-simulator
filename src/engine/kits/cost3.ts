@@ -4,21 +4,19 @@ import type { Unit } from '../unit.ts';
 import {
   around,
   beam,
+  bestDirection,
   closest,
   farthest,
   heal,
   INSTANT,
   isBias,
   isStrongest,
-  LONG,
   magic,
   maxBy,
   minBy,
   physical,
   pulse,
-  QUICK,
   ring,
-  SLOW,
   shield,
   stacksParam,
   strength,
@@ -34,37 +32,74 @@ export function cellBehind(u: Unit, t: Unit): number {
   return minBy(spots, (c) => gap(pointOf(c), behind)) ?? u.sim.freeCell(t.cell);
 }
 
+/**
+ * The vortex of Draven's record. In broadcasts of patch 19.2b it sticks to its target wherever that goes, also
+ * when Locke teleports. When the target dies, it moves on to the closest enemy, even six hexes away. The first
+ * of its six pulses comes with the record, the last one 2.5 s later.
+ */
+function vortex(u: Unit, target: Unit, share: number): void {
+  const { sim } = u;
+  const tick = 0.5;
+  let t = target;
+  const turn = () => {
+    if (!t.alive) t = sim.byDistance(t.cell, sim.foes(u))[0] ?? t;
+    ring(u, t.cell, 1, tick, 'physical');
+    const hits = sim.foesNear(u, t.cell, 1);
+    const each = (u.calc('PhysicalDamageCalc2') * tick * share) / hits.length;
+    for (const x of hits) physical(u, x, each, { lingering: true });
+  };
+  sim.every(tick, turn, { first: 0, times: Math.round(u.row('Duration') / tick) });
+}
+
 export const cost3: Record<string, Kit> = {
   DA_Amumu19: {
     ...INSTANT,
     cast(u) {
-      heal(u);
-      for (const x of closest(u, u.row('NumTargets'))) {
-        u.sim.missile(u, x, (y) => {
-          stun(u, y, u.row('StunDuration'));
-          magic(u, y);
-        });
-      }
+      // He keeps attacking, and the effect comes 0.3 s after the start.
+      u.sim.after(0.3, () => {
+        if (!u.alive) return;
+        heal(u);
+        for (const x of closest(u, u.row('NumTargets'))) {
+          u.sim.missile(u, x, (y) => {
+            stun(u, y, u.row('StunDuration'));
+            magic(u, y);
+          });
+        }
+      });
     },
   },
 
   DA_Bard19: {
-    cast(u, t) {
-      if (!t) return;
+    windup: 0.5,
+    time: 0.9,
+    cast(u) {
+      const { sim } = u;
       let mul = 1;
-      // In a broadcast of patch 19.2b the wave is 2.3 hexes wide and crosses about 4.5 hexes per second.
-      beam(u, u.pos, toward(u.pos, t.pos, 8), 0.6, 1.15);
-      for (const x of u.sim.foesInLine(u, u.pos, t.pos, 9, 1.15)) {
-        const share = mul;
-        u.sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc1', { mul: share }), { speed: 4.5 });
-        mul = Math.max(u.row('MinimumDamagePercent'), mul - u.row('FalloffPerUnit'));
+      // In broadcasts of patch 19.2b the wave ignores his target and goes where it hits the most enemies. It
+      // looks 2.3 hexes wide, crosses about 4.5 hexes per second and hits everyone three times for a third of
+      // the damage. Champions are hit by its edge as well.
+      const hits = 3;
+      const width = 1.4;
+      const end = bestDirection(u, 10, width);
+      beam(u, u.pos, toward(u.pos, end, 8), 0.6, 1.15);
+      for (const x of sim.foesInLine(u, u.pos, end, 10, width)) {
+        const share = mul / hits;
+        const wash = (y: Unit, strength: number) => {
+          for (let i = 0; i < hits; i++) {
+            sim.after(0.1 * i, () => {
+              if (y.alive) sim.weakened(u, strength, () => magic(u, y, 'MagicDamageCalc1', { mul: share }));
+            });
+          }
+        };
+        sim.missile(u, x, wash, { speed: 4.5 });
+        mul = Math.max(u.row('MinimumDamagePercent'), mul * (1 - u.row('FalloffPerUnit')));
       }
     },
   },
 
   DA_Braum19: {
+    start: (u) => void shield(u, 'ShieldCalc1', u.row('ShieldDuration')),
     cast(u) {
-      shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
       ring(u, u.cell, 1);
       for (const x of u.sim.foesNear(u, u.cell, 1)) {
         magic(u, x);
@@ -74,8 +109,9 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Briar19: {
+    // He leaps after half a second and lands 1.15 s after the start.
     windup: 0.5,
-    time: 1,
+    time: 1.4,
     lockEmpowered: 'all',
     cast(u, t) {
       const { sim } = u;
@@ -83,6 +119,7 @@ export const cost3: Record<string, Kit> = {
       const aim = farthest(u, sim.near(u.cell, u.row('HexRangeSnack'), sim.foes(u))) ?? t;
       if (!aim) return;
       const chow = () => {
+        if (!u.alive) return;
         ring(u, aim.cell, u.row('HexRangeAOE'), 0.4, 'physical');
         for (const x of sim.foesNear(u, aim.cell, u.row('HexRangeAOE'))) physical(u, x);
         if (aim.targetable) u.target = aim;
@@ -96,35 +133,34 @@ export const cost3: Record<string, Kit> = {
           () => u.unbuff('frenzy'),
         );
       };
+      const leap = 0.65;
       const cell = distance(u.cell, aim.cell) <= 1 ? u.cell : sim.freeCell(aim.cell, u.pos);
-      sim.dash(u, cell, { done: chow });
+      if (cell >= 0 && cell !== u.cell) sim.dash(u, cell, { speed: gap(u.pos, pointOf(cell)) / leap });
+      sim.after(leap, chow);
     },
   },
 
   DA_Draven19: {
-    ...SLOW,
+    windup: 0.65,
+    time: 1.7,
+    init(u) {
+      // A ricochet of the record leaves a vortex as well, for its share of the damage.
+      u.on('ricochet', (from, t, share) => {
+        if (from.by === 'ability') vortex(u, t, share);
+      });
+    },
     cast(u, t) {
       if (!t) return;
-      const { sim } = u;
-      sim.missile(u, t, () => {
-        const at = t.cell;
-        physical(u, t);
-        const time = u.row('Duration');
-        ring(u, at, 1, time, 'physical');
-        const tick = 0.5;
-        sim.every(
-          tick,
-          () => {
-            const hits = sim.foesNear(u, at, 1);
-            for (const x of hits) physical(u, x, (u.calc('PhysicalDamageCalc2') * tick) / hits.length);
-          },
-          { times: time / tick },
-        );
+      u.sim.missile(u, t, (x, strength) => {
+        physical(u, x);
+        vortex(u, x, strength);
       });
     },
   },
 
   DA_Ekko19: {
+    windup: 0.1,
+    time: 1.15,
     init(u) {
       const pending: { left: number; rate: number }[] = [];
       const tick = u.row('RewindTickRate', 0.25);
@@ -161,7 +197,8 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Evelynn19: {
-    ...QUICK,
+    windup: 0.2,
+    time: 0.6,
     init(u) {
       const { sim } = u;
       sim.onStart(() => {
@@ -197,10 +234,11 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Galio19: {
-    ...SLOW,
+    windup: 0.35,
+    time: 1.6,
     castRange: Number.POSITIVE_INFINITY,
+    start: (u) => void shield(u, 'ShieldCalc1', u.row('ShieldDuration')),
     cast(u) {
-      shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
       const mark = maxBy(u.sim.foes(u), totalDealt);
       if (!mark) return;
       stun(u, mark, u.row('StunDuration'));
@@ -234,6 +272,7 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_KSante19: {
+    windup: 0.3,
     init(u) {
       u.sim.onStart(() => {
         if (!isBias(u)) return;
@@ -291,7 +330,7 @@ export const cost3: Record<string, Kit> = {
   DA_Senna19: {
     // The cast fits between two attacks: she casts every four seconds, which is three attacks.
     windup: 0.3,
-    time: 0.6,
+    time: 0.7,
     init(u) {
       u.on('kill', (x) => {
         if (x.vars[`mark${u.id}`]) u.add({ amp: u.row('BonusDA') });
@@ -320,7 +359,9 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Swain19: {
-    ...SLOW,
+    // The transformation takes longer than the later casts.
+    windup: (u) => (u.vars.demon ? 0.3 : 0.65),
+    time: (u) => (u.vars.demon ? 0.8 : 1.5),
     castRange: 2,
     cast(u) {
       if (u.vars.demon) {
@@ -343,9 +384,9 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Syndra19: {
-    // She leaps up and spikes the ball from the air. Measured on three casts of a broadcast.
-    windup: 1.2,
-    time: 1.85,
+    // She leaps up and spikes the ball from the air.
+    windup: 1.45,
+    time: 2,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -397,13 +438,14 @@ export const cost3: Record<string, Kit> = {
         if (u.vars.enraged) rush();
       });
     },
-    cast(u) {
-      shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
-    },
+    start: (u) => void shield(u, 'ShieldCalc1', u.row('ShieldDuration')),
+    cast() {},
   },
 
   DA_Viego19: {
-    ...LONG,
+    // The swords land 1.05 s after the start.
+    windup: 0.55,
+    time: 1.9,
     params: [stacksParam('Takedowns this game', '本場參與擊殺數', 200)],
     init(u) {
       u.stack = u.param('stacks', 0);

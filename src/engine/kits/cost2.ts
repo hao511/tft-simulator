@@ -1,4 +1,4 @@
-import { distance, gap } from '../hex.ts';
+import { distance, gap, type Point, pointOf } from '../hex.ts';
 import type { Kit } from '../script.ts';
 import type { Unit } from '../unit.ts';
 import {
@@ -24,7 +24,7 @@ import {
 
 const seraphine: Kit = {
   fidelity: 'approx',
-  time: 2.5,
+  time: 2.7,
   windup: 0.2,
   params: [
     {
@@ -66,8 +66,8 @@ const seraphine: Kit = {
 
 export const cost2: Record<string, Kit> = {
   DA_Annie19: {
+    start: (u) => void shield(u, 'ShieldCalc1', u.row('ShieldDuration')),
     cast(u, t) {
-      shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
       if (!t) return;
       const hits = u.sim.foesInCone(u, t.pos, 2, 80);
       beam(u, u.pos, toward(u.pos, t.pos, 2), 0.8, 0.5, 'fire');
@@ -156,27 +156,24 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Ezreal19: {
-    windup: 0.2,
-    time: 1,
+    // The mark leaves after 0.35 s, the blast that sets it off after 0.85 s.
+    windup: 0.85,
+    time: 1.2,
     cast(u, t) {
       if (!t) return;
       const bias = isBias(u);
       const mul = bias ? 1 + u.row('HeartsteelStan_PercentIncreasedAbilityDamage') : 1;
       const radius = bias && u.casts % 3 === 0 ? 2 : 1;
-      u.sim.missile(
-        u,
-        t,
-        () => {
-          ring(u, t.cell, radius, 0.4, 'physical');
-          for (const x of around(u, t, radius)) physical(u, x, 'PhysicalDamageCalc2', { mul });
-          physical(u, t, 'PhysicalDamageCalc1', { mul });
-        },
-        { delay: 0.15 },
-      );
+      u.sim.missile(u, t, () => {
+        ring(u, t.cell, radius, 0.4, 'physical');
+        for (const x of around(u, t, radius)) physical(u, x, 'PhysicalDamageCalc2', { mul });
+        physical(u, t, 'PhysicalDamageCalc1', { mul });
+      });
     },
   },
 
   DA_Gragas19: {
+    time: 0.7,
     lock: (u) => u.row('Duration'),
     cast(u) {
       const time = u.row('Duration');
@@ -190,13 +187,15 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Illaoi19: {
+    windup: 0.8,
+    time: 1.2,
     params: [stacksParam('Fame', '聲望', 400)],
     init(u) {
       u.stack = u.param('stacks', 0);
       if (u.stack >= u.row('BlingRequired')) u.add({ dur: u.row('BlingDurability') });
     },
+    start: (u) => void heal(u),
     cast(u, t) {
-      heal(u);
       const goal = u.row('BlingRequired');
       if (u.stack < goal) {
         u.stack +=
@@ -211,9 +210,9 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Jax19: {
-    // 60 casts in eight fights of patch 19.2b.
-    windup: 0.2,
-    time: 0.6,
+    // The damage and the heal of 5 casts, the end of 14.
+    windup: 0.45,
+    time: 0.57,
     cast(u, t) {
       u.add({ as: u.row('ASonCast') });
       if (!t) return;
@@ -232,8 +231,9 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Karthus19: {
-    windup: 1,
-    time: 1.3,
+    // The damage comes 1.15 s after the start.
+    windup: 0.55,
+    time: 1.35,
     cast(u, t) {
       const { sim } = u;
       const strike = (x: Unit | null, mul: number, depth: number) => {
@@ -253,20 +253,20 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Lucian19: {
-    windup: 0.2,
-    time: 0.7,
+    // The dash comes at once, the shots after 0.4 and 0.55 s.
+    windup: 0,
+    time: 0.9,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
       const cell = safeCell(u, t, 2, 2) ?? safeCell(u, t, 1, 1);
+      if (cell !== null) sim.dash(u, cell);
       const shoot = () => {
-        for (let i = 0; i < 2; i++) {
-          const aim = t.targetable ? t : closest(u, 1)[0];
-          if (aim) sim.missile(u, aim, (x) => void physical(u, x), { delay: i * 0.15 });
-        }
+        const aim = t.targetable ? t : closest(u, 1)[0];
+        if (u.alive && aim) sim.missile(u, aim, (x) => void physical(u, x));
       };
-      if (cell === null) shoot();
-      else sim.dash(u, cell, { done: shoot });
+      sim.after(0.4, shoot);
+      sim.after(0.55, shoot);
     },
   },
 
@@ -303,17 +303,17 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Lux19: {
-    windup: 0.5,
-    time: 1.2,
+    windup: 1.05,
+    time: 1.6,
     cast(u, t) {
       if (!t) return;
       const refund = (x: Unit, killed: boolean) => {
         if (killed && x) u.mana += u.row('ManaRefundOnKill');
       };
       const others = around(u, t, 3).slice(0, u.row('NumSecondaryTargets'));
-      u.sim.missile(u, t, (x) => refund(x, magic(u, x).killed), { speed: 20, delay: 0.2 });
+      u.sim.missile(u, t, (x) => refund(x, magic(u, x).killed), { speed: 40 });
       for (const o of others) {
-        u.sim.missile(u, o, (x) => refund(x, magic(u, x, 'MagicDamageCalc2').killed), { speed: 20, delay: 0.2 });
+        u.sim.missile(u, o, (x) => refund(x, magic(u, x, 'MagicDamageCalc2').killed), { speed: 40 });
       }
     },
   },
@@ -349,31 +349,46 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Qiyana19: {
-    // Two casts in patch 19.2b: the hit comes 0.65 s after her mana is spent, the next attack after 0.7 and 1.25 s.
-    windup: 0.6,
-    time: 0.8,
+    fidelity: 'approx',
+    // The hit comes 0.45 s after the start and the cast ends after 0.88 s. A dash takes 0.4 s and delays both.
+    windup: 0,
+    time: 0.88,
+    castRange: 2,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
-      const colors = ['red', 'green', 'blue'] as const;
-      const step = Math.floor(sim.t / u.row('TimeRingChange', 1.5));
-      let color: (typeof colors)[number] = colors[(step + u.id) % 3]!;
-      if (sim.rng.chance(u.row('GoldChanceIndependent'))) {
-        color = sim.rng.pick(colors)!;
-        u.stack += u.row('GoldAmount');
+      const behind = u.row('WaveNumHexesBehindTarget');
+      const line = (from: Point) => sim.foesInLine(u, from, t.pos, gap(from, t.pos) + behind + 0.2);
+      const strike = () => {
+        if (!u.alive) return;
+        const colors = ['red', 'green', 'blue'] as const;
+        const step = Math.floor(sim.t / u.row('TimeRingChange', 1.5));
+        let color: (typeof colors)[number] = colors[(step + u.id) % 3]!;
+        if (sim.rng.chance(u.row('GoldChanceIndependent'))) {
+          color = sim.rng.pick(colors)!;
+          u.stack += u.row('GoldAmount');
+        }
+        const mul = color === 'red' ? 1 + u.row('RedBonusDamagePercent') : 1;
+        beam(u, u.pos, toward(u.pos, t.pos, gap(u.pos, t.pos) + behind), 0.5, 0.35, 'physical');
+        let dealt = 0;
+        for (const x of line(u.pos)) {
+          dealt += physical(u, x, x === t ? 'PhysicalDamageCalc1' : 'PhysicalDamageCalc2', { mul }).dealt;
+        }
+        if (color === 'green') heal(u, dealt * u.row('GreenHealPercent'));
+        if (color === 'blue') u.mana += u.row('BlueManaRefund');
+      };
+      // In 8 of 19 casts she first dashed one or two hexes, often away from her target, to have more enemies in line.
+      const spots = sim.freeCells().filter((c) => distance(u.cell, c) <= 2 && distance(t.cell, c) <= 2);
+      const spot = maxBy(spots, (c) => line(pointOf(c)).length - distance(u.cell, c) / 10);
+      if (spot === null || line(pointOf(spot)).length <= line(u.pos).length) {
+        sim.after(0.45, strike);
+        return;
       }
-      const mul = color === 'red' ? 1 + u.row('RedBonusDamagePercent') : 1;
-      const length = gap(u.pos, t.pos) + u.row('WaveNumHexesBehindTarget');
-      beam(u, u.pos, toward(u.pos, t.pos, length), 0.5, 0.35, 'physical');
-      let dealt = physical(u, t, 'PhysicalDamageCalc1', { mul }).dealt;
-      for (const x of sim.foesInLine(u, u.pos, t.pos, length + 0.2)) {
-        if (x !== t) dealt += physical(u, x, 'PhysicalDamageCalc2', { mul }).dealt;
-      }
-      if (color === 'green') heal(u, dealt * u.row('GreenHealPercent'));
-      if (color === 'blue') u.mana += u.row('BlueManaRefund');
-      if (distance(u.cell, t.cell) > 1) sim.dash(u, sim.freeCell(t.cell, u.pos));
+      sim.dash(u, spot, { speed: gap(u.pos, pointOf(spot)) / 0.4 });
+      u.busyUntil += 0.4;
+      u.manaLockUntil += 0.4;
+      sim.after(0.95, strike);
     },
-    castRange: 2,
   },
 
   DA_RenataGlasc19: {
@@ -476,7 +491,9 @@ export const cost2: Record<string, Kit> = {
   DA_Seraphine19_Indie: seraphine,
 
   DA_Tristana19: {
-    ...QUICK,
+    // The bombs leave one after another, 0.65, 1.2 and 1.8 s after the start.
+    windup: 0.65,
+    time: 2.3,
     cast(u, t) {
       if (!t) return;
       const others = closest(u, 4)
@@ -486,7 +503,7 @@ export const cost2: Record<string, Kit> = {
       list.forEach((x, i) => {
         const last = i === list.length - 1;
         u.sim.missile(u, x, (y) => void physical(u, y, last ? 'PhysicalDamageCalc2' : 'PhysicalDamageCalc1'), {
-          delay: 0.1 * i,
+          delay: 0.57 * i,
         });
       });
     },

@@ -72,6 +72,8 @@ export interface DamageInput {
   crit?: boolean;
   /** The amount is a share of damage that was already amplified. */
   fixed?: boolean;
+  /** Comes from something that stays on the board, not from a projectile. */
+  lingering?: boolean;
 }
 
 export interface SummonInput {
@@ -365,6 +367,7 @@ export class Sim {
       mul: o.mul ?? 1,
       critBonus: o.critBonus ?? 0,
       pen: o.pen ?? 0,
+      lingering: o.lingering ?? false,
       keep: 1,
       redirect: null,
       raw: 0,
@@ -553,6 +556,7 @@ export class Sim {
       mul: 1,
       critBonus: 0,
       pen: 0,
+      lingering: false,
       keep: 1,
       redirect: null,
       raw: amount,
@@ -885,19 +889,26 @@ export class Sim {
       if (u.casting) {
         u.casting.fireAt += DT;
         u.busyUntil += DT;
+        u.manaLockUntil += DT;
       }
       return;
     }
     const step = u.as * DT;
     u.cycle = u.windingUp ? u.cycle + step : Math.min(1 + step, u.cycle + step);
     if (u.casting && this.t >= u.casting.fireAt) this.release(u);
-    if (!u.alive || this.t < u.busyUntil || this.t < u.recoverUntil || u.passive) return;
+    if (!u.alive || u.passive) return;
+    if (this.t < u.busyUntil) {
+      u.recoverUntil = Math.max(u.recoverUntil, u.busyUntil + RULES.castRecovery);
+      return;
+    }
 
     this.retarget(u);
     if (!u.windingUp && this.readyToCast(u)) {
       this.beginCast(u);
       if (u.casting || u.move || !u.alive) return;
     }
+    // Only attacks and steps wait for the end of the last movement, a cast does not.
+    if (this.t < u.recoverUntil) return;
     const t = u.target;
     if (!t) {
       u.windingUp = false;
@@ -944,11 +955,12 @@ export class Sim {
     u.busyUntil = this.t + time;
     u.manaLockUntil = u.busyUntil;
     if (time > 0) {
-      // The next attack starts right after the cast.
+      // The next attack does not wait for the attack speed, only for the end of the cast.
       u.windingUp = false;
       u.cycle = 1;
     }
     this.rec?.cast(this, u, u.target);
+    kit.start?.(u);
     u.emit('castStart');
     if (!free && cost > 0) u.emit('mana', cost);
     // Effects that punish casting can kill the champion before anything is released.

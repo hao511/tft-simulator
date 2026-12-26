@@ -4,10 +4,10 @@ import type { DamageInput } from '../sim.ts';
 import type { DamageType, Hit, Unit } from '../unit.ts';
 
 /**
- * How long casting takes. The export has no cast times. TFTraits lists them for the current set
- * (https://tftraits.com/cast-timelines/), and abilities are grouped by the length given there:
- * without a group they use the defaults in `rules.ts`. INSTANT abilities have no animation, so the
- * champion keeps attacking.
+ * How long casting takes, counted from the attack that fills the mana. The export has no cast times. Scripts
+ * with times of their own have them from broadcasts of patch 19.2b. The other abilities are only grouped, by the
+ * length that TFTraits lists for the current set (https://tftraits.com/cast-timelines/): without a group they use
+ * the defaults in `rules.ts`. INSTANT abilities have no animation, so the champion keeps attacking.
  */
 export const INSTANT = { windup: 0, time: 0 };
 export const QUICK = { windup: 0.2, time: 0.5 };
@@ -131,6 +131,18 @@ export function bestLine(u: Unit, length: number, halfWidth = 0.55): { aim: Unit
     }
   }
   return best;
+}
+
+/**
+ * End of the line from the champion that hits the most enemies, out of 36 directions ten degrees apart.
+ * Chance decides between equally good ones.
+ */
+export function bestDirection(u: Unit, length: number, halfWidth: number): Point {
+  const ends = Array.from({ length: 36 }, (_, i) => {
+    const d = rotate({ x: length, y: 0 }, 10 * i);
+    return { x: u.pos.x + d.x, y: u.pos.y + d.y };
+  });
+  return maxBy(u.sim.rng.shuffle(ends), (end) => u.sim.foesInLine(u, u.pos, end, length, halfWidth).length)!;
 }
 
 /** Counter the player can set because it carries over from earlier rounds. */

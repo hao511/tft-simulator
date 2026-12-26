@@ -59,7 +59,7 @@ Numbers come from the data, behavior comes from scripts that are found by the id
 
 - `u.row('StunDuration')` reads a tunable at the star level, `u.calc('MagicDamageCalc1')` a formula with the current attributes. The `row` of a trait uses the active breakpoint, `staged` uses the stage. A name that does not exist counts as 0 without an error, only `npm run data:check` reports it.
 - A fight is set up in this order: `prepare` adds allies, champions run `init`, then come item attributes and roles, then `apply` of traits, augments and items. What needs the final attributes goes into `sim.onStart`.
-- A cast spends the mana, calls `cast(u, target)` after `windup` seconds, and lets the champion act again `time` seconds after it began.
+- A cast spends the mana, calls `start(u)` at once and `cast(u, target)` after `windup` seconds, and lets the champion act again `time` seconds after it began.
 - All damage goes through `sim.damage`, usually by way of the helpers in `kits/lib.ts`. Its `kind` decides what it sets off: use `proc` for items, traits and augments, and `dot` for damage that triggers nothing.
 - Effects react through hooks, `u.on('hit', …)` for one champion and `sim.on('death', …)` for all. `UnitHooks` in `unit.ts` lists them.
 - An effect that depends on earlier rounds declares `params`. The app shows the setting by itself.

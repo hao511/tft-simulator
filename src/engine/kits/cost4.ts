@@ -1,5 +1,4 @@
 import { direction, distance, distanceToRay, gap, type Point, pointOf, span } from '../hex.ts';
-import { RULES } from '../rules.ts';
 import type { Kit } from '../script.ts';
 import type { AttackEvent, Unit } from '../unit.ts';
 import {
@@ -13,7 +12,6 @@ import {
   INSTANT,
   isBias,
   knockup,
-  LONG,
   magic,
   minBy,
   missing,
@@ -74,8 +72,12 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Alistar19: {
-    cast(u, t) {
+    windup: 0.65,
+    time: 1.15,
+    start(u) {
       heal(u, u.calc('HealthCalc1') * (1 + missing(u) * u.row('HealingIncreaseBasedOnMissingHealthMax')));
+    },
+    cast(u, t) {
       if (!t) return;
       ring(u, t.cell, u.row('HexRange'), 0.5);
       for (const x of u.sim.foesNear(u, t.cell, u.row('HexRange'))) {
@@ -86,7 +88,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Alune19: {
-    ...SLOW,
+    windup: 0.75,
+    time: 1.35,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -117,8 +120,9 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Aurora19: {
-    windup: 0.1,
-    time: 0.6,
+    // She steps through the portal after 0.55 s, fires after 1.05 s and is back after 1.65 s.
+    windup: 0.55,
+    time: 2.05,
     castRange: Number.POSITIVE_INFINITY,
     cast(u) {
       const { sim } = u;
@@ -137,13 +141,13 @@ export const cost4: Record<string, Kit> = {
         }
       }
       sim.teleport(u, best.cell);
-      sim.after(0.2, () => {
+      sim.after(0.5, () => {
         if (!u.alive) return;
         const hits = sim.foesInLine(u, u.pos, best.aim.pos, 10);
         beam(u, u.pos, toward(u.pos, best.aim.pos, 9), 0.5, 0.4);
         const top = new Set([...hits].sort((a, b) => b.hp - a.hp).slice(0, 2));
         for (const x of hits) magic(u, x, top.has(x) ? 'MagicDamageCalc2' : 'MagicDamageCalc1');
-        sim.after(0.3, () => {
+        sim.after(0.6, () => {
           if (u.alive && best.cell !== home) sim.teleport(u, sim.freeCell(home, pointOf(home)));
         });
       });
@@ -151,12 +155,16 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Garen19: {
-    ...SLOW,
-    cast(u, t) {
+    // The heal begins at once, the wave leaves after 1.15 s.
+    windup: 1.15,
+    time: 1.75,
+    start(u) {
       const total = u.calc('HealthCalc1');
       const now = u.row('PercentHealUpFront');
       heal(u, total * now);
       healOver(u, total * (1 - now), u.row('HealOverSeconds', 0.9), 0.3);
+    },
+    cast(u, t) {
       if (!t) return;
       beam(u, u.pos, toward(u.pos, t.pos, u.row('HexRange')), 0.8, 0.6, 'physical');
       for (const x of u.sim.foesInLine(u, u.pos, t.pos, u.row('HexRange'), 0.85)) {
@@ -274,9 +282,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Jinx19: {
-    // Four casts in patch 19.2b come 6.7, 5.5 and 5.3 s apart, half a second more than with 2 s.
-    time: 2.4,
     windup: 0.4,
+    time: 2.25,
     cast(u, t) {
       const { sim } = u;
       const n = u.row('BaseMissiles') + Math.floor(Math.max(0, u.bonusAs) / u.row('BonusASPerBonusMissile'));
@@ -345,9 +352,9 @@ export const cost4: Record<string, Kit> = {
 
   DA_Leona19: {
     ...SLOW,
+    start: (u) => void shield(u, 'ShieldCalc1', u.row('ShieldDuration')),
     cast(u) {
       const { sim } = u;
-      shield(u, 'ShieldCalc1', u.row('ShieldDuration'));
       const n = u.row('NumLasers');
       const pool = () => {
         const near = sim.foesNear(u, u.cell, u.row('LaserShowHexRange'));
@@ -372,8 +379,8 @@ export const cost4: Record<string, Kit> = {
     castRange: 4,
     // In four casts of patch 19.2b the nails hit 0.33 s apart. He lands right after the third, and the
     // final damage follows a quarter of a second later.
-    windup: 0.55,
-    time: 1.55,
+    windup: 0.8,
+    time: 1.7,
     init(u) {
       const mark = `nail${u.id}`;
       u.on('deal', (h) => {
@@ -415,8 +422,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Mel19: {
-    time: 2,
-    windup: 0.4,
+    windup: 0.45,
+    time: 2.1,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -471,6 +478,8 @@ export const cost4: Record<string, Kit> = {
 
   DA_Thresh19: {
     fidelity: 'approx',
+    windup: 0.2,
+    time: (u) => 0.2 + DRAIN_DELAY + u.row('DrainDuration'),
     init(u) {
       u.sim.every(
         u.row('CaptivateTimer'),
@@ -484,7 +493,6 @@ export const cost4: Record<string, Kit> = {
         { owner: u },
       );
     },
-    time: (u) => RULES.castWindup + DRAIN_DELAY + u.row('DrainDuration'),
     cast(u) {
       const { sim } = u;
       heal(u);
@@ -578,7 +586,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Xayah19: {
-    ...LONG,
+    windup: 0.5,
+    time: 2,
     cast(u, t) {
       const n = u.row('NumFeathers');
       const { sim } = u;
@@ -604,35 +613,45 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Yasuo19: {
-    ...QUICK,
+    // The thrust hits 0.2 s after the start, and the slam of every third cast 0.7 s after the knock-up. A dash
+    // to a target farther away comes first and delays the rest.
+    windup: 0,
+    time: 0.75,
     castRange: 2,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
       const ult = u.casts % u.row('NumCastsToUlt') === 0;
-      const length = u.row('SlashHexLength');
-      beam(u, u.pos, toward(u.pos, t.pos, length), 0.45, 0.3, 'physical');
-      const hits = sim.foesInLine(u, u.pos, t.pos, length + 0.2);
-      if (distance(u.cell, t.cell) > 1) sim.dash(u, sim.freeCell(t.cell, u.pos));
-      if (!ult) {
-        for (const x of hits.length ? hits : [t]) physical(u, x);
-        return;
-      }
-      const time = u.row('UltKnockupDuration');
-      knockup(u, t, time);
-      physical(u, t, 'PhysicalDamageCalc2');
-      u.busyUntil = Math.max(u.busyUntil, sim.t + 0.7);
-      sim.after(0.6, () => {
+      const cell = distance(u.cell, t.cell) > 1 ? sim.freeCell(t.cell, u.pos) : -1;
+      const dashes = cell >= 0;
+      if (dashes) sim.dash(u, cell, { speed: gap(u.pos, pointOf(cell)) / 0.25 });
+      const more = (ult ? 0.9 : 0) + (dashes ? 0.17 : 0);
+      u.busyUntil += more;
+      u.manaLockUntil += more;
+      sim.after(dashes ? 0.5 : 0.2, () => {
         if (!u.alive) return;
-        ring(u, t.cell, u.row('AOEHexRadius'), 0.4, 'physical');
-        for (const x of sim.foesNear(u, t.cell, u.row('AOEHexRadius'))) physical(u, x, 'PhysicalDamageCalc3');
+        if (!ult) {
+          const length = u.row('SlashHexLength');
+          beam(u, u.pos, toward(u.pos, t.pos, length), 0.45, 0.3, 'physical');
+          const hits = sim.foesInLine(u, u.pos, t.pos, length + 0.2);
+          for (const x of hits.length ? hits : [t]) physical(u, x);
+          return;
+        }
+        knockup(u, t, u.row('UltKnockupDuration'));
+        physical(u, t, 'PhysicalDamageCalc2');
+        sim.after(0.7, () => {
+          if (!u.alive) return;
+          ring(u, t.cell, u.row('AOEHexRadius'), 0.4, 'physical');
+          for (const x of sim.foesNear(u, t.cell, u.row('AOEHexRadius'))) physical(u, x, 'PhysicalDamageCalc3');
+        });
       });
     },
   },
 
   DA_Yone19: {
-    time: 1.75,
+    // The final slash lands 1.7 s after the start.
     windup: 0.2,
+    time: 1.95,
     init(u) {
       const spirit = () => u.ap > u.adRatio;
       u.on('attack', (e) => {
@@ -663,7 +682,7 @@ export const cost4: Record<string, Kit> = {
         },
         { owner: u, times: n },
       );
-      sim.after(1, () => {
+      sim.after(1.5, () => {
         const x = u.alive ? keepAim(u, aim) : null;
         if (!x) return;
         beam(u, u.pos, toward(u.pos, x.pos, 2), 0.5, 0.3, 'physical');

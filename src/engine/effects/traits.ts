@@ -6,7 +6,7 @@ import { RULES } from '../rules.ts';
 import type { Fidelity, ParamDef, PrepareCtx, TraitCtx, TraitScript } from '../script.ts';
 import type { Team } from '../sim.ts';
 import type { Bonus } from '../stats.ts';
-import type { Unit } from '../unit.ts';
+import type { Hit, Unit } from '../unit.ts';
 
 /** Traits that only matter between fights. */
 const noncombat: TraitScript = { fidelity: 'noncombat', apply() {} };
@@ -191,27 +191,22 @@ const classes: Record<string, TraitScript> = {
   DA_Trickshot19: {
     apply({ trait, sim, holders, row }) {
       const share = row('RichochetDamage');
-      const bounce = (
-        u: Unit,
-        from: Unit,
-        amount: number,
-        h: { type: 'physical' | 'magic' | 'true' },
-        left: number,
-      ) => {
+      const bounce = (u: Unit, h: Hit, from: Unit, part: number, left: number) => {
         const next = sim.byDistance(from.cell, sim.foesNear(u, from.cell, RULES.ricochetRange)).find((x) => x !== from);
         if (!next) return;
         const time = Math.max(0.05, distance(from.cell, next.cell) / RULES.ricochetSpeed);
         sim.rec?.missile(sim, { ...from.pos }, next, time, 'ricochet', u);
         sim.after(time, () => {
           if (!next.targetable) return;
-          sim.damage({ src: u, tgt: next, amount, type: h.type, kind: 'ability', by: trait.id, crit: false });
-          if (left > 1) bounce(u, next, amount * share, h, left - 1);
+          sim.damage({ src: u, tgt: next, amount: h.raw * part, type: h.type, by: trait.id, crit: false });
+          u.emit('ricochet', h, next, part);
+          if (left > 1) bounce(u, h, next, part * share, left - 1);
         });
       };
       for (const u of holders) {
         u.on('dealt', (h) => {
-          if (h.by === trait.id || (h.kind !== 'attack' && h.kind !== 'ability')) return;
-          bounce(u, h.tgt, h.raw * share, h, row('NumRichochets'));
+          if (h.by === trait.id || h.lingering || (h.kind !== 'attack' && h.kind !== 'ability')) return;
+          bounce(u, h, h.tgt, share, row('NumRichochets'));
         });
       }
     },

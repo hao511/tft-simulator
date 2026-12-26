@@ -241,6 +241,55 @@ describe('mana', () => {
     expect(a.mana).toBeCloseTo(35);
   });
 
+  it('starts a cast right after the attack that fills the bar, and the next attack right after the cast', () => {
+    const at: Record<string, number[]> = { attack: [], castStart: [], cast: [] };
+    const kit: Kit = { windup: 0.4, time: 0.8, cast: () => {} };
+    const { a, until } = duel(caster({ mana: 20 }), champion('B', { hp: 1e6, ad: 0 }), { kit });
+    for (const name of ['attack', 'castStart', 'cast'] as const) a.on(name, () => at[name]!.push(a.sim.t));
+    until(6);
+    const [begin] = at.castStart as [number];
+    expect(begin - at.attack![1]!).toBeLessThan(0.05);
+    expect(at.cast![0]! - begin).toBeCloseTo(0.4, 1);
+    // No second to wait for: only the cast, a tenth of a second and the windup of the attack.
+    const pause = at.attack![2]! - begin - 0.8 - a.windup / a.as;
+    expect(pause).toBeGreaterThan(RULES.castRecovery - 0.02);
+    expect(pause).toBeLessThan(RULES.castRecovery + 0.1);
+  });
+
+  it('can pay for the next cast the moment the last one ends', () => {
+    const starts: number[] = [];
+    const kit: Kit = {
+      windup: 0.4,
+      time: 0.8,
+      cast(u) {
+        u.mana = 50;
+      },
+    };
+    const { a, until } = duel(caster({ manaStart: 50 }), champion('B', { hp: 1e6, ad: 0 }), { kit });
+    a.on('castStart', () => starts.push(a.sim.t));
+    until(4);
+    expect(a.attacks).toBe(0);
+    expect(starts.length).toBeGreaterThanOrEqual(5);
+    for (let i = 1; i < starts.length; i++) expect(starts[i]! - starts[i - 1]!).toBeCloseTo(0.8, 1);
+  });
+
+  it('pays for what a champion does the moment a cast begins', () => {
+    const log: string[] = [];
+    const kit: Kit = {
+      windup: 0.5,
+      start: (u) => void log.push(`start ${u.casts} ${u.mana}`),
+      cast: (u) => void log.push(`cast ${(u.sim.t - begin).toFixed(1)}`),
+    };
+    let begin = 0;
+    const { a, until } = duel(caster({ manaStart: 50 }), champion('B', { hp: 1e6, ad: 0 }), { kit });
+    a.on('castStart', () => {
+      log.push('castStart');
+      begin ||= a.sim.t;
+    });
+    until(0.9);
+    expect(log).toEqual(['start 1 0', 'castStart', 'cast 0.5']);
+  });
+
   it('is locked for longer by abilities that go on after the cast', () => {
     const { a, sim, until } = duel(caster({ manaStart: 50 }), champion('B', { hp: 1e6, ad: 0 }), {
       kit: { cast: () => {}, windup: 0.5, time: 1, lock: 3 },
@@ -360,7 +409,7 @@ describe('crowd control', () => {
       return first;
     };
     expect(attacks(1)).toBeCloseTo(attacks(0), 1);
-    expect(attacks(2)).toBeCloseTo(attacks(0) + 1, 1);
+    expect(attacks(2)).toBeCloseTo(attacks(0) + 1 - RULES.castRecovery, 1);
   });
 
   it('makes a taunted champion attack the taunter', () => {

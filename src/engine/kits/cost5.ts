@@ -1,4 +1,5 @@
 import {
+  boardCell,
   CELLS,
   COLS,
   cellAt,
@@ -30,7 +31,6 @@ import {
   maxBy,
   physical,
   pulse,
-  QUICK,
   ring,
   rotate,
   SLOW,
@@ -60,7 +60,7 @@ export const cost5: Record<string, Kit> = {
   DA_AkaliKDA19: {
     fidelity: 'approx',
     windup: 0.2,
-    time: 1.45,
+    time: 1.35,
     init(u) {
       const paint = `paint${u.id}`;
       const cells = new Set<number>();
@@ -270,8 +270,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Gwen19: {
-    windup: 0.8,
-    time: 2.5,
+    windup: 0.85,
+    time: 1.7,
     init(u) {
       u.on('hit', (e) => {
         if (!e.main) return;
@@ -443,9 +443,9 @@ export const cost5: Record<string, Kit> = {
       if (!t) return;
       const { sim } = u;
       if (!u.vars.cougar) {
-        // The heal comes at once. The javelin leaves 0.75 s after the mana is spent.
-        heal(u);
-        sim.after(0.75, () => {
+        // The heal comes when the mana is spent, a quarter of a second after the start, the javelin 0.75 s later.
+        sim.after(0.25, () => void (u.alive && heal(u)));
+        sim.after(1, () => {
           const aim = aimAt(u, t);
           if (!u.alive || !aim) return;
           sim.missile(u, aim, (x) => {
@@ -468,10 +468,11 @@ export const cost5: Record<string, Kit> = {
         return;
       }
       const n = Math.min(12, u.row('NumPounces'));
-      // In a broadcast of patch 19.2b the first pounce lands 0.7 s after the mana is spent, the others 0.48 s apart.
-      const first = 0.7;
+      // In three casts of patch 19.2b she lands after 0.5 to 0.6 s, and then every 0.48 s.
+      const first = 0.55;
       const pause = 0.48;
-      u.busyUntil = sim.t + first + pause * n;
+      u.busyUntil = sim.t + first + pause * (n - 1) + 0.2;
+      u.manaLockUntil = u.busyUntil;
       let mul = 1;
       let last: Unit | null = null;
       for (let i = 0; i < n; i++) {
@@ -496,7 +497,8 @@ export const cost5: Record<string, Kit> = {
    * rule for whom he picks, but it is nobody he is next to already.
    */
   DA_Nunu19: {
-    ...QUICK,
+    windup: 0.5,
+    time: 0.75,
     fidelity: 'approx',
     castRange: Number.POSITIVE_INFINITY,
     init(u) {
@@ -560,21 +562,26 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Pyke19: {
+    windup: 0.48,
+    time: 0.65,
     init(u) {
       const { sim } = u;
-      sim.on('taken', (x) => {
-        if (x.team === u.team || !u.alive || u.disabled || !x.targetable) return;
-        if (x.hpFrac >= u.calc('GenericCalc1') || sim.t < (u.vars.hookAt ?? 0)) return;
-        u.vars.hookAt = sim.t + 0.4;
-        sim.after(0.15, () => {
-          if (u.alive && x.targetable) {
-            u.casts++;
-            u.tally.casts++;
-            pykeStrike(u, x);
-            u.emit('cast');
-          }
-        });
-      });
+      // The casts of his passive are free, but they take as long as the others.
+      sim.every(
+        DT,
+        () => {
+          if (u.disabled || u.move || u.windingUp || sim.t < u.busyUntil) return;
+          const limit = u.calc('GenericCalc1');
+          const weak = maxBy(
+            sim.foes(u).filter((x) => x.hpFrac < limit),
+            (x) => -gap(u.pos, x.pos),
+          );
+          if (!weak) return;
+          sim.beginCast(u, true);
+          if (u.casting) u.casting.target = weak;
+        },
+        { owner: u, first: 0 },
+      );
     },
     cast(u, t) {
       if (t) pykeStrike(u, t);
@@ -582,9 +589,9 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Rakan19: {
-    // He leaps high and lands a second after the mana is spent.
-    windup: 0.7,
-    time: 1.1,
+    // He leaps high and lands after 1.25 s.
+    windup: 0.9,
+    time: 1.25,
     castRange: 4,
     cast(u, t) {
       const { sim } = u;
@@ -592,26 +599,27 @@ export const cost5: Record<string, Kit> = {
       const r = main ? 2 : 1;
       const spot = bestCluster(u, 1, 4) ?? t;
       if (!spot) return;
-      const cell = distance(u.cell, spot.cell) <= 1 ? u.cell : sim.freeCell(spot.cell, u.pos);
-      sim.dash(u, cell, {
-        speed: 11,
-        done: () => {
-          let hits = sim.foesNear(u, u.cell, r);
-          if (!hits.length && spot.targetable) hits = [spot];
-          ring(u, u.cell, r, 0.4);
-          if (main) for (const x of hits) knockup(u, x, u.row('KnockupDuration'));
-          const n = u.row('NumFeathers');
-          for (let i = 0; i < n; i++) {
-            const x = hits[i % Math.max(1, hits.length)];
-            if (x) sim.after(0.03 * i, () => void (x.targetable && magic(u, x)));
-          }
-        },
+      const cell = distance(u.cell, spot.cell) <= 1 ? -1 : sim.freeCell(spot.cell, u.pos);
+      const flight = 0.35;
+      if (cell >= 0) sim.dash(u, cell, { speed: gap(u.pos, pointOf(cell)) / flight });
+      sim.after(flight, () => {
+        if (!u.alive) return;
+        let hits = sim.foesNear(u, u.cell, r);
+        if (!hits.length && spot.targetable) hits = [spot];
+        ring(u, u.cell, r, 0.4);
+        if (main) for (const x of hits) knockup(u, x, u.row('KnockupDuration'));
+        const n = u.row('NumFeathers');
+        for (let i = 0; i < n; i++) {
+          const x = hits[i % Math.max(1, hits.length)];
+          if (x) sim.after(0.03 * i, () => void (x.targetable && magic(u, x)));
+        }
       });
     },
   },
 
   DA_Rell19: {
-    windup: 0.9,
+    // The first of the four waves comes together with the shield.
+    windup: 0.52,
     time: 2.5,
     castRange: 2,
     cast(u, t) {
@@ -619,13 +627,14 @@ export const cost5: Record<string, Kit> = {
       if (!u.vars.mounted) {
         const time = u.row('ShieldDuration');
         shield(u, 'ShieldCalc1', time);
-        pulse(u, time, 1, () => {
+        const wave = () => {
           const aim = aimAt(u, u.target ?? t);
           if (!aim) return;
           beam(u, u.pos, toward(u.pos, aim.pos, 2.5), 0.9, 0.4);
           const hits = sim.foesInCone(u, aim.pos, 2.5, 120);
           for (const x of hits) magic(u, x);
-        });
+        };
+        pulse(u, time, 1, wave, 0);
         return;
       }
       const x = bestCluster(u, 2, 4) ?? t;
@@ -694,8 +703,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Sona19: {
-    windup: 1.1,
-    time: 2.5,
+    windup: 1.35,
+    time: 2.75,
     castRange: Number.POSITIVE_INFINITY,
     params: [
       {
@@ -754,55 +763,28 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Taliyah19: {
-    windup: 0.8,
-    time: 1.7,
+    fidelity: 'approx',
+    windup: 0.3,
+    time: (u) => (u.casts % u.row('WaveEveryNthCast') === 0 ? 3.5 : 1.95),
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
       if (u.casts % u.row('WaveEveryNthCast') !== 0) {
         for (let i = 0; i < u.row('SmallSpellNumRocks'); i++) {
-          sim.after(0.12 * i, () => {
-            const x = aimAt(u, t);
+          sim.after(0.4 * i, () => {
+            const x = u.alive ? aimAt(u, t) : null;
             if (x) sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
           });
         }
         return;
       }
-      // Reposition to the free hex nearby whose line catches the most enemies.
-      const foes = sim.foes(u);
-      let best = { cell: u.cell, aim: t, score: -1 };
-      for (const c of [u.cell, ...sim.freeCells()]) {
-        if (distance(u.cell, c) > 3) continue;
-        for (const aim of foes) {
-          const dir = direction(pointOf(c), aim.pos);
-          const score =
-            foes.filter((x) => distanceToRay(x.pos, pointOf(c), dir, 9) <= 0.8).length - distance(u.cell, c) * 0.05;
-          if (score > best.score) best = { cell: c, aim, score };
-        }
-      }
-      sim.dash(u, best.cell, {
-        speed: 12,
-        done: () => {
-          beam(u, u.pos, toward(u.pos, best.aim.pos, 8), 0.8, 0.7);
-          for (const x of sim.foesInLine(u, u.pos, best.aim.pos, 9, 0.8)) {
-            sim.missile(
-              u,
-              x,
-              (y) => {
-                knockup(u, y, u.row('KnockupDuration'));
-                magic(u, y, u.calc('MagicDamageCalc1') + u.calc('GenericCalc1') * y.maxHp);
-              },
-              { speed: 10, echo: false },
-            );
-          }
-        },
-      });
+      sim.after(WAVE.leave - 0.3, () => void (u.alive && surf(u)));
     },
   },
 
   DA_Teemo19: {
-    windup: 0.7,
-    time: 1.95,
+    windup: 0.95,
+    time: 2,
     init(u) {
       const { sim } = u;
       const key = `viral${u.id}`;
@@ -890,7 +872,7 @@ export const cost5: Record<string, Kit> = {
   DA_Vi19: {
     // She stands behind the fists until the last slam is done.
     windup: 0.3,
-    time: (u) => 1.4 + slamEvery(viSlams(u)) * (viSlams(u) - 1),
+    time: (u) => 1.2 + slamEvery(viSlams(u)) * (viSlams(u) - 1),
     cast(u, t) {
       const { sim } = u;
       const edm = u.team.tier('DA_EDM19') > 0;
@@ -906,7 +888,7 @@ export const cost5: Record<string, Kit> = {
       const gap = slamEvery(n);
       let aim = t;
       for (let i = 0; i < n; i++) {
-        sim.after(0.5 + gap * i, () => {
+        sim.after(0.75 + gap * i, () => {
           if (!u.alive) return;
           aim = aimAt(u, aim);
           if (!aim) return;
@@ -924,6 +906,8 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Vladimir19: {
+    windup: 0.15,
+    time: 0.95,
     init(u) {
       const { sim } = u;
       u.add({ vamp: u.row('PassiveOmnivamp') });
@@ -965,8 +949,8 @@ export const cost5: Record<string, Kit> = {
 
   DA_Zeri19: {
     // She runs around the edge of the arena and is back on her hex before the lasers she left there go off.
-    windup: 2.2,
-    time: 2.8,
+    windup: 2.45,
+    time: 3.1,
     cast(u, t) {
       const { sim } = u;
       const n = u.row('NumLasers');
@@ -998,6 +982,58 @@ const viSlams = (u: Unit): number =>
   u.row('BoardSlamsTotal') + (u.team.tier('DA_EDM19') > 0 ? u.row('EDMExtraSlams') : 0);
 /** Seconds between two slams; dozens of them share the time of six. */
 const slamEvery = (n: number): number => Math.min(0.38, 1.9 / Math.max(1, n - 1));
+
+/**
+ * Taliyah's wave as four casts in patch 19.2b show it: 1.4 s after the start of the cast she is gone, and 2 s
+ * later she lands in the back row of her own side. She crosses the whole board on the way, with a wave that
+ * reaches almost two hexes to either side and half a hex ahead of her.
+ */
+const WAVE = { leave: 1.4, ride: 2, speed: 7, halfWidth: 1.8, ahead: 0.5, depth: 2 };
+
+function surf(u: Unit): void {
+  const { sim } = u;
+  const foes = sim.foes(u);
+  /** How far an enemy is from the landing, along the way and to the side of it. */
+  const place = (x: Unit, end: Point, dir: Point) => {
+    const v = { x: x.pos.x - end.x, y: x.pos.y - end.y };
+    return { along: v.x * dir.x + v.y * dir.y, off: Math.abs(v.x * dir.y - v.y * dir.x) };
+  };
+  let best: { cell: number; end: Point; dir: Point; score: number } | null = null;
+  const row = Array.from({ length: COLS }, (_, c) => boardCell(u.team.id, ROWS / 2 - 1, c));
+  for (const cell of row.filter((c) => c === u.cell || !sim.grid[c])) {
+    const end = pointOf(cell);
+    for (const aim of foes) {
+      const dir = direction(end, aim.pos);
+      const caught = foes.filter((x) => {
+        const { along, off } = place(x, end, dir);
+        return along >= 0 && off <= WAVE.halfWidth;
+      });
+      const score = caught.length - gap(u.pos, end) * 0.01;
+      if (!best || score > best.score) best = { cell, end, dir, score };
+    }
+  }
+  if (!best) return;
+  const { cell, end, dir } = best;
+  sim.vanish(u, WAVE.ride);
+  sim.teleport(u, cell);
+  const far = { x: end.x + dir.x * 9, y: end.y + dir.y * 9 };
+  sim.after(WAVE.ride - 9 / WAVE.speed, () => beam(u, far, end, WAVE.halfWidth, 9 / WAVE.speed));
+  const caught = new Set<Unit>();
+  sim.every(
+    DT,
+    (n) => {
+      const left = (WAVE.ride - n * DT) * WAVE.speed - WAVE.ahead;
+      for (const x of sim.foes(u)) {
+        const { along, off } = place(x, end, dir);
+        if (caught.has(x) || off > WAVE.halfWidth || along < Math.max(0, left) || along > left + WAVE.depth) continue;
+        caught.add(x);
+        knockup(u, x, u.row('KnockupDuration'));
+        magic(u, x, u.calc('MagicDamageCalc1') + u.calc('GenericCalc1') * x.maxHp);
+      }
+    },
+    { first: 0, times: Math.round(WAVE.ride / DT) },
+  );
+}
 
 const comboLength = (u: Unit): number => u.calc('GenericCalc2') + u.row('ExtraMovesPerCast') * Math.max(0, u.casts - 1);
 
@@ -1042,7 +1078,7 @@ function pinball(u: Unit, t: Unit, strength = 1): void {
     const hit = sim.foes(u).find((x) => x !== last && gap(x.pos, at) <= PINBALL.reach);
     if (hit) {
       sim.weakened(u, strength, () => physical(u, hit, 'PhysicalDamageCalc1', { mul }));
-      mul = Math.max(least, mul - u.row('DamageReductionPerHit'));
+      mul = Math.max(least, mul * (1 - u.row('DamageReductionPerHit')));
       last = hit;
       bounce(direction(hit.pos, at));
       left--;
@@ -1078,7 +1114,7 @@ function pykeStrike(u: Unit, t: Unit): void {
   for (const x of others) physical(u, x, 'PhysicalDamageCalc2');
   for (const x of [t, ...others]) if (x.alive && x.hpFrac < limit) sim.execute(u, x, 'ability');
   if (home) {
-    sim.after(0.35, () => {
+    sim.after(0.15, () => {
       if (u.alive && home.alive && !u.move && distance(u.cell, home.cell) > 1) {
         sim.dash(u, sim.freeCell(home.cell, pointOf(back)), { speed: 16 });
         u.target = home;

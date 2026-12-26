@@ -75,7 +75,7 @@ export interface Kit {
   params?: ParamDef[];
   /** Seconds from the start of the cast to its effect. */
   windup?: number | ((u: Unit) => number);
-  /** Seconds until the champion can act again. */
+  /** Seconds from the start of the cast to its end. No mana is gained until then. */
   time?: number | ((u: Unit) => number);
   /** Seconds without mana gain after the effect. */
   lock?: number | ((u: Unit) => number);
@@ -87,6 +87,8 @@ export interface Kit {
   castRange?: number;
   /** Runs once before the fight, before traits, items and augments are applied. */
   init?(u: Unit): void;
+  /** What happens the moment a cast begins, before its windup, such as the heals and shields of many Tanks. */
+  start?(u: Unit): void;
   /** Releases the ability. `t` is the current target and can be missing for self casts. */
   cast?(u: Unit, t: Unit | null): void;
   /** Extra condition for casting. */

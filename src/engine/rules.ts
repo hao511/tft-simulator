@@ -25,7 +25,7 @@ export const RULES = {
   maxAttackSpeed: 5,
   /** Seconds until a hit or projectile is released at base attack speed, for champions not in `timings.json`. */
   attackWindup: 0.3,
-  /** Share of the attack cycle after the release during which the champion cannot cast or move yet. */
+  /** Share of the attack cycle after the release during which the champion does not walk yet. A cast does not wait. */
   attackRecovery: 0.15,
   /** Hexes per second. */
   moveSpeed: WALK_SPEED / HEX,
@@ -43,9 +43,11 @@ export const RULES = {
   /** Hexes per second. */
   ricochetSpeed: 16,
 
-  /** Default time from the start of a cast to its effect, and until the champion can act again. */
+  /** Default time from the start of a cast to its effect, and to its end. */
   castWindup: 0.35,
   castTime: 1,
+  /** Seconds after the end of a cast until the champion attacks or walks again. Another cast does not wait. */
+  castRecovery: 0.1,
 
   /** Tanks gain mana from damage taken: share of pre- and post-mitigation damage, capped per hit. */
   damageMana: { pre: 0.01, post: 0.03, cap: 42.5 },

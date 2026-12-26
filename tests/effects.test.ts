@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { cellAt, colOf, distance, gap, rowOf } from '../src/engine/hex.ts';
+import { boardCell, cellAt, colOf, distance, gap, rowOf } from '../src/engine/hex.ts';
 import { fight } from '../src/engine/results.ts';
 import type { TeamSetup, UnitSetup } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
-import type { Unit } from '../src/engine/unit.ts';
+import type { Hit, Unit } from '../src/engine/unit.ts';
 import { loadPatch, manifest, placed, scenario } from './helpers.ts';
 
 /**
@@ -238,11 +238,86 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(hits.reduce((sum, h) => sum + h.amount, 0)).toBeCloseTo(5 * u.calc('MagicDamageCalc1'));
     });
 
+    it('the wave of Bard hits three times and loses 30% of what is left with every enemy it passes', () => {
+      const spots = [
+        [0, 3],
+        [1, 3],
+        [1, 2],
+        [2, 3],
+        [2, 2],
+      ] as const;
+      const foes = spots.map(([row, col]) => placed('DA_TrainingDummy', row, col));
+      const { u, hits } = firstCast(placed('DA_Bard19', 0, 3), foes, 4);
+      const full = u.calc('MagicDamageCalc1');
+      const shares = new Map<number, number[]>();
+      for (const h of hits) shares.set(h.foe, [...(shares.get(h.foe) ?? []), (3 * h.amount) / full]);
+      const expected = [1, 0.7, 0.49, 0.343, 0.25].map((share) => Array(3).fill(expect.closeTo(share)));
+      expect([...shares.values()].sort((x, y) => y[0]! - x[0]!)).toEqual(expected);
+    });
+
+    it('the wave of Bard ignores his target and goes where it hits the most enemies', () => {
+      const group = [
+        [0, 1],
+        [1, 1],
+        [1, 0],
+        [2, 0],
+      ] as const;
+      const foes = [[0, 5] as const, ...group].map(([row, col]) => placed('DA_TrainingDummy', row, col));
+      const { sim, u, hits } = firstCast(placed('DA_Bard19', 0, 3), foes, 4);
+      expect(u.target).toBe(sim.teams[1].units[0]);
+      expect([...new Set(hits.map((h) => h.foe))].sort()).toEqual([1, 2, 3, 4]);
+    });
+
+    it("the vortex of Draven's record sticks to its target and moves on when it dies", () => {
+      const { sim, units, foes } = start([placed('DA_Draven19', 3, 3)], {}, dummies(3, 0));
+      const u = units[0]!;
+      const pulses: { at: number; amount: number; foe: number }[] = [];
+      foes.forEach((x, i) => {
+        x.on('taken', (h) => {
+          if (h.lingering) pulses.push({ at: sim.t, amount: h.amount, foe: i });
+        });
+      });
+      u.on('cast', () => {
+        u.noAttack = true;
+      });
+      sim.gainMana(u, u.maxMana);
+      while (pulses.length < 2) sim.step();
+      sim.teleport(foes[0]!, boardCell(1, 3, 3));
+      while (pulses.length < 4) sim.step();
+      sim.execute(null, foes[0]!, 'test');
+      sim.run(sim.t + 3);
+      expect(pulses.map((p) => p.foe)).toEqual([0, 0, 0, 0, 1, 1]);
+      expect(pulses.map((p) => p.at - pulses[0]!.at)).toEqual([0, 0.5, 1, 1.5, 2, 2.5].map((t) => expect.closeTo(t)));
+      expect(pulses.map((p) => (2 * p.amount) / u.calc('PhysicalDamageCalc2'))).toEqual(Array(6).fill(1));
+    });
+
+    it("a ricochet of Draven's record leaves a vortex for its share of the damage, the pulses do not ricochet", () => {
+      const own = [placed('DA_Draven19', 3, 3), placed('DA_Gnar19', 3, 6)];
+      const { sim, units, foes } = start(own, {}, dummies(3, 0));
+      const [u, other] = units as [Unit, Unit];
+      other.noAttack = true;
+      u.on('cast', () => {
+        u.noAttack = true;
+      });
+      const hits = foes.map((x) => {
+        const list: Hit[] = [];
+        x.on('taken', (h) => void (h.src === u && list.push(h)));
+        return list;
+      });
+      sim.gainMana(u, u.maxMana);
+      sim.run(6);
+      const full = u.calc('PhysicalDamageCalc2') / 2;
+      const pulses = hits.map((list) => list.filter((h) => h.lingering).map((h) => h.amount / full));
+      expect(pulses).toEqual([Array(6).fill(1), Array(6).fill(expect.closeTo(0.22))]);
+      const shares = hits[1]!.filter((h) => h.by === 'DA_Trickshot19').map((h) => h.amount / full);
+      expect(shares).not.toContainEqual(expect.closeTo(0.22));
+    });
+
     it('the ball of Miss Fortune comes back from the edge of the board until it has hit twelve times', () => {
       const { u, hits } = firstCast(placed('DA_MissFortune19', 3, 3), dummies(2, 3, 4), 25);
       const full = u.calc('PhysicalDamageCalc1');
       expect(hits.map((h) => h.amount / full)).toEqual(
-        Array.from({ length: 12 }, (_, i) => expect.closeTo(Math.max(0.2, 1 - 0.3 * i))),
+        Array.from({ length: 12 }, (_, i) => expect.closeTo(Math.max(0.2, 0.7 ** i))),
       );
       // About one hit per second. In the broadcast it took 0.9 to 1.1 seconds from one hit to the next.
       const pace = (hits.at(-1)!.at - hits[0]!.at) / 11;
@@ -271,15 +346,203 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     }
   };
 
-  // Read off the mana bars in broadcasts of this patch.
+  // Read off the mana bars in broadcasts of this patch, at least three casts each.
   it.each([
-    ['DA_Ezreal19', 1],
-    ['DA_Yone19', 1.75],
+    ['DA_Elise19', 1.05],
+    ['DA_Katarina19', 1.05],
+    ['DA_Kayn19', 1.05],
+    ['DA_Lillia19', 1.55],
+    ['DA_Ziggs19', 0.8],
+    ['DA_Ezreal19', 1.2],
+    ['DA_Illaoi19', 1.2],
+    ['DA_Jax19', 0.57],
+    ['DA_Lux19', 1.6],
+    ['DA_Seraphine19_Indie', 2.7],
+    ['DA_Bard19', 0.9],
+    ['DA_Draven19', 1.7],
+    ['DA_Ekko19', 1.15],
+    ['DA_Swain19', 1.5],
+    ['DA_Syndra19', 2],
+    ['DA_Alune19', 1.35],
+    ['DA_Aurora19', 2.05],
+    ['DA_Mel19', 2.1],
+    ['DA_Thresh19', 3.7],
+    ['DA_Yorick19', 2.71],
+    ['DA_Yuumi19', 1],
     ['DA_Zac19', 3.3],
     ['DA_Nasus19', 5.9],
     ['DA_Aphelios19', 7.2],
+    ['DA_Gwen19', 1.7],
+    ['DA_Pyke19', 0.65],
+    ['DA_Taliyah19', 1.95],
+    ['DA_Vladimir19', 0.95],
+    ['DA_Zeri19', 3.1],
   ])('the mana of %s stands still for %f seconds from the start of a cast', (id, time) => {
-    expect(locked(id)).toBeCloseTo(time, 1);
+    expect(Math.abs(locked(id) - time)).toBeLessThan(0.06);
+  });
+
+  /** Seconds from the start of the first cast until each moment at which the ability deals damage, heals or shields. */
+  const moments = (id: string, kind: 'damage' | 'help', foes = 1) => {
+    const near = base(id).range <= 2;
+    const dummies = [3, 2, 4, 1, 5].slice(0, foes).map((c) => placed('DA_TrainingDummy', 0, c, { star: 3 }));
+    const { sim, units } = start([placed(id, near ? 0 : 3, 3)], {}, dummies);
+    const u = units[0]!;
+    u.noAttack = true;
+    u.mana = u.maxMana;
+    u.hp *= 0.6;
+    let begin = -1;
+    const at = new Set<number>();
+    const note = () => begin >= 0 && at.add(Math.round((sim.t - begin) * 100) / 100);
+    u.on('castStart', () => {
+      if (begin < 0) begin = sim.t;
+    });
+    if (kind === 'damage') u.on('dealt', (h) => h.by === 'ability' && note());
+    let health = u.hp + u.shield;
+    while (begin < 0 || sim.t < begin + 4) {
+      sim.step();
+      if (kind === 'help' && u.hp + u.shield > health + 40) note();
+      health = u.hp + u.shield;
+      u.mana = Math.min(u.mana, 1);
+    }
+    return [...at];
+  };
+
+  // What the pictures of the same broadcasts show, at least two casts each.
+  it.each([
+    ['DA_Katarina19', [0.25, 0.9]],
+    ['DA_Kayn19', [0.35]],
+    ['DA_Lillia19', [0.85]],
+    ['DA_Illaoi19', [0.8]],
+    ['DA_Jax19', [0.45]],
+    ['DA_Karthus19', [1.15]],
+    ['DA_Viego19', [1.05]],
+    ['DA_Alistar19', [0.65]],
+    ['DA_Yasuo19', [0.2]],
+    ['DA_Gwen19', [1.55]],
+    ['DA_Pyke19', [0.48]],
+    ['DA_Rell19', [0.52, 1.52, 2.52, 3.52]],
+    ['DA_Vladimir19', [0.15]],
+  ])('the ability of %s strikes %j seconds after the start of the cast', (id, times) => {
+    const hits = moments(id, 'damage');
+    for (const [i, time] of times.entries()) expect(Math.abs(hits[i]! - time)).toBeLessThan(0.06);
+    if (times.length > 1) expect(hits).toHaveLength(times.length);
+  });
+
+  it.each([
+    'DA_Lillia19',
+    'DA_Annie19',
+    'DA_Illaoi19',
+    'DA_Braum19',
+    'DA_Galio19',
+    'DA_Alistar19',
+    'DA_Garen19',
+    'DA_Leona19',
+  ])('%s heals or shields the moment the cast begins', (id) => {
+    expect(moments(id, 'help')[0]).toBeLessThan(0.05);
+  });
+
+  it('Ezreal and Tristana fire one shot after another', () => {
+    expect(moments('DA_Ezreal19', 'damage')[0]).toBeGreaterThan(0.85);
+    const bombs = moments('DA_Tristana19', 'damage', 3);
+    for (const i of [1, 2]) expect(Math.abs(bombs[i]! - bombs[i - 1]! - 0.57)).toBeLessThan(0.12);
+  });
+
+  it('Kayn and Lucian dash as soon as the cast begins', () => {
+    for (const [id, row] of [
+      ['DA_Kayn19', 0],
+      ['DA_Lucian19', 1],
+    ] as const) {
+      const { sim, units } = start([placed(id, row, 3)], {}, [placed('DA_TrainingDummy', 0, 3)]);
+      const u = units[0]!;
+      u.mana = u.maxMana;
+      let begin = -1;
+      u.on('castStart', () => {
+        if (begin < 0) begin = sim.t;
+      });
+      while (begin < 0) sim.step();
+      sim.step();
+      expect(u.move?.dash).toBe(true);
+    }
+  });
+
+  it('Qiyana dashes first when that puts more enemies in line', () => {
+    // From where she stands only the target is in reach of her wave.
+    const foes = [placed('DA_TrainingDummy', 0, 3), placed('DA_TrainingDummy', 0, 4), placed('DA_TrainingDummy', 0, 5)];
+    const { sim, units } = start([placed('DA_Qiyana19', 0, 3)], {}, foes);
+    const qiyana = units[0]!;
+    qiyana.mana = qiyana.maxMana;
+    const from = qiyana.cell;
+    let begin = -1;
+    const hits = new Map<Unit, number>();
+    qiyana.on('castStart', () => {
+      if (begin < 0) begin = sim.t;
+    });
+    qiyana.on('dealt', (h) => void (h.by === 'ability' && !hits.has(h.tgt) && hits.set(h.tgt, sim.t - begin)));
+    while (begin < 0 || sim.t < begin + 1.1) sim.step();
+    expect(qiyana.cell).not.toBe(from);
+    expect(hits.size).toBeGreaterThan(1);
+    for (const time of hits.values()) expect(Math.abs(time - 0.95)).toBeLessThan(0.06);
+  });
+
+  it('the casts Pyke gets for weak enemies are free, but take as long as the others', () => {
+    const { sim, units, foes } = start([placed('DA_Pyke19', 0, 3)], {}, [
+      placed('DA_TrainingDummy', 0, 3, { star: 3 }),
+      placed('DA_TrainingDummy', 2, 3),
+    ]);
+    const pyke = units[0]!;
+    const starts: number[] = [];
+    const attacks: number[] = [];
+    pyke.on('castStart', () => starts.push(sim.t));
+    pyke.on('attack', (e) => void (e.main && attacks.push(sim.t)));
+    while (attacks.length < 1) sim.step();
+    const { mana } = pyke;
+    const weak = foes[1]!;
+    weak.hp = weak.maxHp * 0.05;
+    sim.step();
+    sim.step();
+    expect(starts).toHaveLength(1);
+    expect(pyke.mana).toBe(mana);
+    sim.run(starts[0]! + 0.4);
+    expect(weak.alive).toBe(true);
+    sim.run(starts[0]! + 0.55);
+    expect(weak.alive).toBe(false);
+    while (attacks.length < 2) sim.step();
+    expect(attacks[1]! - starts[0]!).toBeGreaterThan(0.65);
+    // He is back at the target he left.
+    expect(distance(pyke.cell, foes[0]!.cell)).toBe(1);
+  });
+
+  it('Taliyah leaves on her third cast and rides a wave from the far side to her back row', () => {
+    const { sim, units, foes } = start([placed('DA_Taliyah19', 3, 1)], {}, [
+      placed('DA_TrainingDummy', 0, 5, { star: 3 }),
+      placed('DA_TrainingDummy', 3, 5, { star: 3 }),
+      placed('DA_TrainingDummy', 1, 4, { star: 3 }),
+    ]);
+    const taliyah = units[0]!;
+    taliyah.casts = 2;
+    taliyah.mana = taliyah.maxMana;
+    let begin = -1;
+    const hits = new Map<Unit, number>();
+    taliyah.on('castStart', () => {
+      if (begin < 0) begin = sim.t;
+    });
+    taliyah.on('dealt', (h) => void (h.by === 'ability' && !hits.has(h.tgt) && hits.set(h.tgt, sim.t - begin)));
+    while (begin < 0) sim.step();
+    sim.run(begin + 1.3);
+    expect(taliyah.targetable).toBe(true);
+    sim.run(begin + 1.5);
+    expect(taliyah.targetable).toBe(false);
+    sim.run(begin + 3.3);
+    expect(taliyah.targetable).toBe(false);
+    sim.run(begin + 3.45);
+    expect(taliyah.targetable).toBe(true);
+    expect(rowOf(taliyah.cell)).toBe(7);
+    // The enemies in the back are hit first.
+    const [front, back, middle] = foes as [Unit, Unit, Unit];
+    expect(hits.get(back)!).toBeLessThan(hits.get(middle)!);
+    expect(hits.get(middle)!).toBeLessThan(hits.get(front)!);
+    expect(hits.get(back)!).toBeGreaterThan(2);
+    expect(hits.get(front)!).toBeLessThan(3.4);
   });
 
   it.each([
@@ -364,7 +627,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(rowOf(nidalee.cell)).toBe(7);
     hits.length = 0;
     nidalee.mana = nidalee.maxMana;
-    sim.run(6.5);
+    sim.run(6.8);
     expect(nidalee.hpFrac).toBeGreaterThan(0.6);
     sim.run(10);
     // The javelin, then three flowers that all reach the target.
@@ -440,7 +703,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       for (const x of foes) if (x.tauntedBy && !taunted.has(x.def.id)) taunted.set(x.def.id, sim.t - from);
     }
     expect([...taunted.keys()].sort()).toEqual(['DA_TwistedFate19', 'DA_Vayne19']);
-    for (const time of taunted.values()) expect(time).toBeCloseTo(1.36, 1);
+    for (const time of taunted.values()) expect(time).toBeCloseTo(1.3, 1);
   });
 
   it('measures attack range in a straight line', () => {
@@ -468,8 +731,8 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     for (const name of ['castStart', 'cast', 'attack'] as const) syndra.on(name, () => at[name]!.push(sim.t));
     sim.run(12);
     const begin = at.castStart![0]!;
-    expect(at.cast![0]! - begin).toBeCloseTo(1.2, 1);
-    expect(at.attack!.find((t) => t > begin)! - begin).toBeGreaterThan(1.85);
+    expect(at.cast![0]! - begin).toBeCloseTo(1.45, 1);
+    expect(at.attack!.find((t) => t > begin)! - begin).toBeGreaterThan(2.1);
   });
 
   it('Zeri stays on her hex and fires all her lasers in one volley', () => {
@@ -481,12 +744,12 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     zeri.on('castStart', () => {
       cell = zeri.cell;
     });
-    while (!at.castStart!.length || sim.t < at.castStart![0]! + 3) sim.step();
+    while (!at.castStart!.length || sim.t < at.castStart![0]! + 3.2) sim.step();
     const begin = at.castStart![0]!;
-    expect(at.cast![0]! - begin).toBeCloseTo(2.2, 1);
+    expect(at.cast![0]! - begin).toBeCloseTo(2.45, 1);
     // Every second laser counts as an attack.
-    expect(at.attack!.filter((t) => t > begin + 0.05 && t < begin + 2.75)).toHaveLength(3);
-    expect(at.attack!.filter((t) => t > begin + 0.05 && t < begin + 2.2)).toEqual([]);
+    expect(at.attack!.filter((t) => t > begin + 0.05 && t < begin + 3.1)).toHaveLength(3);
+    expect(at.attack!.filter((t) => t > begin + 0.05 && t < begin + 2.45)).toEqual([]);
     expect(zeri.cell).toBe(cell);
   });
 
@@ -536,9 +799,9 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       if (h.dealt > strongest) hits.push(sim.t);
     });
     while (!begin) sim.step();
-    while (sim.t < begin + 1.6) sim.step();
+    while (sim.t < begin + 1.85) sim.step();
     expect(hits).toEqual([]);
-    while (sim.t < begin + 1.9) sim.step();
+    while (sim.t < begin + 2.1) sim.step();
     expect(hits.length).toBeGreaterThan(0);
   });
 
@@ -569,12 +832,12 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       begin ||= sim.t;
     });
     locke.on('dealt', (h) => {
-      if (begin && h.kind === 'ability' && sim.t < begin + 1.6) hits.push(sim.t - begin);
+      if (begin && h.kind === 'ability' && sim.t < begin + 1.9) hits.push(sim.t - begin);
     });
-    while (!begin || sim.t < begin + 1.6) sim.step();
+    while (!begin || sim.t < begin + 1.9) sim.step();
     const times = [...new Set(hits.map((t) => Math.round(t * 100) / 100))];
     expect(times).toHaveLength(4);
-    for (const [i, t] of [0.55, 0.88, 1.22, 1.52].entries()) expect(Math.abs(times[i]! - t)).toBeLessThan(0.06);
+    for (const [i, t] of [0.8, 1.13, 1.47, 1.77].entries()) expect(Math.abs(times[i]! - t)).toBeLessThan(0.06);
   });
 
   it('Tango speeds up Twisted Fate and the closest ally, and both burn', () => {
@@ -830,7 +1093,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       const closest: Unit[][] = [];
       let ricochets = 0;
       units[0]!.on('dealt', (h) => {
-        if (h.by === 'DA_Trickshot19') return;
+        if (h.by === 'DA_Trickshot19' || h.lingering) return;
         const others = foes.filter((x) => x !== h.tgt);
         const near = Math.min(...others.map((x) => distance(h.tgt.cell, x.cell)));
         closest.push(others.filter((x) => distance(h.tgt.cell, x.cell) === near));

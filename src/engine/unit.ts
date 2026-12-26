@@ -30,6 +30,8 @@ export interface Hit {
   critBonus: number;
   /** Share of armor or magic resist ignored. */
   pen: number;
+  /** Comes from something that stays on the board, not from a projectile. */
+  lingering: boolean;
   /** What remains after extra durability for this hit (multiply into it). */
   keep: number;
   /** Somebody else takes a share of this hit instead. */
@@ -116,6 +118,8 @@ export interface UnitHooks {
   take: (h: Hit) => void;
   dealt: (h: Hit) => void;
   taken: (h: Hit) => void;
+  /** A Trickshot ricochet of the hit `from` reached `t` with a share of its damage. */
+  ricochet: (from: Hit, t: Unit, share: number) => void;
   castStart: () => void;
   cast: () => void;
   mana: (spent: number) => void;
