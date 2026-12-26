@@ -254,7 +254,7 @@ describe('the comps that ship with the app', () => {
     const [comp] = compsFor(file, patch).comps;
     if (!comp) return;
     const s = emptyScenario();
-    for (const side of [0, 1] as const) setTeam(s, side, { units: arrange(comp.units, patch) });
+    for (const side of [0, 1] as const) setTeam(s, side, { units: arrange(comp.units, patch) }, patch);
     expect(new Set(s.teams.flatMap((t) => t.units.map((u) => u.uid))).size).toBe(2 * comp.units.length);
   });
 });

@@ -212,6 +212,7 @@ function units(src: RawSources): UnitDef[] {
         id: u.apiName,
         name: loc(u.name, z?.name),
         cost: Number(u.shopTier ?? u.cost ?? 0),
+        ...(u.shopTier && u.cost > u.shopTier ? { price: Number(u.cost) } : {}),
         traits: u.traitApiNames ?? [],
         role: parseRole(u.role, u.roleTags ?? []),
         stats: unitStats(u.stats, u.curveTable),

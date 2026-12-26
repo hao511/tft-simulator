@@ -75,7 +75,7 @@ export function randomTeam(data: GameData, { comps }: CompList, s: Scenario, sid
       .join();
   const others = comps.filter((c) => ids(c.units) !== ids(team.units));
   const units = others.length ? roll(others).units : invent(data, Math.max(3, Math.min(10, team.level)));
-  setTeam(s, side, { units: arrange(units, data) });
+  setTeam(s, side, { units: arrange(units, data) }, data);
 }
 
 /** Two boards that give a close fight. */
@@ -84,8 +84,8 @@ export function exampleScenario(data: GameData, list: CompList, from: Scenario):
   if (list.matches.length) {
     const match = roll(list.matches);
     const first = roll([0, 1] as const);
-    setTeam(s, 0, { units: arrange(match[first]!.units, data) });
-    setTeam(s, 1, { units: arrange(match[1 - first]!.units, data) });
+    setTeam(s, 0, { units: arrange(match[first]!.units, data) }, data);
+    setTeam(s, 1, { units: arrange(match[1 - first]!.units, data) }, data);
   } else {
     randomTeam(data, list, s, 0);
     randomTeam(data, list, s, 1);

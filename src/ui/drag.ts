@@ -88,9 +88,9 @@ export function giveItem(uid: string, id: string, from?: { uid: string; index: n
 export function placeChampion(id: string, at: Spot | null): void {
   const { data, edit, notify, select, side } = useStore.getState();
   const def = data?.units.find((u) => u.id === id);
-  if (!def) return;
+  if (!data || !def) return;
   const uid = edit(
-    (s) => addUnit(s, def, at?.side ?? side, at),
+    (s) => addUnit(s, def, at?.side ?? side, at, data),
     undefined,
     (r) => r !== null,
   );
@@ -99,15 +99,15 @@ export function placeChampion(id: string, at: Spot | null): void {
 }
 
 function drop(payload: Payload, x: number, y: number): void {
-  const { edit, select, scenario } = useStore.getState();
+  const { data, edit, select, scenario } = useStore.getState();
   const cell = cellAtPoint(x, y);
   if (payload.kind === 'new') {
     if (cell !== null) placeChampion(payload.id, spotOf(cell));
     return;
   }
   if (payload.kind === 'unit') {
-    if (cell !== null) {
-      edit((s) => moveUnit(s, payload.uid, spotOf(cell)));
+    if (cell !== null && data) {
+      edit((s) => moveUnit(s, payload.uid, spotOf(cell), data));
       select(payload.uid);
     } else if (outsideBoard(x, y)) {
       edit((s) => removeUnit(s, payload.uid));
@@ -171,9 +171,9 @@ export function press(e: ReactPointerEvent, payload: Payload): void {
 
 /** Moves a champion one hex with the arrow keys. */
 export function nudge(uid: string, dRow: number, dCol: number): void {
-  const { scenario, edit } = useStore.getState();
+  const { data, scenario, edit } = useStore.getState();
   const found = findUnit(scenario, uid);
-  if (!found) return;
+  if (!data || !found) return;
   const cell = boardCell(found.side, found.unit.row, found.unit.col);
   const row = rowOf(cell) + dRow;
   const col = colOf(cell) + dCol;
@@ -181,5 +181,5 @@ export function nudge(uid: string, dRow: number, dCol: number): void {
   const to = spotOf(row * 7 + col);
   // Arrow keys never hand a champion to the other side.
   if (to.side !== found.side && found.unit.row >= 0) return;
-  edit((s) => moveUnit(s, uid, to), `move:${uid}`);
+  edit((s) => moveUnit(s, uid, to, data), `move:${uid}`);
 }

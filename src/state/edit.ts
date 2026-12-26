@@ -1,5 +1,6 @@
 import type { GameData, ItemDef, UnitDef } from '../data/types.ts';
 import { BY_DISTANCE, boardCell, COLS, toBoard } from '../engine/hex.ts';
+import { teamSize } from '../engine/roster.ts';
 import { newUid, type Scenario, type TeamSetup, type UnitSetup } from '../engine/scenario.ts';
 
 /** Changes to a scenario. All of them modify the draft they are given. */
@@ -47,17 +48,17 @@ export function freeSpot(s: Scenario, side: Side, def: UnitDef): Spot | null {
 }
 
 /** Boards with more champions than the level allows usually mean the level was not set yet. */
-function raiseLevel(t: TeamSetup): void {
-  t.level = Math.min(MAX_LEVEL, Math.max(t.level, t.units.length));
+function raiseLevel(t: TeamSetup, data: GameData): void {
+  t.level = Math.min(MAX_LEVEL, Math.max(t.level, teamSize(t, data)));
 }
 
-export function addUnit(s: Scenario, def: UnitDef, side: Side, at: Spot | null): string | null {
+export function addUnit(s: Scenario, def: UnitDef, side: Side, at: Spot | null, data: GameData): string | null {
   const spot = at && !occupant(s, at) ? at : freeSpot(s, side, def);
   if (!spot) return null;
   const uid = newUid();
   const team = s.teams[side];
   team.units.push({ uid, id: def.id, star: def.cost >= 5 ? 1 : 2, row: spot.row, col: spot.col, items: [] });
-  raiseLevel(team);
+  raiseLevel(team, data);
   return uid;
 }
 
@@ -72,7 +73,7 @@ export function removeUnit(s: Scenario, uid: string): void {
   }
 }
 
-export function moveUnit(s: Scenario, uid: string, to: Spot): void {
+export function moveUnit(s: Scenario, uid: string, to: Spot, data: GameData): void {
   const found = findUnit(s, uid);
   if (!found) return;
   const { unit, side } = found;
@@ -99,7 +100,7 @@ export function moveUnit(s: Scenario, uid: string, to: Spot): void {
   if (to.side !== side) {
     s.teams[side].units = s.teams[side].units.filter((u) => u !== unit);
     s.teams[to.side].units.push(unit);
-    raiseLevel(s.teams[to.side]);
+    raiseLevel(s.teams[to.side], data);
   }
   unit.row = to.row;
   unit.col = to.col;
@@ -111,13 +112,13 @@ function swapTeams(s: Scenario, a: UnitSetup, sideA: Side, b: UnitSetup, sideB: 
   [a.row, a.col, b.row, b.col] = [b.row, b.col, a.row, a.col];
 }
 
-export function duplicateUnit(s: Scenario, uid: string, def: UnitDef): string | null {
+export function duplicateUnit(s: Scenario, uid: string, def: UnitDef, data: GameData): string | null {
   const found = findUnit(s, uid);
   const spot = found && freeSpot(s, found.side, def);
   if (!found || !spot) return null;
   const copy = { ...structuredClone(found.unit), uid: newUid(), row: spot.row, col: spot.col };
   s.teams[found.side].units.push(copy);
-  raiseLevel(s.teams[found.side]);
+  raiseLevel(s.teams[found.side], data);
   return copy.uid;
 }
 
@@ -183,7 +184,12 @@ const fresh = (t: TeamSetup): TeamSetup => {
  * Replaces a side with a ready-made team. Level, health and gold stay unless the team comes with
  * its own, everything that belonged to the old champions goes.
  */
-export function setTeam(s: Scenario, side: Side, team: Partial<TeamSetup> & Pick<TeamSetup, 'units'>): void {
+export function setTeam(
+  s: Scenario,
+  side: Side,
+  team: Partial<TeamSetup> & Pick<TeamSetup, 'units'>,
+  data: GameData,
+): void {
   const { units, ...rest } = fresh({ ...s.teams[side], augments: [], params: {}, traitBonus: {}, ...team });
   s.teams[side] = { ...rest, units: [] };
   for (const u of units) {
@@ -194,11 +200,11 @@ export function setTeam(s: Scenario, side: Side, team: Partial<TeamSetup> & Pick
     );
     if (at) s.teams[side].units.push({ ...u, row: at.row, col: at.col });
   }
-  raiseLevel(s.teams[side]);
+  raiseLevel(s.teams[side], data);
 }
 
 /** Gives the opponent the same board. */
-export const mirrorTeam = (s: Scenario): void => setTeam(s, 1, s.teams[0]);
+export const mirrorTeam = (s: Scenario, data: GameData): void => setTeam(s, 1, s.teams[0], data);
 
 /** Moves a whole team: one hex of its half for every champion, in their order. */
 export function lineUp(s: Scenario, side: Side, hexes: readonly { row: number; col: number }[]): void {

@@ -59,7 +59,9 @@ export function UnitTip({ data, def, unit, variant }: UnitTipProps) {
         <div>
           <strong>{loc(def.name)}</strong>
           <span className="muted">
-            {[def.shop ? t('cost', { n: def.cost }) : t('notInShop'), roleName(def, lang)].filter(Boolean).join(' · ')}
+            {[def.shop ? t('cost', { n: def.price ?? def.cost }) : t('notInShop'), roleName(def, lang)]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           <TraitNames data={data} ids={unit ? [...unit.traits] : def.traits} />
         </div>

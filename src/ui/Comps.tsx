@@ -35,7 +35,7 @@ export function Comps({ data, onOpen }: { data: GameData; onOpen: (scenario: Sce
   );
   const load = (side: Side, team: Parameters<typeof setTeam>[2], label: string) => {
     const next = structuredClone(scenario);
-    setTeam(next, side, team);
+    setTeam(next, side, team, data);
     onOpen(next, label);
   };
   const store = (list: SavedComp[]) => {

@@ -120,6 +120,16 @@ describe('normalizing the export', () => {
     expect(u.variants.DA_Hero19_Alt?.stats).toMatchObject({ range: 1, hp: [900, 1620, 2916, 5249] });
   });
 
+  it('keeps the price of champions that cost more than their tier', () => {
+    const hero = (cost: number) => {
+      const en = raw();
+      Object.assign(en.units[0]!, { cost, shopTier: 5 });
+      return normalize({ en, zh: en, ddragonVersion: '16.24.1' }).units[0]!;
+    };
+    expect(hero(7)).toMatchObject({ cost: 5, price: 7 });
+    expect(hero(5).price).toBeUndefined();
+  });
+
   it('restores the sign that the export leaves out of a share', () => {
     const share = (row: string, value: number) => ({ op: 'add', type: 'flat', values: Array(4).fill(value), row });
     const withPower = {

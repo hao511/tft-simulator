@@ -89,7 +89,7 @@ export function EditBar() {
           icon="copy"
           label={t('mirror')}
           disabled={!scenario.teams[0].units.length}
-          onClick={() => edit(mirrorTeam)}
+          onClick={() => data && edit((s) => mirrorTeam(s, data))}
         />
         <ClearButton side={side} />
       </div>
@@ -108,7 +108,7 @@ export function EditBar() {
 
 function ClearButton({ side }: { side: Side }) {
   const { t } = useLang();
-  const { scenario, edit, select } = useStore();
+  const { data, scenario, edit, select } = useStore();
   const team = scenario.teams[side];
   return (
     <IconButton
@@ -116,7 +116,7 @@ function ClearButton({ side }: { side: Side }) {
       label={`${t('clearSide')} · ${side ? t('enemy') : t('you')}`}
       disabled={!team.units.length && !team.augments.length}
       onClick={() => {
-        edit((s) => setTeam(s, side, { units: [] }));
+        if (data) edit((s) => setTeam(s, side, { units: [] }, data));
         select(null);
       }}
     />
