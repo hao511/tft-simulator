@@ -35,7 +35,9 @@ function bring({ team, sim, cells }: PrepareCtx, id: string, items: string[] = [
   if (known) return known;
   const def = sim.data.units.find((u) => u.id === id);
   const auto = sim.ownCell(team, (c) => -toBoard(team.id, c).row * 10 - Math.abs(3 - colOf(c)));
-  const u = def ? sim.enlist({ team, def, star: 1, cell: cells('unit')[0] ?? auto }) : null;
+  // Training Dummies are one star strong until stage 3, two in stages 4 and 5, and three after that.
+  const star = sim.stage < 4 ? 1 : sim.stage < 6 ? 2 : 3;
+  const u = def ? sim.enlist({ team, def, star, cell: cells('unit')[0] ?? auto }) : null;
   if (u) u.items.push(...items);
   return u;
 }
@@ -498,7 +500,7 @@ const general: Record<string, AugmentScript> = {
       if (!u) return;
       const taken = Math.min(c.param<number>('taken'), c.sim.stage);
       // The typical value is the mean of three dummies in 19.2b broadcasts, had they been chosen in stage 3.
-      const lost = (c.param<number>('lost') || 8400) * c.row('CombinedHealthPercentage');
+      const lost = (c.param<number>('lost') || 10600) * c.row('CombinedHealthPercentage');
       const start = taken > 2 || c.param<number>('lost') ? lost : c.row('StartingHealth');
       u.base.hp = c.param<number>('hp') || start + c.row('HealthGainPerStage') * (c.sim.stage - taken);
       u.add({});
@@ -858,9 +860,9 @@ const general: Record<string, AugmentScript> = {
     prepare(c) {
       const tower = bring(c, 'DA_TheTower_TrainingDummy');
       if (!tower) return;
-      // 400 in stage 2 and 1400 in stage 5 were read off the health bars of 19.2b broadcasts. That is an
-      // eighth less than in patch 17.3, the last time it was published, so stages 3 and 4 follow that.
-      const byStage = [400, 400, 600, 1100, 1400];
+      // The health bars in 19.2b broadcasts show 450 to 480 in stage 2 and about 1700 in stage 5. The other
+      // two are those of patch 17.3, the last time they were published, when stage 2 had 450 as well.
+      const byStage = [450, 450, 700, 1250, 1700];
       tower.base.hp = byStage[Math.min(byStage.length, c.sim.stage) - 1]!;
       tower.add({});
     },
