@@ -79,20 +79,20 @@ For each hit, in this order:
 7. Physical and magic damage: × what each source of Durability lets through, then flat damage reduction
 8. Shields absorb first, the one that expires next before the others. The rest is lost health
 
-| Rule                                                                                                                  | Source                                                                                                                       |
-| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Abilities can critically strike only with Precision. Each further source of Precision adds 10% critical strike damage | item text                                                                                                                    |
-| Critical strike chance above 100% becomes critical strike damage at half the rate                                     | [13.23]                                                                                                                      |
-| Sunder and Shred do not add up with themselves                                                                        | item texts of earlier sets. That the strongest one counts is an **estimate**                                                 |
-| True damage ignores armor, magic resist, Durability and Damage Amp                                                    | [wiki][true]; in the broadcast, Burn never showed more than its plain share of health, even with K'Sante's Damage Amp around |
-| Omnivamp heals for a share of the damage after mitigation, but not of damage over time                                | tooltip, **estimate** for damage over time                                                                                   |
-| Damage over time from abilities cannot critically strike or trigger on-hit effects                                    | **estimate**                                                                                                                 |
-| Champions that hurt the victim within the last 3 seconds get a takedown                                               | **estimate**                                                                                                                 |
+| Rule                                                                                                                  | Source                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Abilities can critically strike only with Precision. Each further source of Precision adds 10% critical strike damage | item text                                                                                                                                                         |
+| Critical strike chance above 100% becomes critical strike damage at half the rate                                     | [13.23]                                                                                                                                                           |
+| Sunder and Shred do not add up with themselves                                                                        | item texts of earlier sets. That the strongest one counts is an **estimate**                                                                                      |
+| True damage ignores armor, magic resist, Durability and Damage Amp                                                    | [wiki][true]; in the broadcast, Burn never showed more than its plain share of health, even with K'Sante's Damage Amp around. The drain of Thresh is an exception |
+| Omnivamp heals for a share of the damage after mitigation, but not of damage over time                                | tooltip, **estimate** for damage over time                                                                                                                        |
+| Damage over time from abilities cannot critically strike or trigger on-hit effects                                    | **estimate**                                                                                                                                                      |
+| Champions that hurt the victim within the last 3 seconds get a takedown                                               | **estimate**                                                                                                                                                      |
 
 ## Healing, shields and Burn
 
 - Healing is multiplied by (1 + the target's bonus to healing received), (1 + the healer's bonus to healing provided) and (1 − Wound). Shields work the same but ignore Wound.
-- Burn deals a share of maximum health as true damage once per second. The champion that hurt the target last gets the credit.
+- Burn deals a share of maximum health as true damage once per second. The champion that applied it gets the credit, also when others hurt the target afterwards: the damage panels of seven fights below show it. When several champions apply it, the one whose Burn lasts longest gets the credit, which is an **estimate**.
 - Healing Orbs heal at once: the ally with the lowest share of health within 3 hexes of the fallen enemy, otherwise the closest one ([18.1]).
 
 ## Voidspawn
@@ -200,8 +200,8 @@ They also show details of abilities that no text mentions:
 - **Miss Fortune** shoots a ball that flies at about 1500 units per second and turns around at the edge of the board. It hits about once per second, so its twelve hits take more than ten seconds. Each deals 70% of the one before: 109, 76, 53 and 36 in one cast, 104, 73 and 48 in another. It hits a champion when it comes within 0.4 hexes: at nine hits it turned around 0.33 hexes from the middle on average, and it moves 0.2 hexes per step.
 - **Zoe**'s ball flies away behind her first, passes her again 1.2 seconds after her mana is spent, and then goes for the farthest enemy with 13 hexes per second.
 - **Nidalee** starts to pounce as soon as she casts above three quarters of her health. The first pounce lands after 0.5 to 0.6 seconds and the others 0.48 seconds apart, in three casts. When she has less than half of her health after that, she leaps to a far corner at once and is human again. There her heal comes as soon as the bar falls, the javelin leaves 0.75 seconds later, and the flowers grow one hex from the target in three directions. They burst one after the other, between 0.75 and 1.05 seconds after the hit.
-- **Thresh** drains three enemies. The marks on them appear half a second after his heal and stay for three seconds. Three casts of patch 19.2b could be followed, each with at least four enemies in reach. One left out the second closest and marked two enemies farther away, the next one of the same Thresh marked the closest three, and in the third only two marks could be read, neither of them on the closest enemy. So he does not simply take the closest: the simulator picks three at random within the 2.8 hexes from the game data.
-- **Lulu** gave Whimsy to a carry in three fights and to a tank in the front in two, which fits the ally with the most damage dealt so far. Wild Growth went to herself all five times it was seen, although others had lost more health. That she always chooses like this is an **estimate**.
+- **Thresh** heals as soon as he casts. Half a second later he begins to drain three enemies, in twelve parts a quarter of a second apart. They are true damage, and yet his Damage Amp raises them: in three casts of two broadcasts, with six Classical members, they show 11, 9 to 10 and 10 to 11, where 7.6, 7.0 and 7.6 would be the plain amounts. In the one cast where his bar could be read he gained about 360 maximum health, which is the raised amount as well, not the plain 250. Three casts of patch 19.2b could be followed, each with at least four enemies in reach. One left out the second closest and marked two enemies farther away, the next one of the same Thresh marked the closest three, and in the third only two marks could be read, neither of them on the closest enemy. So he does not simply take the closest: the simulator picks three at random within the 2.8 hexes from the game data.
+- **Lulu** gave Whimsy to a carry in three fights and to a tank in the front in two. That it goes to the ally with the most damage dealt so far fits, but is an **estimate**. Wild Growth went to the tank with the most maximum health in all 32 casts of 15 fights, hurt or not, and to herself only once, after the tanks had died. The simulator takes maximum health for the rule. Its first damage comes a second after the growth, 1.42 to 1.53 seconds after the start of the cast.
 - **Nunu & Willump** roll to the closest enemy first, straight through and about one and a half hexes further or to the edge of the board, and then turn around within half a hex to the next one. Followed through four fights, the next one was neither the closest nor the farthest enemy, but always more than two hexes away. The simulator picks one of those at random, which is an **estimate**.
 - **Syndra** leaps up for her spike: the ball leaves 1.45 seconds after the start of the cast, which ends after 2 seconds. TFTraits lists 0.19 seconds, so its value for her damage is higher.
 - **Ezreal** marks his target first. The blast that sets the mark off leaves half a second later.
@@ -215,6 +215,7 @@ They also show details of abilities that no text mentions:
 - **Trickshot** ricochets deal their share of the damage before mitigation, then the armor of the new target counts: attacks that deal 30, or 38 once the target is sundered, both send on a 6. They need about 0.06 seconds per hex and go to the closest other enemy, counted in hexes: about 45 of 50 ricochets in six more fights did. The others jumped one hex further, and an earlier fight had a longer jump past a closer enemy. No rule was found for those. If two enemies are equally close, the game keeps to one of them, while the simulator takes the one that is closer in a straight line. The pulses of Draven's vortex do not bounce.
 - **Draven**'s vortex sticks to the champion that the record hits, also when Locke teleports away with it. It pulses six times, half a second apart, the first time together with the record. When its target dies, it moves on to the closest enemy within 0.35 seconds, once over six hexes. Four deaths show it. A ricochet of the record leaves a vortex of its own with the share of the ricochet: 10 and 10 next to 49 and 49 on the same two wolves.
 - **Janna**'s tornado sets out 0.2 seconds into the fight, crosses the whole board in her column at 5.5 hexes per second and lifts champions about half a hex from its middle, but not those 0.85 hexes away. Two fights show it.
+- **The Drop** has a row of its own in the damage panel, in seven fights, and so has K/DA, even with 0 damage below the breakpoint of its wave. So the damage of a trait or an augment itself counts for no champion here either. That Light up the Sky and the fans of Ionic Spark have rows as well is an **estimate**.
 - The **Infernal Idol** of Rock has the health that [TFTraits][rock] lists for the stage and the stars: 760, 960, 1080 and 1670 were read off its bar in stages 2, 3 and 5, where the simulator gives 735, 963, 1085 and 1680.
 - **Pentakill** ghouls leap out of their victim onto the free hex next to an enemy that is the closest to the middle of the board, never onto the victim's own hex. All 16 leaps that could be read in eleven fights fit, one of them over more than four hexes. They fly for about half a second, and their 200% Attack Speed wears off from the landing on. One ghoul hit 0.7 seconds after the death of its victim, and then 0.47, 0.9, 1.4, 2.05, 2.7 and 3.4 seconds after this first hit. In the simulator these are 0.6 seconds, and 0.43, 0.9, 1.43, 2.03, 2.73 and 3.67. The star level follows the breakpoint of the trait, as the mark at the health bar shows, and the data list the damage by it. The lines in the bar are 300 health apart, which gives 500 in stage 4 and 650 to 680 in stage 5, so the health also grows between the stages that the data list. Ghouls of the enemy count as victims too, twice in one fight.
 - **The Iron Maiden** rises on the hex of her victim, ten times out of ten. When she is dead by the fifth kill after that, she comes back on the hex of the fifth victim. Two fights show it.
@@ -248,14 +249,14 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [4-3][r4-3] | lost               |             0% |               22 s |           24.0 s |
-| [4-5][r4-5] | lost               |             1% |             29.5 s |           30.1 s |
+| [4-3][r4-3] | lost               |             0% |               22 s |           23.9 s |
+| [4-5][r4-5] | lost               |             1% |             29.5 s |           30.0 s |
 | [4-6][r4-6] | lost               |             0% |               22 s |           21.7 s |
 | [5-1][r5-1] | lost               |            28% |               26 s |           27.0 s |
 | [5-2][r5-2] | won                |           100% |             24.4 s |           24.2 s |
 | [5-3][r5-3] | won                |            97% |             24.5 s |           24.6 s |
 | [5-5][r5-5] | won                |           100% |             22.5 s |           21.8 s |
-| [5-6][r5-6] | lost               |            56% |               26 s |           28.7 s |
+| [5-6][r5-6] | lost               |            57% |               26 s |           28.7 s |
 
 The side that won is the clear favorite in seven of the eight fights, though boxbox still wins 28% of the simulations of round 5-1. Round 5-6 is close to even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
@@ -263,7 +264,7 @@ Three fights from the end of [another game][vod2] of boxbox were not looked at b
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [5-3][n5-3] | lost               |             4% |             22.5 s |           21.3 s |
+| [5-3][n5-3] | lost               |             5% |             22.5 s |           21.3 s |
 | [5-6][n5-6] | lost               |            57% |             24.5 s |           24.1 s |
 | [6-3][n6-3] | lost               |           100% |             23.6 s |           20.6 s |
 
@@ -275,31 +276,32 @@ The opponents in round 5-6 of that game deal 38,500 damage in the game and 39,10
 
 Read off more than 60 fights in broadcasts of patch 19.2b, picture by picture. Seconds count from the start of the cast, which is the moment that fills the bar, 0.25 seconds before it falls. The cast ends when mana counts again. The effect is the first damage of the ability, or the moment its projectile leaves. What the simulator uses is rounded to 0.05 seconds. The last column counts the casts that could be read.
 
-| Champion      | Effect    | End  | Casts | Champion            | Effect     | End       | Casts |
-| ------------- | --------- | ---- | ----: | ------------------- | ---------- | --------- | ----: |
-| Elise         |           | 1.05 |     3 | Swain, first, later | 0.6, 0.3   | 1.5, 0.8  |     6 |
-| Katarina      | 0.25, 0.9 | 1.05 |     4 | Syndra              | 1.45       | 2.0       |    18 |
-| Kayn          | 0.35      | 1.05 |     5 | Viego               | 1.05       | 1.9       |     2 |
-| Kennen (hero) |           | 1.2  |     4 | Ahri                | 0.3        | 1.0       |    34 |
-| Lillia        | 0.85      | 1.55 |     7 | Alistar             | 0.65       | 1.15      |     5 |
-| Ziggs         |           | 0.8  |    13 | Alune               | 0.95       | 1.35      |    14 |
-| Camille       | 0.55      | 1.0  |     2 | Aurora              | 1.05       | 2.05      |    12 |
-| Ezreal        | 0.85      | 1.2  |    10 | Garen               | 1.15       |           |     1 |
-| Gragas        | 0         | 5.0  |     5 | Jinx                |            | 2.25      |     3 |
-| Illaoi        | 0.8       | 1.2  |     6 | Locke               | 0.35       | 1.85      |     5 |
-| Jax           | 0.45      | 0.57 |    14 | Mel                 | 0.5        | 2.1       |     6 |
-| Karthus       | 1.15      | 1.35 |     6 | Thresh              |            | 3.7       |     3 |
-| Lucian        | 0.4, 0.55 | 1.05 |    25 | Xayah               |            | 2.0       |     4 |
-| Lux           | 1.05      | 1.6  |     8 | Yasuo, third        | 0.2, 0.9   | 0.7, 1.45 |    20 |
-| Qiyana        | 0.45      | 0.88 |    19 | Yone                |            | 1.95      |     2 |
-| Seraphine     |           | 2.7  |    13 | Yorick              |            | 2.71      |     3 |
-| Tristana      | 0.65      | 2.3  |     2 | Gwen                | 1.55       | 1.7       |     3 |
-| Bard          | 0.5       | 0.9  |     8 | Miss Fortune        | 0.33       | 1.05      |    16 |
-| Draven        | 0.7       | 1.7  |    19 | Nidalee (cougar)    | 0.5 to 0.6 | 2.2       |     5 |
-| Ekko          | 0.12      | 1.15 |     9 | Pyke                | 0.5        | 0.65      |     7 |
-| Evelynn       | 0.2       | 0.6  |    40 | Taliyah             | 0.3        | 1.95      |     8 |
-| Malzahar      | 0.4       | 2.5  |     1 | Vladimir, fifth     | 0.15, 1.8  | 0.95, 1.8 |    15 |
-| Senna         | 0.3       | 1.05 |    13 | Zeri                | 2.45       | 3.1       |     3 |
+| Champion          | Effect    | End  | Casts | Champion            | Effect     | End       | Casts |
+| ----------------- | --------- | ---- | ----: | ------------------- | ---------- | --------- | ----: |
+| Elise             |           | 1.05 |     3 | Swain, first, later | 0.6, 0.3   | 1.5, 0.8  |     6 |
+| Katarina          | 0.25, 0.9 | 1.05 |     4 | Syndra              | 1.45       | 2.0       |    18 |
+| Kayn              | 0.35      | 1.05 |     5 | Viego               | 1.05       | 1.9       |     2 |
+| Kennen (hero)     |           | 1.2  |     4 | Ahri                | 0.3        | 1.0       |    34 |
+| Lillia            | 0.85      | 1.55 |     7 | Alistar             | 0.65       | 1.15      |     5 |
+| Ziggs             |           | 0.8  |    13 | Alune               | 0.95       | 1.35      |    14 |
+| Camille           | 0.55      | 1.0  |     2 | Aurora              | 1.05       | 2.05      |    12 |
+| Ezreal            | 0.85      | 1.2  |    10 | Garen               | 1.15       |           |     1 |
+| Gragas            | 0         | 5.0  |     5 | Jinx                |            | 2.25      |     3 |
+| Illaoi            | 0.8       | 1.2  |     6 | Locke               | 0.35       | 1.85      |     5 |
+| Jax               | 0.45      | 0.57 |    14 | Mel                 | 0.5        | 2.1       |     6 |
+| Karthus           | 1.15      | 1.35 |     6 | Thresh              | 0.5        | 3.7       |     3 |
+| Lucian            | 0.4, 0.55 | 1.05 |    25 | Xayah               |            | 2.0       |     4 |
+| Lulu, Wild Growth | 0.45      |      |    12 | Yasuo, third        | 0.2, 0.9   | 0.7, 1.45 |    20 |
+| Lux               | 1.05      | 1.6  |     8 | Yone                |            | 1.95      |     2 |
+| Qiyana            | 0.45      | 0.88 |    19 | Yorick              |            | 2.71      |     3 |
+| Seraphine         |           | 2.7  |    13 | Gwen                | 1.55       | 1.7       |     3 |
+| Tristana          | 0.65      | 2.3  |     2 | Miss Fortune        | 0.33       | 1.05      |    16 |
+| Bard              | 0.5       | 0.9  |     8 | Nidalee (cougar)    | 0.5 to 0.6 | 2.2       |     5 |
+| Draven            | 0.7       | 1.7  |    19 | Pyke                | 0.5        | 0.65      |     7 |
+| Ekko              | 0.12      | 1.15 |     9 | Taliyah             | 0.3        | 1.95      |     8 |
+| Evelynn           | 0.2       | 0.6  |    40 | Vladimir, fifth     | 0.15, 1.8  | 0.95, 1.8 |    15 |
+| Malzahar          | 0.4       | 2.5  |     1 | Zeri                | 2.45       | 3.1       |     3 |
+| Senna             | 0.3       | 1.05 |    13 |                     |            |           |       |
 
 TFTraits agrees about nearly every effect, but its lengths are often shorter than what the bars show: 0.67 seconds for Ezreal, 0.60 for Katarina, 0.64 for Tristana, 0.91 for Seraphine and 0.52 for Aurora, for example.
 

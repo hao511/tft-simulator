@@ -101,8 +101,9 @@ function print(s: SeriesResult): void {
       `Length     ${(s.time / n).toFixed(1)} s\n`,
   );
   const name = (u: UnitAverage) => {
-    const def = data.units.find((x) => x.id === u.def);
-    return `${def?.name[lang] ?? u.def} ${'★'.repeat(u.star)}`;
+    // Traits and augments have a row of their own when they deal damage by themselves.
+    const all = [data.units, data.traits, data.augments].flat();
+    return `${all.find((x) => x.id === u.def)?.name[lang] ?? u.def} ${'★'.repeat(u.star)}`.trim();
   };
   const columns: [string, (u: UnitAverage) => string][] = [
     ['damage', (u) => ((u.physical + u.magic + u.true) / n).toFixed(0)],

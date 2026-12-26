@@ -6,6 +6,7 @@ import { countTraits, resolveTeam } from '../src/engine/roster.ts';
 import { cleanScenario, type Scenario } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
 import { frameAt, scenarioAt } from '../src/state/moment.ts';
+import { dealt, tallyUntil } from '../src/ui/results/tally.ts';
 import { loadPatch, placed, scenario } from './helpers.ts';
 
 const data = loadPatch();
@@ -62,6 +63,27 @@ describe('replays', () => {
     }
     const last = replay.frames.at(-1)!.d;
     for (const u of result.units) expect(last[u.id * FRAME.size + FRAME.hp]! > 0).toBe(u.alive);
+  });
+
+  it('give damage without a champion a row of its own', () => {
+    const drop = board();
+    drop.teams[1].augments = ['DA_TheDrop'];
+    const fought = record(drop);
+    expect(tallyUntil(fought.replay, 11.9).some((r) => !r.unit)).toBe(false);
+    const rows = tallyUntil(fought.replay, fought.end);
+    const [row, ...more] = rows.filter((r) => !r.unit);
+    expect(row).toMatchObject({ team: 1, def: 'DA_TheDrop', physical: 0, magic: 0, taken: 0 });
+    expect(row!.true).toBeCloseTo(fought.result.effects[0]!.true);
+    expect(more).toEqual([]);
+    // Nothing gets lost: what one side takes is what the other side has dealt.
+    for (const side of [0, 1]) {
+      const sum = (team: number, n: (r: (typeof rows)[number]) => number) =>
+        rows.filter((r) => r.team === team).reduce((x, r) => x + n(r), 0);
+      expect(sum(side, dealt)).toBeCloseTo(
+        sum(1 - side, (r) => r.taken),
+        0,
+      );
+    }
   });
 
   it('find the frame that belongs to a time', () => {

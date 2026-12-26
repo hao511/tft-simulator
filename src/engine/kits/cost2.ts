@@ -277,6 +277,8 @@ export const cost2: Record<string, Kit> = {
 
   DA_Lulu19: {
     fidelity: 'approx',
+    // Wild Growth first hurts 1.42 to 1.53 seconds after the start of the cast, in 12 casts of patch 19.2b.
+    windup: 0.45,
     castRange: Number.POSITIVE_INFINITY,
     cast(u) {
       const { sim } = u;
@@ -294,8 +296,9 @@ export const cost2: Record<string, Kit> = {
         return;
       }
       const time = u.row('WildGrowthDuration');
-      // All five times this was seen in broadcasts of patch 19.2b, Lulu herself grew, though others were hurt.
-      const pal = u;
+      // In 15 fights from broadcasts of patch 19.2b the tank with the most health grew, hurt or not, and Lulu herself
+      // only once, when the tanks were dead.
+      const pal = maxBy([u, ...mates], (x) => x.maxHp) ?? u;
       pal.buff('wildgrowth', { hp: u.calc('HealthCalc1'), time });
       sim.every(
         u.row('WildGrowthTickInterval', 1),

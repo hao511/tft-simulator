@@ -189,6 +189,26 @@ describe('healing', () => {
     x.until(6);
     expect(b.hp).toBeCloseTo(2000 - 3 * 20);
   });
+
+  it('leaves the credit for Burn to whoever applied it, not to whoever hit last', () => {
+    const x = arena();
+    const [a, b, c] = [1, 3, 5].map((col) => x.put(0, champion('A'), 7, col)) as [Unit, Unit, Unit];
+    const tgt = x.put(1, champion('B', { hp: 2000 }), 0, 0);
+    for (const u of [a, b, c, tgt]) u.passive = true;
+    x.sim.start();
+    x.sim.burn(a, tgt, 0.01, 0, 5.5);
+    x.until(2.5);
+    hit(c, tgt, 10);
+    x.until(3.5);
+    expect(a.tally.by.burn).toBeCloseTo(3 * 20);
+    // The Burn that lasts longer takes over, a stronger one does so at once.
+    x.sim.burn(b, tgt, 0.01, 0, 9);
+    x.until(4.5);
+    expect([a, b, c].map((u) => Math.round(u.tally.by.burn ?? 0))).toEqual([60, 20, 0]);
+    x.sim.burn(c, tgt, 0.02, 0, 1.2);
+    x.until(6.5);
+    expect([a, b, c].map((u) => Math.round(u.tally.by.burn ?? 0))).toEqual([60, 40, 40]);
+  });
 });
 
 describe('mana', () => {

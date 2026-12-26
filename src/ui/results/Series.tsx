@@ -5,10 +5,10 @@ import { margin, type SeriesResult, type UnitAverage } from '../../engine/result
 import { useLang } from '../../i18n/index.ts';
 import type { Side } from '../../state/edit.ts';
 import { useStore } from '../../state/store.ts';
-import { costClass, UnitArt } from '../common.tsx';
-import { seconds, whole } from '../format.ts';
+import { seconds } from '../format.ts';
 import { tip } from '../tip.tsx';
-import { Legend, type Part, PartsTip, StackedBar } from './Stats.tsx';
+import { Legend, Meter, type Part, PartsTip } from './Stats.tsx';
+import { findEffect } from './tally.ts';
 
 export const SERIES_SIZES = [100, 300, 1000];
 
@@ -195,23 +195,17 @@ function Averages({ data, total }: { data: GameData; total: SeriesResult }) {
             .filter((u) => u.team === side && (u.setupId || sum(u) >= 1))
             .sort((a, b) => sum(b) - sum(a))
             .map((u) => {
-              const def = findUnit(data, u.def);
+              const def = findUnit(data, u.def) ?? findEffect(data, u.def);
               if (!def) return null;
               const list = partsOf(u);
               return (
                 <div key={u.setupId || u.def} className="meter-row">
                   <span className="meter-static" {...tip(() => <PartsTip title={loc(def.name)} list={list} />)}>
-                    <span className={`meter-art ${costClass(def.cost)}`}>
-                      <UnitArt data={data} def={def} />
-                    </span>
-                    <span className="meter-name">
-                      {loc(def.name)}
+                    <Meter data={data} def={def} list={list} max={max}>
                       {u.setupId && (
                         <small className="muted">{t('survived', { n: Math.round((100 * u.survived) / n) })}</small>
                       )}
-                    </span>
-                    <span className="meter-value">{whole(sum(u))}</span>
-                    <StackedBar list={list} max={max} />
+                    </Meter>
                   </span>
                 </div>
               );

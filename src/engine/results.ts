@@ -3,7 +3,7 @@ import { RULES } from './rules.ts';
 import type { Scenario } from './scenario.ts';
 import { createSim } from './setup.ts';
 import type { Sim } from './sim.ts';
-import type { Tally } from './unit.ts';
+import type { DamageType, Tally } from './unit.ts';
 
 export interface UnitResult {
   id: number;
@@ -20,6 +20,12 @@ export interface UnitResult {
   tally: Tally;
 }
 
+/** Damage that a trait or an augment dealt by itself. */
+export interface EffectResult extends Record<DamageType, number> {
+  team: 0 | 1;
+  id: string;
+}
+
 export interface FightResult {
   seed: number;
   /** -1 when time ran out or both sides fell together: a loss for both. */
@@ -31,6 +37,7 @@ export interface FightResult {
   /** Health each player loses. */
   playerDamage: [number, number];
   units: UnitResult[];
+  effects: EffectResult[];
 }
 
 export const totalDamage = (t: Tally): number => t.physical + t.magic + t.true;
@@ -67,6 +74,7 @@ export function summarize(sim: Sim, seed: number): FightResult {
         hpFrac: u.alive ? u.hpFrac : 0,
         tally: u.tally,
       })),
+    effects: sim.teams.flatMap((t) => Object.entries(t.dealt).map(([id, sum]) => ({ team: t.id, id, ...sum }))),
   };
 }
 
@@ -77,9 +85,10 @@ export function fight(data: GameData, scenario: Scenario, seed: number): FightRe
   return summarize(sim, seed);
 }
 
-/** Averages of one champion over many fights. */
+/** Averages of one champion over many fights, or of a trait or an augment that dealt damage by itself. */
 export interface UnitAverage {
   setupId: string;
+  /** Id of the champion, trait or augment. */
   def: string;
   team: 0 | 1;
   star: number;
@@ -134,28 +143,36 @@ export function addFight(s: SeriesResult, r: FightResult): void {
   }
   s.fights.push({ seed: r.seed, winner: r.winner, time: r.time, survivors: r.survivors });
   for (const u of r.units) {
-    // Summons are booked on whoever brought them when that is known.
-    const id = u.setupId.split('+')[0] || `${u.team}:${u.def}`;
-    s.units[id] ??= {
-      setupId: u.setupId,
-      def: u.def,
-      team: u.team,
-      star: u.star,
-      physical: 0,
-      magic: 0,
-      true: 0,
-      taken: 0,
-      healing: 0,
-      shielding: 0,
-      kills: 0,
-      casts: 0,
-      alive: 0,
-      survived: 0,
-    };
-    const a = s.units[id];
+    const a = averageOf(s, u);
     for (const k of SUMMED) a[k] += u.tally[k];
     if (u.alive) a.survived++;
   }
+  for (const e of r.effects) {
+    const a = averageOf(s, { setupId: '', def: e.id, team: e.team, star: 0 });
+    for (const k of ['physical', 'magic', 'true'] as const) a[k] += e[k];
+  }
+}
+
+function averageOf(s: SeriesResult, u: Pick<UnitAverage, 'setupId' | 'def' | 'team' | 'star'>): UnitAverage {
+  // Summons are booked on whoever brought them when that is known.
+  const id = u.setupId.split('+')[0] || `${u.team}:${u.def}`;
+  s.units[id] ??= {
+    setupId: u.setupId,
+    def: u.def,
+    team: u.team,
+    star: u.star,
+    physical: 0,
+    magic: 0,
+    true: 0,
+    taken: 0,
+    healing: 0,
+    shielding: 0,
+    kills: 0,
+    casts: 0,
+    alive: 0,
+    survived: 0,
+  };
+  return s.units[id];
 }
 
 export function mergeSeries(a: SeriesResult, b: SeriesResult): void {

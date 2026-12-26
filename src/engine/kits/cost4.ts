@@ -45,7 +45,7 @@ export function firstOnRay(u: Unit, from: Point, dir: Point, length: number, hal
 /** Keeps shooting: the given target while it lives, otherwise the closest enemy. */
 const keepAim = (u: Unit, t: Unit | null): Unit | null => (t?.targetable ? t : (closest(u, 1)[0] ?? null));
 
-/** Seconds from the heal of Thresh to the marks on the enemies he drains, in three casts of patch 19.2b. */
+/** Seconds from the start of a cast, when Thresh heals, to the first damage of his drain in patch 19.2b. */
 const DRAIN_DELAY = 0.5;
 
 /** Hex widths per second of Locke's nails: they need a third of a second for four hexes. */
@@ -487,8 +487,9 @@ export const cost4: Record<string, Kit> = {
 
   DA_Thresh19: {
     fidelity: 'approx',
-    windup: 0.2,
-    time: (u) => 0.2 + DRAIN_DELAY + u.row('DrainDuration'),
+    windup: DRAIN_DELAY,
+    // His mana stands still a little longer than he drains.
+    time: (u) => DRAIN_DELAY + u.row('DrainDuration') + 0.2,
     init(u) {
       u.sim.every(
         u.row('CaptivateTimer'),
@@ -502,33 +503,28 @@ export const cost4: Record<string, Kit> = {
         { owner: u },
       );
     },
+    start: (u) => heal(u),
     cast(u) {
       const { sim } = u;
-      heal(u);
       const time = u.row('DrainDuration');
       const tick = u.row('TickRate');
       const reach = u.row('SearchHexRange');
-      let list: Unit[] = [];
+      u.buff('drain', { dur: u.row('Durability'), time });
+      // Not the closest three: one cast of patch 19.2b left out the second closest for two farther away.
+      const near = sim.foes(u).filter((x) => gap(u.pos, x.pos) <= reach);
+      const list = sim.rng.shuffle(near).slice(0, u.row('NumEnemiesToDrain'));
       sim.every(
         tick,
-        (i) => {
-          if (i === 0) {
-            u.buff('drain', { dur: u.row('Durability'), time });
-            // Not the closest three: one cast of patch 19.2b left out the second closest for two farther away.
-            const near = sim.foes(u).filter((x) => gap(u.pos, x.pos) <= reach);
-            list = sim.rng.shuffle(near).slice(0, u.row('NumEnemiesToDrain'));
-            return;
-          }
-          const each = (u.calc('MagicDamageCalc1') * tick) / time;
+        () => {
+          // In patch 19.2b this shows as true damage, which his Damage Amp raises all the same.
+          const amount = ((u.calc('MagicDamageCalc1') * tick) / time) * (1 + u.s.amp);
           for (const x of list) {
-            if (!x.targetable) continue;
-            const taken = Math.min(each, x.maxHp - 1);
-            x.add({ hp: -taken });
-            x.hp = Math.max(1, x.hp - taken);
-            u.add({ hp: taken });
+            const { dealt } = sim.damage({ src: u, tgt: x, amount, type: 'true', kind: 'dot' });
+            x.shiftMaxHp(-dealt);
+            u.shiftMaxHp(dealt);
           }
         },
-        { owner: u, first: DRAIN_DELAY, times: 1 + time / tick },
+        { owner: u, first: 0, times: time / tick },
       );
     },
   },

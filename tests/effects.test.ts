@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardCell, cellAt, colOf, distance, gap, MIDDLE, pointOf, rowOf } from '../src/engine/hex.ts';
-import { fight } from '../src/engine/results.ts';
+import { addFight, emptySeries, fight, mergeSeries, totalDamage } from '../src/engine/results.ts';
 import type { TeamSetup, UnitSetup } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
 import type { Sim } from '../src/engine/sim.ts';
@@ -273,7 +273,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
         const list = sim.teams[1].units;
         u.mana = u.maxMana;
         const full = list.map((x) => x.maxHp);
-        sim.run(0.8);
+        sim.run(0.45);
         expect(list.map((x) => x.maxHp)).toEqual(full);
         sim.run(5);
         const lost = list.map((x, i) => full[i]! - x.maxHp);
@@ -282,6 +282,54 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
         return lost.findIndex((n) => n < 1);
       };
       expect(new Set(Array.from({ length: 12 }, (_, i) => drained(i + 1))).size).toBeGreaterThan(1);
+    });
+
+    it('Thresh heals at once, then takes maximum health in twelve parts that his Damage Amp raises', () => {
+      const { sim, units, foes } = start([placed('DA_Thresh19', 0, 3)], {}, dummies(2, 3, 4));
+      const u = units[0]!;
+      for (const x of [u, ...foes]) x.noAttack = true;
+      u.add({ amp: 0.4, hpPct: 0.5 });
+      u.hp = 100;
+      u.mana = u.maxMana;
+      sim.run(0.1);
+      expect(u.hp).toBeCloseTo(100 + u.calc('HealthCalc1'));
+      const before = [u, ...foes].map((x) => x.maxHp);
+      const each = u.calc('MagicDamageCalc1') * 1.4;
+      const parts = [0.5, 0.6, 1.1, 3.2, 4].map((t) => {
+        sim.run(t);
+        return Math.round((12 * u.tally.true) / (3 * each));
+      });
+      expect(parts).toEqual([0, 1, 3, 11, 12]);
+      expect(u.tally.true).toBeCloseTo(3 * each);
+      // He gains exactly what they lose, also with a bonus of 50% maximum health.
+      const change = [u, ...foes].map((x, i) => x.maxHp - before[i]!);
+      for (const [i, n] of [3 * each, -each, -each, -each].entries()) expect(change[i]).toBeCloseTo(n);
+    });
+
+    it('Lulu grows the ally with the most health, and herself when nobody else is left', () => {
+      const own = [placed('DA_Lulu19', 3, 3), placed('DA_Leona19', 0, 1), placed('DA_Annie19', 0, 5, { star: 3 })];
+      const { sim, units, foes } = start(own, {}, dummies(4, 5));
+      const [lulu, small, big] = units as [Unit, Unit, Unit];
+      for (const x of [...units, ...foes]) x.noAttack = true;
+      small.hp = 1;
+      const grown = () => {
+        const before = units.map((x) => x.maxHp);
+        // Every second cast is Wild Growth.
+        for (let i = 0; i < 2; i++) {
+          sim.gainMana(lulu, lulu.maxMana);
+          sim.run(sim.t + 1.2);
+        }
+        return units.filter((x, i) => x.maxHp > before[i]! + 1);
+      };
+      expect(grown()).toEqual([big]);
+      // The enemies next to it are hurt once per second for five seconds.
+      sim.run(sim.t + 6);
+      const near = foes.filter((x) => distance(x.cell, big.cell) === 1).length;
+      expect(near).toBeGreaterThan(0);
+      expect(lulu.tally.magic).toBeCloseTo((5 * near * lulu.calc('MagicDamageCalc2') * 100) / (100 + foes[0]!.mr));
+      sim.kill(small);
+      sim.kill(big);
+      expect(grown()).toEqual([lulu]);
     });
 
     it('the field of Nasus splits five seconds into eleven parts, the first one at once', () => {
@@ -1277,6 +1325,26 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       const bronze = d[0]!.s.amp - c[0]!.s.amp;
       expect(bronze).toBeGreaterThan(0);
       expect(bronze / 0.025).toBeCloseTo(Math.round(bronze / 0.025));
+    });
+
+    it('The Drop has a row of its own instead of counting for a champion', () => {
+      const own = [placed(tanks[1]!, 0, 3, { bonus: { hp: 1e6 } })];
+      const s = scenario(own, [placed(tanks[0]!, 0, 3, { bonus: { hp: 1e6 } })], { stage: 4 });
+      s.teams[0].augments = ['DA_TheDrop'];
+      const [a, b] = [fight(data, s, 1), fight(data, s, 2)];
+      for (const r of [a, b]) {
+        expect(r.effects.map((e) => [e.team, e.id, e.physical, e.magic])).toEqual([[0, 'DA_TheDrop', 0, 0]]);
+        expect(r.effects[0]!.true).toBeGreaterThan(0.08 * 1e6);
+        expect(r.units.some((u) => 'DA_TheDrop' in u.tally.by)).toBe(false);
+        const dealt = r.units.filter((u) => u.team === 0).reduce((n, u) => n + totalDamage(u.tally), 0);
+        const taken = r.units.filter((u) => u.team === 1).reduce((n, u) => n + u.tally.taken, 0);
+        expect(taken - dealt).toBeCloseTo(r.effects[0]!.true, 0);
+      }
+      const [sum, other] = [emptySeries(), emptySeries()];
+      addFight(sum, a);
+      addFight(other, b);
+      mergeSeries(sum, other);
+      expect(sum.units['0:DA_TheDrop']?.true).toBeCloseTo(a.effects[0]!.true + b.effects[0]!.true);
     });
 
     // 25/40/60/80 according to the patch notes. The curve leaves out the third value.

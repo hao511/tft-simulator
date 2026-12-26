@@ -612,16 +612,16 @@ const bands: Record<string, TraitScript> = {
           if (tier >= 2) sim.shield(null, u, u.maxHp * row('MaxHealthShield') * boost, row('ShieldDuration'), trait.id);
           if (tier >= 3) u.buff(trait.id, { as: row('DecayingAS') * boost, time: row('ASDuration'), decay: true });
         }
-        const lead = maxBy(band, strength);
-        if (tier >= 5) for (const x of foe.alive) sim.cc(lead, x, 'stun', row('StunDuration'));
+        if (tier >= 5) for (const x of foe.alive) sim.cc(null, x, 'stun', row('StunDuration'));
         if (tier >= 6) {
+          // The damage panel of the game has a row for the trait itself, also below this breakpoint.
           const time = row('DamageOverSeconds');
           sim.every(
             1,
             () => {
               for (const x of foe.alive) {
                 const amount = (x.maxHp * row('PercentMaxHealthDamage')) / time;
-                sim.damage({ src: lead, tgt: x, amount, type: 'magic', kind: 'dot', by: trait.id });
+                sim.damage({ src: null, tgt: x, amount, type: 'magic', kind: 'dot', by: trait.id });
               }
             },
             { times: time },

@@ -35,6 +35,8 @@ export class Team {
   augments: string[] = [];
   params: Record<string, Record<string, ParamValue>> = {};
   vars: Record<string, number> = {};
+  /** Damage that belongs to no champion, by the trait or augment that dealt it. */
+  readonly dealt: Record<string, Record<DamageType, number>> = {};
 
   constructor(sim: Sim, id: 0 | 1) {
     this.sim = sim;
@@ -448,12 +450,8 @@ export class Sim {
     h.over = left - h.lost;
     tgt.hp -= left;
     tgt.tally.taken += post;
-    if (src) {
-      src.tally[h.type] += post;
-      src.tally.by[h.by] = (src.tally.by[h.by] ?? 0) + post;
-      tgt.hurtBy.set(src, this.t);
-    }
-    this.rec?.hit(this, h);
+    if (src) tgt.hurtBy.set(src, this.t);
+    this.credit(h);
 
     if (tgt.role?.damageMana && tgt.def.role?.resource === 'Mana') {
       const r = RULES.damageMana;
@@ -474,6 +472,19 @@ export class Sim {
       if (tgt.alive) tgt.emit('taken', h);
     }
     if (tgt.alive) tgt.checkThresholds();
+  }
+
+  /** Traits and augments that deal damage themselves have a row of their own in the statistics, as in the game. */
+  private credit(h: Hit): void {
+    const { src, tgt, type, by, dealt } = h;
+    if (src) {
+      src.tally[type] += dealt;
+      src.tally.by[by] = (src.tally.by[by] ?? 0) + dealt;
+    } else {
+      tgt.team.foe.dealt[by] ??= { physical: 0, magic: 0, true: 0 };
+      tgt.team.foe.dealt[by][type] += dealt;
+    }
+    this.rec?.hit(this, h);
   }
 
   /** Everything `fn` makes the champion's ability deal is scaled by `mul`. */
@@ -570,13 +581,9 @@ export class Sim {
       over: 0,
       killed: true,
     };
-    if (src) {
-      src.tally.true += amount;
-      src.tally.by[by] = (src.tally.by[by] ?? 0) + amount;
-    }
     tgt.tally.taken += amount;
     tgt.hp = 0;
-    this.rec?.hit(this, h);
+    this.credit(h);
     if (tgt.emit('dying', h) && tgt.hp > 0) return;
     this.kill(tgt, h);
   }
@@ -694,21 +701,10 @@ export class Sim {
     if (u.has('burn')) {
       if (this.t >= u.nextBurn) {
         u.nextBurn += RULES.burnTick;
-        const src = this.burnSource(u);
+        const src = u.statusSource('burn');
         this.damage({ src, tgt: u, amount: u.maxHp * u.statusValue('burn'), type: 'true', kind: 'dot', by: 'burn' });
       }
     }
-  }
-  private burnSource(u: Unit): Unit | null {
-    let best: Unit | null = null;
-    let at = -1;
-    for (const [x, t] of u.hurtBy) {
-      if (t > at && x.team !== u.team) {
-        at = t;
-        best = x;
-      }
-    }
-    return best;
   }
 
   // ---- movement ----------------------------------------------------------------------------

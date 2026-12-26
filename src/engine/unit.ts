@@ -324,6 +324,12 @@ export class Unit implements CalcSource {
     this.syncHealth();
   }
 
+  /** Changes maximum health by exactly this much, whatever percentages the champion has. */
+  shiftMaxHp(amount: number): void {
+    const { hpPct, hpMul } = this.s;
+    this.add({ hp: amount / ((1 + hpPct) * (1 + hpMul) * this.hpScale) });
+  }
+
   /** Temporary, stacking or replaceable bonus. */
   buff(id: string, o: BuffOptions): Buff {
     const { time, max, decay, stacks = 1, onEnd, ...stats } = o;
@@ -618,6 +624,11 @@ export class Unit implements CalcSource {
     let best = 0;
     for (const e of list) if (e.until > now && e.value > best) best = e.value;
     return best;
+  }
+  /** Whoever the strongest active instance came from, and among equals the one that lasts longest. */
+  statusSource(key: StatusKey): Unit | null {
+    const list = (this.statuses.get(key) ?? []).filter((e) => e.until > this.sim.t);
+    return list.sort((a, b) => b.value - a.value || b.until - a.until)[0]?.src ?? null;
   }
   statusUntil(key: StatusKey): number {
     let until = 0;
