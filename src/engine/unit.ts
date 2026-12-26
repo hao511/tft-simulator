@@ -128,6 +128,8 @@ export interface UnitHooks {
   /** Lethal damage. Return true after restoring health to survive. */
   dying: (h: Hit | null) => unknown;
   death: (h: Hit | null) => void;
+  /** Joined in the middle of the fight. */
+  summoned: () => void;
   /** Received healing. */
   healed: (amount: number, overflow: number, from: Unit | null) => void;
   shielded: (amount: number, from: Unit | null) => void;

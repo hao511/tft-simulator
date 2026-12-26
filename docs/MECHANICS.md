@@ -213,6 +213,8 @@ They also show details of abilities that no text mentions:
 - **Draven**'s vortex sticks to the champion that the record hits, also when Locke teleports away with it. It pulses six times, half a second apart, the first time together with the record. When its target dies, it moves on to the closest enemy within 0.35 seconds, once over six hexes. Four deaths show it. A ricochet of the record leaves a vortex of its own with the share of the ricochet: 10 and 10 next to 49 and 49 on the same two wolves.
 - **Janna**'s tornado sets out 0.2 seconds into the fight, crosses the whole board in her column at 5.5 hexes per second and lifts champions about half a hex from its middle, but not those 0.85 hexes away. Two fights show it.
 - The **Infernal Idol** of Rock has the health that [TFTraits][rock] lists for the stage and the stars: 760, 960, 1080 and 1670 were read off its bar in stages 2, 3 and 5, where the simulator gives 735, 963, 1085 and 1680.
+- **Pentakill** ghouls leap out of their victim onto the free hex next to an enemy that is the closest to the middle of the board, never onto the victim's own hex. All 16 leaps that could be read in eleven fights fit, one of them over more than four hexes. They fly for about half a second, and their 200% Attack Speed wears off from the landing on. One ghoul hit 0.7 seconds after the death of its victim, and then 0.47, 0.9, 1.4, 2.05, 2.7 and 3.4 seconds after this first hit. In the simulator these are 0.6 seconds, and 0.43, 0.9, 1.43, 2.03, 2.73 and 3.67. The star level follows the breakpoint of the trait, as the mark at the health bar shows, and the data list the damage by it. The lines in the bar are 300 health apart, which gives 500 in stage 4 and 650 to 680 in stage 5, so the health also grows between the stages that the data list. Ghouls of the enemy count as victims too, twice in one fight.
+- **The Iron Maiden** rises on the hex of her victim, ten times out of ten. When she is dead by the fifth kill after that, she comes back on the hex of the fifth victim. Two fights show it.
 - **Illbeats** shows 13% health and 24% Attack Damage for 8 decibels, as in the table that the community measured.
 - **Rakan**'s clones have half of his health, his items and their own mana. They fight and cast on after he dies.
 - **Collab** champions are inspired once per fight each: the counter of the trait went up by exactly the number of members per fight, seven after fights with four and three of them and six after two fights with three, twice.
@@ -239,28 +241,28 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [4-3][r4-3] | lost               |             0% |               22 s |           21.7 s |
+| [4-3][r4-3] | lost               |             0% |               22 s |           23.3 s |
 | [4-5][r4-5] | lost               |             3% |             29.5 s |           30.2 s |
-| [4-6][r4-6] | lost               |             0% |               22 s |           21.6 s |
+| [4-6][r4-6] | lost               |             0% |               22 s |           22.0 s |
 | [5-1][r5-1] | lost               |            30% |               26 s |           26.9 s |
-| [5-2][r5-2] | won                |           100% |             24.4 s |           23.6 s |
+| [5-2][r5-2] | won                |           100% |             24.4 s |           23.8 s |
 | [5-3][r5-3] | won                |            97% |             24.5 s |           24.6 s |
 | [5-5][r5-5] | won                |           100% |             22.5 s |           22.0 s |
 | [5-6][r5-6] | lost               |            57% |               26 s |           28.7 s |
 
 The side that won is the clear favorite in seven of the eight fights, though boxbox still wins 30% of the simulations of round 5-1. Round 5-6 is close to even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
-Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, Tango, Kai'Sa's mana, the direction of Bard's wave and Draven's vortex were corrected with them.
+Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, Tango, Kai'Sa's mana, the direction of Bard's wave, Draven's vortex and the ghouls of Pentakill were corrected with them.
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [5-3][n5-3] | lost               |             0% |             22.5 s |           18.5 s |
-| [5-6][n5-6] | lost               |            31% |             24.5 s |           24.1 s |
+| [5-3][n5-3] | lost               |             0% |             22.5 s |           19.6 s |
+| [5-6][n5-6] | lost               |            32% |             24.5 s |           24.1 s |
 | [6-3][n6-3] | lost               |           100% |             23.6 s |           20.9 s |
 
 The third one is wrong. The augments of that opponent were never shown, so the board has none, and their Graves and Evelynn hardly lose health in the game. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
 
-The opponents in round 5-6 of that game deal 38,500 damage in the game and 40,400 here. Bard's share fits, 9,725 and 8,800, but Locke deals 4,430 in the game and 6,800 here: in the game he dies after 8.6 seconds and three casts, in Draven's vortex among others, here after 12 seconds and five casts.
+The opponents in round 5-6 of that game deal 38,500 damage in the game and 40,100 here. Bard's share fits, 9,725 and 8,900, but Locke deals 4,430 in the game and 6,900 here: in the game he dies after 8.6 seconds and three casts, in Draven's vortex among others, here after 12 seconds and five casts.
 
 ### Cast times
 

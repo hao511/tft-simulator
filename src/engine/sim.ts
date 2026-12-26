@@ -1117,12 +1117,13 @@ export class Sim {
     u.mana = u.startMana;
     u.hp = u.maxHp;
     this.rec?.spawn(this, u);
+    u.emit('summoned');
     return u;
   }
 
-  /** Brings a fallen champion back close to where it died. */
-  revive(u: Unit, hpFrac: number): boolean {
-    const cell = this.grid[u.cell] ? this.freeCell(u.cell) : u.cell;
+  /** Brings a fallen champion back, close to where it died unless `at` names another hex. */
+  revive(u: Unit, hpFrac: number, at = u.cell): boolean {
+    const cell = this.grid[at] ? this.freeCell(at) : at;
     if (u.alive || this.over || cell < 0) return false;
     u.alive = true;
     u.reset(cell);

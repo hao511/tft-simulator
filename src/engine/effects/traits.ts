@@ -1,7 +1,8 @@
 import { findRow, rowAt } from '../../data/curves.ts';
 import type { TraitDef } from '../../data/types.ts';
-import { cellAt, colOf, distance, distanceToRay, pointOf, rowOf, toBoard } from '../hex.ts';
-import { closest, isStrongest, lowest, maxBy, missing, ring, strength } from '../kits/lib.ts';
+import { CELLS, cellAt, colOf, distance, distanceToRay, gap, pointOf, rowOf, toBoard } from '../hex.ts';
+import { closest, isStrongest, lowest, maxBy, minBy, missing, ring, strength } from '../kits/lib.ts';
+import { rush } from '../kits/other.ts';
 import { RULES } from '../rules.ts';
 import type { Fidelity, ParamDef, PrepareCtx, TraitCtx, TraitScript } from '../script.ts';
 import type { Team } from '../sim.ts';
@@ -648,17 +649,33 @@ const bands: Record<string, TraitScript> = {
       const total = row('NumGhouls');
       let raised = 0;
       const lead = maxBy(holders, strength);
-      for (const x of foe.units) {
-        if (!x.def.role) continue;
+      const mark = (x: Unit) => {
+        if (x.team !== foe || !x.def.role) return;
         x.onBelow(row('ExecuteThreshold'), () => {
           if (raised < total) sim.execute(lead, x, trait.id);
         });
-      }
+      };
+      for (const x of foe.units) mark(x);
+      sim.on('summoned', mark);
+      // In broadcasts of patch 19.2b a ghoul leaps out of its victim to the free hex next to an enemy that is the
+      // closest to the middle of the board. The Iron Maiden rises where her victim died. Ghouls of the enemy count as
+      // victims too, and the mark at the health bar shows that the star level follows the breakpoint.
+      const [first, last] = [pointOf(0), pointOf(CELLS - 1)];
+      const middle = { x: (first.x + last.x) / 2, y: (first.y + last.y) / 2 };
+      const leap = (u: Unit) => {
+        const spots = sim.freeCells().filter((c) => foe.alive.some((x) => distance(x.cell, c) === 1));
+        const spot = minBy(spots, (c) => gap(pointOf(c), middle));
+        if (spot !== null) sim.dash(u, spot, { speed: gap(u.pos, pointOf(spot)) / 0.5, done: () => rush(u) });
+      };
       sim.on('death', (x) => {
-        if (x.team !== foe || x.summon || !x.def.role || raised >= total) return;
+        if (x.team !== foe || !x.def.role || raised >= total) return;
         const def = tier >= 3 && raised === 0 ? maiden : ghoul;
         raised++;
-        if (def) sim.after(0.4, () => void sim.summon({ team, def, star: 1, cell: x.cell }));
+        sim.after(0, () => {
+          const u = def && sim.summon({ team, def, star: tier, cell: x.cell });
+          if (u && def === ghoul) leap(u);
+          else if (u) u.busyUntil = sim.t + 0.7;
+        });
       });
       if (tier < 4) return;
       // Mosh pit: enemies near Pentakill champions and their ghouls are trampled, the band feeds on it.

@@ -14,30 +14,26 @@ const prop: Kit = {
   },
 };
 
-/** Value for the current stage. Some tables stop early and are padded with zeros. */
-const stageRow = (u: Unit, name: string): number => {
-  for (let stage = u.sim.stage; stage > 0; stage--) {
-    const v = rowAt(findRow(u.ability.rows, name), stage);
-    if (v > 0) return v;
-  }
-  return 0;
+/** Ghouls, fans and the Iron Maiden: health grows with the stage, damage with the star level. */
+const byStage = (health: string, damage: string) => (u: Unit) => {
+  u.base.hp = rowAt(findRow(u.ability.rows, health), u.sim.stage, 'linear');
+  u.base.ad = u.row(damage);
+  u.add({});
 };
 
-/** Ghouls and fans grow with the stage instead of having a star level. */
-const byStage = (health: string, damage: string) => (u: Unit) => {
-  u.base.hp = stageRow(u, health);
-  u.base.ad = stageRow(u, damage);
-  u.add({});
+/** The attack speed of a new ghoul. It wears off, and starts over when the ghoul lands after its leap. */
+export const rush = (u: Unit): void => {
+  u.buff('rush', {
+    as: u.row('Ghoul_RapidlyDecayingASAmount') - 1,
+    time: u.row('Ghoul_RapidlyDecayingASDuration'),
+    decay: true,
+  });
 };
 
 const ghoul: Kit = {
   init(u) {
     byStage('Ghoul_HealthPerStage', 'Ghoul_AutoAttackDamage')(u);
-    u.buff('rush', {
-      as: u.row('Ghoul_RapidlyDecayingASAmount'),
-      time: u.row('Ghoul_RapidlyDecayingASDuration'),
-      decay: true,
-    });
+    rush(u);
   },
 };
 
@@ -100,7 +96,8 @@ export const other: Record<string, Kit> = {
   DA_19_Pentakill_Ghoul: ghoul,
   DA_19_IonicSparkFan: ghoul,
 
-  // Counts the whole team's kills from the moment she appears.
+  // Counts the whole team's kills from the moment she appears. When she is dead by then, she comes back where the
+  // fifth victim died: seen twice in broadcasts, once three hexes away from her own place.
   DA_19_Pentakill_Maiden: {
     init(u) {
       const { sim } = u;
@@ -109,7 +106,7 @@ export const other: Record<string, Kit> = {
       sim.on('death', (x, h) => {
         if (x.team === u.team || !x.def.role || h?.src?.team !== u.team || ++kills !== 5) return;
         if (u.alive) heal(u, u.maxHp);
-        else if (!sim.revive(u, 1)) return;
+        else if (!sim.revive(u, 1, x.cell)) return;
         ring(u, u.cell, 5, 0.8);
         for (const ally of sim.allies(u)) ally.add({ as: u.row('Maiden_AscensionAS') - 1 });
       });

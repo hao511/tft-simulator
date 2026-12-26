@@ -3,6 +3,7 @@ import { boardCell, cellAt, colOf, distance, gap, rowOf } from '../src/engine/he
 import { fight } from '../src/engine/results.ts';
 import type { TeamSetup, UnitSetup } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
+import type { Sim } from '../src/engine/sim.ts';
 import type { Hit, Unit } from '../src/engine/unit.ts';
 import { loadPatch, manifest, placed, scenario } from './helpers.ts';
 
@@ -170,6 +171,59 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(beats(healed)).toEqual([0, 0.5, 1, 1.5, 2]);
       const total = 565 + 0.08 * yorick.maxHp;
       expect(healed.map((x) => x.amount / total)).toEqual([0.4, 0.15, 0.15, 0.15, 0.15].map((x) => expect.closeTo(x)));
+    });
+
+    /** A board with `n` Pentakill champions in the back rows. */
+    const band = (n: number) => inBand('DA_Pentakill19', n).map((c, i) => placed(c, 3 - Math.floor(i / 7), i % 7));
+    const slay = (sim: Sim, x: Unit, src: Unit | null = null) => {
+      sim.damage({ src, tgt: x, amount: x.hp * 9, type: 'true', kind: 'dot' });
+      sim.run(sim.t + 0.1);
+    };
+    const raised = (sim: Sim, team = 0) => sim.units.filter((u) => u.summon && u.team.id === team);
+
+    // The hexes of 16 leaps, the marks at the health bars and the distance of their lines in broadcasts.
+    it.each([
+      [3, 4, 'DA_19_Pentakill_Ghoul', cellAt(4, 3), 1, 500, 25],
+      [5, 5, 'DA_19_Pentakill_Ghoul', cellAt(4, 3), 2, 650, 37.5],
+      [7, 5, 'DA_19_Pentakill_Maiden', cellAt(0, 6), 3, 2500, 140],
+    ])('with %i Pentakill in stage %i the first victim brings %s', (n, stage, id, cell, star, hp, ad) => {
+      const [back, front] = [placed('DA_TrainingDummy', 3, 0), placed('DA_TrainingDummy', 0, 3)];
+      const { sim, foes } = start(band(n), {}, [back, front], stage);
+      const [victim, other] = [back, front].map((d) => foes.find((u) => u.setupId === d.uid)!);
+      expect([victim!.cell, other!.cell]).toEqual([cellAt(0, 6), cellAt(3, 3)]);
+      slay(sim, victim!);
+      const [u] = raised(sim);
+      expect([u!.def.id, u!.cell, u!.star, u!.maxHp, u!.ad]).toEqual([id, cell, star, hp, ad]);
+      // A ghoul fights as soon as it has landed. From then on its 200% attack speed wears off.
+      sim.run(0.5);
+      expect(u!.attacks).toBe(0);
+      if (n > 5) return;
+      sim.run(1.55);
+      expect(u!.attacks).toBe(3);
+      expect(u!.bonusAs).toBeCloseTo(1.5, 1);
+    });
+
+    it('raises a ghoul from a ghoul of the enemy', () => {
+      const foe = band(3);
+      const { sim, units } = start(band(3), {}, foe);
+      slay(sim, units[0]!);
+      const [ghoul] = raised(sim, 1);
+      expect(raised(sim)).toHaveLength(0);
+      slay(sim, ghoul!);
+      expect(raised(sim).map((u) => u.def.id)).toEqual(['DA_19_Pentakill_Ghoul']);
+    });
+
+    it('brings the Iron Maiden back where the fifth victim died', () => {
+      const foe = [0, 1, 2, 3, 4, 5, 6].map((i) => placed('DA_TrainingDummy', 3, i));
+      const { sim, units, foes } = start(band(7), {}, foe);
+      slay(sim, foes[0]!, units[0]);
+      const maiden = raised(sim)[0]!;
+      sim.kill(maiden);
+      for (const x of foes.slice(1, 5)) slay(sim, x, units[0]);
+      expect(maiden.alive).toBe(false);
+      const spot = foes[5]!.cell;
+      slay(sim, foes[5]!, units[0]);
+      expect([maiden.alive, maiden.cell]).toEqual([true, spot]);
     });
 
     // The numbers of the next three were read from a broadcast of this patch.
