@@ -79,7 +79,7 @@ const classes: Record<string, TraitScript> = {
       for (const u of allies) u.add({ hp: row('AllyMaxHealth') });
       for (const u of holders) {
         u.buff(trait.id, { hpPct: row('TitanPreCast') });
-        const off = u.on('cast', () => {
+        const off = u.on('castStart', () => {
           off();
           u.buff(trait.id, { hpPct: row('TitanPostCast') });
         });

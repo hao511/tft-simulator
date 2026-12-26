@@ -76,6 +76,28 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(u.shield).toBe(0);
     });
 
+    // Health and stars were read in two broadcast games, 135 attack damage in one of them.
+    it.each([
+      [2, 1, 1400, 90],
+      [3, 1, 1800, 90],
+      [4, 2, 2400, 135],
+      [5, 2, 2750, 135],
+      [6, 3, 3250, 202.5],
+    ])("bring a Voidspawn that grows with the stage with Zz'Rot Portal: stage %i", (stage, star, hp, ad) => {
+      const spawn = (own: UnitSetup[]) =>
+        start(own, {}, undefined, stage).sim.units.find((u) => u.def.id === 'SIM_Voidspawn')!;
+      const alone = spawn([placed('DA_Ezreal19', 3, 3, { items: ['DA_ZZRotPortal'] })]);
+      expect([alone.star, alone.maxHp, alone.ad]).toEqual([star, hp, ad]);
+      // What Sett and Kayn give to the whole team reaches it as well.
+      const band = spawn([
+        placed('DA_Ezreal19', 3, 3, { items: ['DA_ZZRotPortal'] }),
+        placed('DA_Sett19', 0, 0),
+        placed('DA_Kayn19', 0, 1),
+      ]);
+      expect(band.maxHp - alone.maxHp).toBeCloseTo(75);
+      expect(band.ad / alone.ad).toBeCloseTo(1.07);
+    });
+
     it('give abilities critical strikes with Infinity Edge', () => {
       const [a, b] = holding('DA_Ezreal19', ['DA_InfinityEdge']);
       expect(a.precision).toBe(0);
@@ -1431,6 +1453,17 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       const { sim } = start(own, {}, undefined, stage);
       const idol = sim.teams[0].units.find((u) => u.def.id === 'TFT19_Demonvision_InfernalIdol')!;
       expect(Math.abs(idol.maxHp / health - 1)).toBeLessThan(0.05);
+    });
+
+    it('Frontmen gain the rest of their health as soon as they begin their first cast', () => {
+      const { sim, units } = start([placed('DA_Swain19', 0, 2), placed('DA_Thresh19', 0, 4)]);
+      const swain = units[0]!;
+      const seen = [swain.maxHp];
+      swain.on('castStart', () => void seen.push(swain.maxHp));
+      sim.run(20);
+      const health = base('DA_Swain19').hp[1]! + 100;
+      expect(seen[0]).toBeCloseTo(health * 1.15);
+      expect(seen[1]).toBeCloseTo(health * 1.25);
     });
 
     it('Trickshot ricochets deal their share of the damage before mitigation', () => {
