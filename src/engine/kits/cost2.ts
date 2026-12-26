@@ -1,4 +1,4 @@
-import { direction, distance, gap, type Point, pointOf } from '../hex.ts';
+import { distance, gap, type Point, pointOf } from '../hex.ts';
 import type { Kit } from '../script.ts';
 import type { Unit } from '../unit.ts';
 import {
@@ -379,14 +379,7 @@ export const cost2: Record<string, Kit> = {
       const { sim } = u;
       const behind = u.row('WaveNumHexesBehindTarget');
       // The wave hits enemies up to one hex beside its middle, but nobody beside or behind her.
-      const wave = (from: Point) => {
-        const dir = direction(from, t.pos);
-        const reach = gap(from, t.pos) + behind + 0.2;
-        return sim
-          .foesInLine(u, from, t.pos, reach, 1.1)
-          .map((x) => ({ x, way: (x.pos.x - from.x) * dir.x + (x.pos.y - from.y) * dir.y }))
-          .filter(({ way }) => way > 0.2 && way <= reach);
-      };
+      const wave = (from: Point) => sim.foesInBand(u, from, t.pos, gap(from, t.pos) + behind + 0.2, 1.1);
       const strike = () => {
         if (!u.alive) return;
         // Gold uses one of the other effects.
@@ -394,7 +387,7 @@ export const cost2: Record<string, Kit> = {
         const color = (['red', 'green', 'blue'] as const)[u.vars.color ?? 0];
         const mul = color === 'red' ? 1 + u.row('RedBonusDamagePercent') : 1;
         beam(u, u.pos, toward(u.pos, t.pos, gap(u.pos, t.pos) + behind), 0.85, 0.5, 'physical');
-        for (const { x, way } of wave(u.pos)) {
+        for (const { foe: x, way } of wave(u.pos)) {
           // It crosses 5.6 hexes per second.
           sim.after(Math.max(0, way - 1) / 5.6, () => {
             if (!x.targetable) return;

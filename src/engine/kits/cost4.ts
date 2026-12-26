@@ -1,4 +1,4 @@
-import { direction, distance, distanceToRay, gap, type Point, pointOf, span } from '../hex.ts';
+import { direction, distance, distanceToRay, gap, type Point, pointOf, rowOf, span } from '../hex.ts';
 import type { Kit } from '../script.ts';
 import type { AttackEvent, Unit } from '../unit.ts';
 import { cellBehind } from './cost3.ts';
@@ -135,22 +135,24 @@ export const cost4: Record<string, Kit> = {
       const home = u.cell;
       const foes = sim.foes(u);
       if (!foes.length) return;
+      // The blast hits enemies up to one hex beside its middle.
+      const blast = (from: Point, aim: Unit) => sim.foesInBand(u, from, aim.pos, 10, 1.1).map(({ foe }) => foe);
       let best = { cell: home, aim: foes[0]!, score: -1 };
       for (const c of [home, ...sim.freeCells()]) {
         if (distance(home, c) > u.row('MaximumHexMove')) continue;
-        const from = pointOf(c);
+        // Of the hexes with the best line she took the rearmost in all eight casts with a choice.
+        const back = u.team.id === 0 ? rowOf(c) : 7 - rowOf(c);
+        const place = back / 100 + Math.min(...foes.map((x) => distance(c, x.cell))) / 10000;
         for (const aim of foes) {
-          const dir = direction(from, aim.pos);
-          let score = -distance(home, c) * 0.01;
-          for (const x of foes) if (distanceToRay(x.pos, from, dir, 10) <= 0.55) score += 1;
+          const score = blast(pointOf(c), aim).length + place;
           if (score > best.score) best = { cell: c, aim, score };
         }
       }
       sim.teleport(u, best.cell);
       sim.after(0.5, () => {
         if (!u.alive) return;
-        const hits = sim.foesInLine(u, u.pos, best.aim.pos, 10);
-        beam(u, u.pos, toward(u.pos, best.aim.pos, 9), 0.5, 0.4);
+        const hits = blast(u.pos, best.aim);
+        beam(u, u.pos, toward(u.pos, best.aim.pos, 9), 0.85, 0.4);
         const top = new Set([...hits].sort((a, b) => b.hp - a.hp).slice(0, 2));
         for (const x of hits) magic(u, x, top.has(x) ? 'MagicDamageCalc2' : 'MagicDamageCalc1');
         sim.after(0.6, () => {

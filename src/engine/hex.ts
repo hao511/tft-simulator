@@ -102,6 +102,13 @@ export function distanceToRay(p: Point, from: Point, dir: Point, length: number)
   return round(Math.hypot(dx - along * dir.x, dy - along * dir.y));
 }
 
+/** How far `p` is along the line that starts at `from` and points at `dir` (unit), and how far beside it. */
+export function alongRay(p: Point, from: Point, dir: Point): { way: number; side: number } {
+  const dx = p.x - from.x;
+  const dy = p.y - from.y;
+  return { way: round(dx * dir.x + dy * dir.y), side: round(Math.abs(dx * dir.y - dy * dir.x)) };
+}
+
 export function direction(from: Point, to: Point): Point {
   const d = gap(from, to);
   return d < 1e-6 ? { x: 0, y: -1 } : { x: (to.x - from.x) / d, y: (to.y - from.y) / d };

@@ -213,7 +213,7 @@ They also show details of abilities that no text mentions:
 - **Tristana**'s bombs leave one after another, a little more than half a second apart.
 - **Olaf** lies on the ground for 0.8 seconds when he comes back, while his health returns in nine steps, the first of them at the moment of his death. 16 revivals show it. Enemies who aimed at him turned to somebody else meanwhile in 12 of 31 cases, and at other moments in 26 of 708, so he cannot be targeted. He loses the first 11% of his health two seconds after his death, in 11 of the 16, and then as much every half second.
 - **Swain** needs 1.5 seconds for his first cast, in which he transforms, and 0.8 seconds for the others. The text promises his damage to the enemies next to him every second, but they take the whole amount every half second: 48 before mitigation, and 60 after his second cast. Three rounds show it, two of them from the first time on, which is when he transforms. R&B does not lower it, although it does lower the missiles of Kai'Sa and the vortex of Draven.
-- **Aurora** is gone after 0.55 seconds, fires from the other hex half a second later and is back after 1.65 seconds. All 12 casts show it.
+- **Aurora** is gone after 0.55 seconds, fires from the other hex half a second later and is back after 1.65 seconds. All 12 casts show it. Her blast is wide: in eight casts from five fights it hit enemies on both sides who stood 0.87 to 1 hexes from its middle, but nobody 1.4 hexes or more from it. With this width, no hex within her reach would have hit more enemies in 9 of 12 casts. In eight of the nine several hexes were equally good, and she always took the one farthest back.
 - **Yasuo** dashes first when his target is farther than one hex away, which delays the thrust by 0.3 seconds. His third cast lifts the target with the thrust, slams 0.7 seconds later and is over after 1.45 seconds.
 - **Frontman** gives the rest of its health at the start of the first cast, not when the ability takes effect: the marks on the health bar move at that moment in ten first casts of Swain, Thresh, Kobuko and Sett from six broadcasts. When Swain transforms 0.65 seconds later, they move a second time.
 - **Encore** projectiles leave 0.1 to 0.15 seconds after the ones they copy, 0.15 here.
@@ -255,13 +255,13 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
 | [4-3][r4-3] | lost               |             0% |               22 s |           23.9 s |
-| [4-5][r4-5] | lost               |             1% |             29.5 s |           30.0 s |
+| [4-5][r4-5] | lost               |             2% |             29.5 s |           30.0 s |
 | [4-6][r4-6] | lost               |             0% |               22 s |           21.7 s |
 | [5-1][r5-1] | lost               |            22% |               26 s |           26.8 s |
 | [5-2][r5-2] | won                |           100% |             24.4 s |           24.2 s |
 | [5-3][r5-3] | won                |            97% |             24.5 s |           24.6 s |
 | [5-5][r5-5] | won                |           100% |             22.5 s |           21.8 s |
-| [5-6][r5-6] | lost               |            57% |               26 s |           28.7 s |
+| [5-6][r5-6] | lost               |            53% |               26 s |           28.9 s |
 
 The side that won is the clear favorite in seven of the eight fights, though boxbox still wins 22% of the simulations of round 5-1. Round 5-6 is close to even. In round 5-1 two items were added about six seconds after the start: the board has the opponent's Jeweled Gauntlet from the beginning and leaves out boxbox's Chain Vest, with which he would win 29%. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
@@ -271,9 +271,9 @@ Three fights from the end of [another game][vod2] of boxbox were not looked at b
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
 | [5-3][n5-3] | lost               |             3% |             22.5 s |           21.3 s |
 | [5-6][n5-6] | lost               |            56% |             24.5 s |           24.2 s |
-| [6-3][n6-3] | lost               |            76% |             23.6 s |           24.1 s |
+| [6-3][n6-3] | lost               |            65% |             23.6 s |           24.8 s |
 
-The third one is wrong, and the difference lies in the first eight seconds. Continued from the positions, targets, health and mana that the game shows then, boxbox loses 89% of about 1200 simulations. Until then mostly Braum differs: he has 29% of his health left in the game, and about 53% in 165 simulated fights that begin like it. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
+The third one is wrong, and the difference lies in the first eight seconds. Continued from the positions, targets, health and mana that the game shows then, boxbox loses 91% of about 1200 simulations. Until then mostly Braum differs: he has 29% of his health left in the game, and about 53% in 165 simulated fights that begin like it. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
 
 The opponents in round 5-6 of that game deal 38,500 damage in the game and 39,100 here: Kayle 11,900 and 11,100, Bard 9,700 and 8,300, Locke 4,400 and 6,600. In the game Locke goes for Draven first and dies after 8.6 seconds and three casts. In the simulated fights that begin like this he deals 5,200.
 

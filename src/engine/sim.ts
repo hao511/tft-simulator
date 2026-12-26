@@ -1,5 +1,6 @@
 import type { GameData, ItemDef, UnitDef } from '../data/types.ts';
 import {
+  alongRay,
   boardCell,
   CELLS,
   COLS,
@@ -319,6 +320,17 @@ export class Sim {
     return this.foes(u)
       .filter((x) => distanceToRay(x.pos, from, dir, length) <= halfWidth)
       .sort((a, b) => gap(from, a.pos) - gap(from, b.pos));
+  }
+  /**
+   * Enemies up to `halfWidth` beside the middle of a wide line, the closest first. Those next to its start or behind
+   * it are not hit. `way` is how far along the line somebody stands.
+   */
+  foesInBand(u: Unit, from: Point, to: Point, length: number, halfWidth: number): { foe: Unit; way: number }[] {
+    const dir = direction(from, to);
+    return this.foes(u)
+      .map((foe) => ({ foe, ...alongRay(foe.pos, from, dir) }))
+      .filter(({ way, side }) => way > 0.2 && way <= length && side <= halfWidth)
+      .sort((a, b) => a.way - b.way);
   }
   /** Enemies in a cone. `angle` is the full opening angle in degrees. */
   foesInCone(u: Unit, to: Point, length: number, angle: number): Unit[] {

@@ -776,6 +776,22 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     return { hits, enemies, dashed };
   };
 
+  it('the blast of Aurora hits enemies one hex beside its middle, and she fires it from the last row', () => {
+    const dummies = [2, 3, 4].map((col) => placed('DA_TrainingDummy', 0, col, { star: 3 }));
+    const { sim, units } = start([placed('DA_Aurora19', 2, 3)], {}, dummies);
+    const u = units[0]!;
+    const hits = new Map<Unit, { raw: number; from: number }>();
+    u.on('dealt', (h) => {
+      if (h.by === 'ability' && !hits.has(h.tgt)) hits.set(h.tgt, { raw: h.raw, from: rowOf(u.cell) });
+    });
+    u.mana = u.maxMana;
+    sim.run(2);
+    expect([...hits.values()].map((h) => h.from)).toEqual([7, 7, 7]);
+    const raws = [...hits.values()].map((h) => h.raw / u.calc('MagicDamageCalc2')).sort((x, y) => x - y);
+    expect(raws[0]).toBeLessThan(0.5);
+    expect(raws[1]).toBeCloseTo(1, 5);
+  });
+
   it('Qiyana dashes first when her wave hits more enemies from there', () => {
     // From where she stands the second dummy is too far beside the middle of the wave.
     const { hits, enemies, dashed } = wave([placed('DA_TrainingDummy', 0, 3), placed('DA_TrainingDummy', 0, 1)]);
