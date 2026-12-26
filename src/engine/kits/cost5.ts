@@ -722,10 +722,12 @@ export const cost5: Record<string, Kit> = {
       sim.onStart(() => {
         if (isBias(u)) u.add({ regen: u.row('HeartsteelManaRegen') });
       });
+      // With K/DA she gets less, 22 instead of 30.
+      const less = u.def.traits.includes('DA_KDA19') ? u.row('KDA_ManaPerPassiveTickReduction') : 0;
       sim.every(
         u.row('PassiveCadence'),
         () => {
-          sim.gainMana(u, u.row('ManaPerPassiveTick') + u.s.attackMana);
+          sim.gainMana(u, u.row('ManaPerPassiveTick') - less + u.s.attackMana);
           for (const x of closest(u, u.row('PassiveNumEnemies'))) {
             sim.missile(u, x, (y) => void magic(u, y, 'MagicDamageCalc2'));
           }

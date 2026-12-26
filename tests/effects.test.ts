@@ -109,6 +109,40 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(holder.ap - without.ap).toBeCloseTo(0.36 + 0.36);
     });
 
+    it.each([
+      ['', 30],
+      ['DA_Sona19_KDA', 22],
+    ])('Sona plays for mana every three seconds, featuring "%s"', (variant, mana) => {
+      const { sim, units } = start([placed('DA_Sona19', 3, 3, { params: { variant } })]);
+      const sona = units[0]!;
+      sim.run(2.95);
+      const before = sona.mana;
+      sim.run(3.05);
+      // Her regeneration in the tenth of a second between the two looks is far below 1.
+      expect(Math.round(sona.mana - before)).toBe(mana);
+    });
+
+    it("every third smack of Renekton's hero version counts as an attack", () => {
+      const augments = ['DA_Renekton19_HeroAugment'];
+      const { sim, units } = start([placed('DA_Renekton19', 0, 3)], { augments }, [placed('DA_TrainingDummy', 0, 3)]);
+      const renekton = units[0]!;
+      renekton.noAttack = true;
+      const attacks: number[] = [];
+      let smacks = 0;
+      // He starts with full mana, so the first cast comes right after his dive.
+      renekton.on('cast', () => {
+        smacks = 0;
+      });
+      renekton.on('dealt', (h) => {
+        if (h.by === 'ability') smacks++;
+      });
+      renekton.on('attack', () => void attacks.push(smacks));
+      sim.run(3);
+      expect(renekton.casts).toBe(1);
+      expect(smacks).toBe(6);
+      expect(attacks).toEqual([3, 6]);
+    });
+
     // The beats of the clip that Riot published for the Pentakill trait.
     it.each([false, true])("Yorick's solo keeps its beats, stunned: %s", (stunned) => {
       const own = placed('DA_Yorick19', 0, 3);

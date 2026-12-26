@@ -444,10 +444,13 @@ export const cost2: Record<string, Kit> = {
     },
     cast(u, t) {
       const n = u.row('NumSmacks');
+      const every = u.row('NumSmacksPerSimAuto');
       let aim = t;
-      pulse(u, 0.9, 0.9 / n, () => {
+      pulse(u, 0.9, 0.9 / n, (i) => {
         if (!aim?.targetable) aim = u.target?.targetable ? u.target : null;
-        if (aim) physical(u, aim, 'PhysicalDamageCalc2');
+        if (!aim) return;
+        const h = physical(u, aim, 'PhysicalDamageCalc2');
+        if (i % every === every - 1) u.sim.simulateAttack(u, aim, h);
       });
     },
   },
