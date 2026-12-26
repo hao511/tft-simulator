@@ -516,8 +516,7 @@ export const cost4: Record<string, Kit> = {
       sim.every(
         tick,
         () => {
-          // In patch 19.2b this shows as true damage, which his Damage Amp raises all the same.
-          const amount = ((u.calc('MagicDamageCalc1') * tick) / time) * (1 + u.s.amp);
+          const amount = (u.calc('MagicDamageCalc1') * tick) / time;
           for (const x of list) {
             const { dealt } = sim.damage({ src: u, tgt: x, amount, type: 'true', kind: 'dot' });
             x.shiftMaxHp(-dealt);

@@ -306,6 +306,20 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       for (const [i, n] of [3 * each, -each, -each, -each].entries()) expect(change[i]).toBeCloseTo(n);
     });
 
+    it("Vayne's true damage grows with Damage Amp and critical strikes, as in a recording", () => {
+      // 146, and 205 as a critical strike, on a tank with about 4,510 health: 2.5% of it, raised by Giant Slayer.
+      const own = placed('DA_Vayne19', 3, 3, { items: ['DA_InfinityEdge', 'DA_GiantSlayer'] });
+      const { sim, units, foes } = start([own], {}, [placed(tanks[0]!, 0, 3, { star: 3 })]);
+      const seen = new Set<number>();
+      units[0]!.on('dealt', (h) => {
+        if (h.type === 'true') seen.add(Math.floor((h.dealt / h.tgt.maxHp) * 4510));
+      });
+      foes[0]!.noAttack = true;
+      foes[0]!.addLive(() => ({ dur: 0.9 }));
+      sim.run(25);
+      expect([...seen].sort((x, y) => x - y)).toEqual([146, 205]);
+    });
+
     it('Lulu grows the ally with the most health, and herself when nobody else is left', () => {
       const own = [placed('DA_Lulu19', 3, 3), placed('DA_Leona19', 0, 1), placed('DA_Annie19', 0, 5, { star: 3 })];
       const { sim, units, foes } = start(own, {}, dummies(4, 5));

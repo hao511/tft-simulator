@@ -39,11 +39,16 @@ describe('damage', () => {
     expect(hit(a, b, 170)).toBeCloseTo(100);
   });
 
-  it('is not raised by Damage Amp when it is true damage', () => {
-    const { a, b } = duel(undefined, champion('B', { hp: 1e6 }));
+  it('is raised by Damage Amp, true damage included, but Burn is not', () => {
+    const { a, b, sim } = duel(undefined, champion('B', { hp: 1e4 }));
     a.add({ amp: 0.5 });
-    expect(hit(a, b, 100, 'true')).toBeCloseTo(100);
     expect(hit(a, b, 100, 'magic')).toBeCloseTo(150);
+    expect(hit(a, b, 100, 'true')).toBeCloseTo(150);
+    a.passive = b.passive = true;
+    sim.start();
+    sim.burn(a, b, 0.01, 0, 1.2);
+    sim.run(1.5);
+    expect(a.tally.by.burn).toBeCloseTo(100);
   });
 
   it('adds up Damage Amp and applies Weaken and Vulnerable on top', () => {
@@ -167,6 +172,15 @@ describe('healing', () => {
     sim.debuff(b, a, 'wound', 0.33, 5);
     expect(sim.heal(null, a, 100)).toBeCloseTo(67);
     expect(sim.heal(null, a, 5000)).toBeCloseTo(1000 - 167);
+  });
+
+  it('adds up Wound and the bonus to healing received, but shields ignore Wound', () => {
+    const { a, b, sim } = duel();
+    a.hp = 100;
+    a.add({ received: 0.2 });
+    sim.debuff(b, a, 'wound', 0.33, 5);
+    expect(sim.heal(null, a, 100)).toBeCloseTo(87);
+    expect(sim.shield(null, a, 100)).toBeCloseTo(120);
   });
 
   it('gets weaker in overtime', () => {

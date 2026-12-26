@@ -398,7 +398,8 @@ export class Sim {
     if (src && this.echo?.src === src && h.kind === 'ability') h.mul *= this.echo.mul;
     if (src && !fixed) {
       if (h.kind !== 'dot') src.emit('deal', h);
-      amp = 1 + h.amp + src.s.amp;
+      // True damage included, as Vayne and Thresh show in patch 19.2b. Only Burn stays as it is.
+      if (h.by !== 'burn') amp = 1 + h.amp + src.s.amp;
       const canCrit = h.kind === 'attack' || (h.kind === 'ability' && src.precision > 0);
       if (canCrit && forced !== false && (forced || this.rng.chance(src.critChance))) {
         h.crit = true;
@@ -412,8 +413,7 @@ export class Sim {
       h.mul *= 1 + tgt.statusValue('vulnerable');
     }
     if (h.kind !== 'dot') tgt.emit('take', h);
-    // Damage Amp does not raise true damage.
-    h.pre = Math.max(0, h.amount * (h.type === 'true' ? 1 : Math.max(0, amp)) * h.mul);
+    h.pre = Math.max(0, h.amount * Math.max(0, amp) * h.mul);
     if (h.redirect?.to.alive) {
       const { to, share } = h.redirect;
       this.damage({ src, tgt: to, amount: h.pre * share, type: h.type, kind: 'dot', by: h.by, fixed: true });
@@ -505,7 +505,8 @@ export class Sim {
 
   heal(src: Unit | null, tgt: Unit, amount: number, by = 'ability', flat = false): number {
     if (!tgt.alive || !(amount > 0)) return 0;
-    let a = amount * (1 + tgt.s.received) * (1 - tgt.statusValue('wound')) * (1 - this.antiHeal);
+    // Wound and the bonuses to healing received add up, as in the recordings.
+    let a = amount * (1 + tgt.s.received - tgt.statusValue('wound')) * (1 - this.antiHeal);
     if (!flat && src) a *= 1 + src.s.support;
     const real = Math.min(a, Math.max(0, tgt.maxHp - tgt.hp));
     tgt.hp += real;
