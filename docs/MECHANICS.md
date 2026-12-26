@@ -222,7 +222,7 @@ They also show details of abilities that no text mentions:
 
 Other games of the same broadcast were used to compare the time between two casts. Draven casts every 5.5 seconds with a Spear of Shojin and every 5.47 in the simulator, Renata Glasc every 6.8 seconds in both, and Ahri every 2.9 and 3.0. Kai'Sa casts after every third attack in both. Senna and Lucian cast every 4.0 seconds in both, which is as long as three attacks. Their casts, like those of Jax and Jinx, were shortened or lengthened until the intervals agreed.
 
-Every fight of that game against another player from round 4-3 to 5-6 is rebuilt here, with the champions, stars, items, hexes and augments in the picture. The links open the boards in the simulator.
+Every fight of that game against another player from round 4-3 to 5-6 is rebuilt here, with the champions, stars, items, hexes and augments in the picture. The links open the boards in the simulator, and the simulated values are averages of 1000 fights.
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
@@ -231,21 +231,23 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 | [4-6][r4-6] | lost               |             0% |               22 s |           22.1 s |
 | [5-1][r5-1] | lost               |            32% |               26 s |           26.3 s |
 | [5-2][r5-2] | won                |           100% |             24.4 s |           23.9 s |
-| [5-3][r5-3] | won                |            95% |             24.5 s |           24.5 s |
+| [5-3][r5-3] | won                |            95% |             24.5 s |           24.4 s |
 | [5-5][r5-5] | won                |           100% |             22.5 s |           21.9 s |
 | [5-6][r5-6] | lost               |            51% |               26 s |           28.2 s |
 
 The side that won is the clear favorite in seven of the eight fights, though boxbox still wins a third of the simulations of round 5-1. Round 5-6 is even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
-Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, Tango and Kai'Sa's mana were corrected with them, which moved the length of the first two from 17.0 and 20.0 seconds to the ones below.
+Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, Tango and Kai'Sa's mana were corrected with them, which moved the length of the first two from 17.8 and 21.1 seconds to the ones below.
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [5-3][n5-3] | lost               |             2% |             22.5 s |           21.5 s |
-| [5-6][n5-6] | lost               |            23% |             24.5 s |           24.7 s |
-| [6-3][n6-3] | lost               |           100% |             23.6 s |           21.6 s |
+| [5-3][n5-3] | lost               |             2% |             22.5 s |           20.6 s |
+| [5-6][n5-6] | lost               |            28% |             24.5 s |           24.7 s |
+| [6-3][n6-3] | lost               |           100% |             23.6 s |           21.8 s |
 
 The third one is wrong. The augments of that opponent were never shown, so the board has none, and their Graves and Evelynn hardly lose health in the game. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
+
+The damage of the opponents in round 5-6 of that game does not fit yet. They deal about as much in total, 38,500 in the game and 39,400 here, but Locke deals 4,430 in the game and about 7,900 here, and Bard 9,725 and about 6,000. The reason is not known.
 
 ## How much the estimates matter
 
