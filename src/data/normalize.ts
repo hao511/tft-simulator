@@ -85,9 +85,23 @@ function calcs(raw: Raw): Calcs {
       if (t.postAdd) term.post = t.postAdd;
       terms.push(term);
     }
+    restoreSign(terms);
     if (terms.length) out[key.replace(PREFIX, '')] = terms;
   }
   return out;
+}
+
+/**
+ * The export leaves out the sign of flat terms that come from a row. Mostly it does not matter, since the texts say
+ * whether to show the share or the rest. In a share that ability power brings closer to 100%, x AP / (1 + x AP - x),
+ * it does: with a plus, Vayne would have 22% instead of the 40% in her tooltip.
+ */
+function restoreSign(terms: CalcTerm[]): void {
+  if (!terms.some((t) => t.op === 'add' && !t.row && !t.by && t.k?.every((k) => k === 1))) return;
+  for (const t of terms) {
+    if (t.op !== 'add' || !t.row || t.by || !t.k) continue;
+    if (terms.some((x) => x.op === 'add' && x.by && x.row === t.row)) t.k = t.k.map((k) => -Math.abs(k));
+  }
 }
 
 function ability(en: Raw, zh: Raw, table: Raw, calcSrc: Raw): AbilityDef {
@@ -385,6 +399,7 @@ export function applyRowOverride(unit: UnitDef, row: string, to: number[], sourc
   unit.ability.rows[row] = compactRow(values.map((v, i) => [i + 1, v]));
   for (const terms of Object.values(unit.ability.calcs)) {
     for (const t of terms) if (t.row === row) t.k = values;
+    restoreSign(terms);
   }
   return { id: unit.id, row, from: before, to: values, source };
 }

@@ -232,7 +232,7 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 | [5-1][r5-1] | lost               |            32% |               26 s |           26.3 s |
 | [5-2][r5-2] | won                |           100% |             24.4 s |           23.9 s |
 | [5-3][r5-3] | won                |            95% |             24.5 s |           24.4 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           21.9 s |
+| [5-5][r5-5] | won                |           100% |             22.5 s |           22.2 s |
 | [5-6][r5-6] | lost               |            51% |               26 s |           28.2 s |
 
 The side that won is the clear favorite in seven of the eight fights, though boxbox still wins a third of the simulations of round 5-1. Round 5-6 is even. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.

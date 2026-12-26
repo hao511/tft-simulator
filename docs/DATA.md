@@ -19,7 +19,7 @@ All of them are public and need no key. Please keep the number of requests low: 
 `fetchLive` in `src/data/live.ts` runs the same steps in the browser and in the update script:
 
 1. Find the live set from the champion ids of the newest Data Dragon release.
-2. Download the export in both languages and bring it into the format of `src/data/types.ts` (`normalize.ts`).
+2. Download the export in both languages and bring it into the format of `src/data/types.ts` (`normalize.ts`). The export leaves out the minus sign of some terms. It is put back in formulas that would give a wrong share without it, such as the one for Vayne's tumble.
 3. Fill in what the export lacks, such as the health of some champions or breakpoints that are set by game code.
 4. Compare every number in ability breakdowns and descriptions with DAK.GG. What differs is a **mid-patch change** and becomes a `hotfix` of the snapshot. Changes that look implausible, such as a number that suddenly triples, are logged and ignored.
 5. Apply the hand-made corrections from `public/data/overrides.json`.

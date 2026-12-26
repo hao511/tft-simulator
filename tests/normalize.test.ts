@@ -120,6 +120,32 @@ describe('normalizing the export', () => {
     expect(u.variants.DA_Hero19_Alt?.stats).toMatchObject({ range: 1, hp: [900, 1620, 2916, 5249] });
   });
 
+  it('restores the sign that the export leaves out of a share', () => {
+    const share = (row: string, value: number) => ({ op: 'add', type: 'flat', values: Array(4).fill(value), row });
+    const withPower = {
+      op: 'add',
+      type: 'scaled',
+      scaling: 'TFTCalculationAttributes.AbilityPower',
+      coefficient: Array(4).fill(0.4),
+      row: 'Tumble',
+    };
+    const one = { op: 'add', type: 'flat', values: [1, 1, 1, 1] };
+    const en = raw();
+    Object.assign(en.units[0]!, {
+      curveTable: { Tumble: [[1, 0.4]] },
+      attributeCalcs: {
+        'TFTCalculationAttributes.GenericCalc2': { terms: [one, withPower, share('Tumble', 0.4)] },
+        'TFTCalculationAttributes.GenericCalc3': { terms: [one, share('Tumble', 0.4)] },
+      },
+    });
+    const unit = normalize({ en, zh: en, ddragonVersion: '16.24.1' }).units[0]!;
+    const flat = (name: string) => unit.ability.calcs[name]!.at(-1)!.k![0];
+    expect(flat('GenericCalc2')).toBe(-0.4);
+    expect(flat('GenericCalc3')).toBe(0.4);
+    applyRowOverride(unit, 'Tumble', [0.5], 'patch notes');
+    expect(flat('GenericCalc2')).toBe(-0.5);
+  });
+
   it('reads role rules from their descriptions', () => {
     const { roles } = normalized();
     expect(roles.Tank).toMatchObject({ attackMana: 5, damageMana: true, taunting: true });

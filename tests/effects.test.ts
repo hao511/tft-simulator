@@ -354,7 +354,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     hit('attack');
     // Ezreal stands on the hex next to her.
     expect(at(vayne)).toEqual([7, 2]);
-    expect(vayne.durabilityKeep).toBeCloseTo(1 - 0.4 / 1.8);
+    expect(vayne.durabilityKeep).toBeCloseTo(1 - 0.4);
     sim.run(1);
     hit('attack');
     expect(at(vayne)).toEqual([7, 2]);
