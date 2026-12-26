@@ -107,10 +107,17 @@ export const cost5: Record<string, Kit> = {
       );
       sim.dash(u, landing ?? u.cell, { speed });
       if (u.casts % u.row('NumCastsForMegaCast') === 0) {
-        sim.after(0.6, () => {
+        // The fire starts next to her a second after the ride, spreads over the paint and takes it away.
+        u.busyUntil = sim.t + 2.2;
+        sim.after(1.65, () => {
+          const at = { ...u.pos };
+          const burnt = [...cells];
+          cells.clear();
           for (const x of sim.foes(u)) {
-            if (x.vars[paint] || cells.has(x.cell)) physical(u, x, 'PhysicalDamageCalc3');
+            if (!x.vars[paint] && !burnt.includes(x.cell)) continue;
+            sim.after(gap(at, x.pos) / speed, () => void physical(u, x, 'PhysicalDamageCalc3'));
           }
+          for (const x of u.team.foe.units) x.vars[paint] = 0;
         });
       }
     },

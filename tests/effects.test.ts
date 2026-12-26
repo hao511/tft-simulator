@@ -272,6 +272,27 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       for (let i = 1; i < list.length; i++) expect(list[i]! - list[i - 1]!).toBeGreaterThan(0.99);
   });
 
+  it("Akali's third ride sets the paint on fire, which spreads from her and takes the paint away", () => {
+    const foes = [2, 3, 4].map((col) => placed('DA_TrainingDummy', 0, col));
+    const { sim, units, foes: dummies } = start([placed('DA_AkaliKDA19', 3, 3)], {}, foes);
+    const akali = units[0]!;
+    const hits: number[] = [];
+    const rides: number[] = [];
+    akali.on('deal', (h) => void (h.by === 'ability' && hits.push(sim.t)));
+    akali.on('castStart', () => void rides.push(sim.t));
+    while (rides.length < 3) {
+      akali.mana = akali.maxMana;
+      sim.step();
+    }
+    const from = rides[2]!;
+    sim.run(from + 1.8);
+    hits.length = 0;
+    sim.run(from + 3);
+    expect(hits).toHaveLength(dummies.length);
+    expect(hits.at(-1)! - hits[0]!).toBeGreaterThan(0.05);
+    expect(dummies.every((x) => !x.vars[`paint${akali.id}`])).toBe(true);
+  });
+
   it('Nidalee pounces four times, and leaps to a corner to heal once she has lost half her health', () => {
     const foes = [2, 3, 4].map((col) => placed('DA_TrainingDummy', 0, col));
     const { sim, units } = start([placed('DA_Nidalee19', 3, 3)], {}, foes);
