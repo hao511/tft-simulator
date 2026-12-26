@@ -276,7 +276,7 @@ Three fights from the end of [another game][vod2] of boxbox were not looked at b
 
 The third one is wrong, and the difference lies in the first eight seconds. Continued from the positions, targets, health and mana that the game shows then, boxbox loses 91% of about 1200 simulations. Until then mostly Braum differs: he has 29% of his health left in the game, and about 53% in 165 simulated fights that begin like it. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
 
-The opponents in round 5-6 of that game deal 38,500 damage in the game and 39,100 here: Kayle 11,900 and 11,100, Bard 9,700 and 8,300, Locke 4,400 and 6,600. In the game Locke goes for Draven first and dies after 8.6 seconds and three casts. In the simulated fights that begin like this he deals 5,200.
+The opponents in round 5-6 of that game deal 38,500 damage in the game and 39,300 here: Kayle 11,900 and 12,400, Bard 9,700 and 8,000, Locke 4,400 and 6,400. In the game Locke goes for Draven first and dies after 8.6 seconds and three casts. In the simulated fights that begin like this he deals 5,100.
 
 ### Cast times
 

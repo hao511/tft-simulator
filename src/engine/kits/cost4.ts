@@ -1,4 +1,4 @@
-import { direction, distance, distanceToRay, gap, type Point, pointOf, rowOf, span } from '../hex.ts';
+import { direction, distance, distanceToRay, gap, type Point, pointOf, ROWS, rowOf, span } from '../hex.ts';
 import type { Kit } from '../script.ts';
 import type { AttackEvent, Unit } from '../unit.ts';
 import { cellBehind } from './cost3.ts';
@@ -141,7 +141,7 @@ export const cost4: Record<string, Kit> = {
       for (const c of [home, ...sim.freeCells()]) {
         if (distance(home, c) > u.row('MaximumHexMove')) continue;
         // Of the hexes with the best line she took the rearmost in all eight casts with a choice.
-        const back = u.team.id === 0 ? rowOf(c) : 7 - rowOf(c);
+        const back = u.team.id === 0 ? rowOf(c) : ROWS - 1 - rowOf(c);
         const place = back / 100 + Math.min(...foes.map((x) => distance(c, x.cell))) / 10000;
         for (const aim of foes) {
           const score = blast(pointOf(c), aim).length + place;
