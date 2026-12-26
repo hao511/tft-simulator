@@ -32,6 +32,8 @@ export interface Hit {
   pen: number;
   /** Comes from something that stays on the board, not from a projectile. */
   lingering: boolean;
+  /** Radiates from the champion, so that R&B does not count it as damage of an ability. */
+  aura: boolean;
   /** What remains after extra durability for this hit (multiply into it). */
   keep: number;
   /** Somebody else takes a share of this hit instead. */

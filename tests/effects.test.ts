@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardCell, cellAt, colOf, distance, gap, MIDDLE, rowOf } from '../src/engine/hex.ts';
+import { boardCell, cellAt, colOf, distance, gap, MIDDLE, pointOf, rowOf } from '../src/engine/hex.ts';
 import { fight } from '../src/engine/results.ts';
 import type { TeamSetup, UnitSetup } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
@@ -451,6 +451,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     ['DA_Alune19', 1.35],
     ['DA_Aurora19', 2.05],
     ['DA_Mel19', 2.1],
+    ['DA_Locke19', 1.85],
     ['DA_Thresh19', 3.7],
     ['DA_Yorick19', 2.71],
     ['DA_Yuumi19', 1],
@@ -883,6 +884,61 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(dashes).toBeGreaterThan(2);
   });
 
+  it('Olaf lies on the ground while he comes back, and bleeds two seconds after his death', () => {
+    const foe = [placed('DA_TrainingDummy', 0, 3), placed('DA_Lucian19', 3, 3)];
+    const { sim, units, foes } = start([placed('DA_Olaf19', 0, 3), placed('DA_TrainingDummy', 3, 0)], {}, foe);
+    const olaf = units[0]!;
+    const lucian = foes.find((x) => x.def.id === 'DA_Lucian19')!;
+    sim.run(1);
+    expect(lucian.target).toBe(olaf);
+    sim.cc(null, lucian, 'disarm', 10);
+    const attacks: number[] = [];
+    const bleeds: number[] = [];
+    const died = sim.t;
+    olaf.on('attack', () => attacks.push(sim.t - died));
+    sim.damage({ src: lucian, tgt: olaf, amount: 9999, type: 'true', kind: 'proc' });
+    while (sim.t < died + 3.2) {
+      const before = olaf.hp;
+      sim.step();
+      if (sim.t < died + 0.75) expect(lucian.target).not.toBe(olaf);
+      if (sim.t > died + 0.82 && olaf.hp < before) {
+        bleeds.push(sim.t - died);
+        expect(before - olaf.hp).toBeCloseTo(olaf.maxHp * 0.11, 0);
+      }
+    }
+    expect(attacks[0]).toBeGreaterThan(0.8);
+    expect(bleeds).toHaveLength(3);
+    for (const [i, t] of bleeds.entries()) expect(Math.abs(t - 2 - i / 2)).toBeLessThan(0.06);
+  });
+
+  it('Swain deals the whole amount every half second from the moment he transforms, and more with each cast', () => {
+    // As read in rounds 5-3 and 5-6 of the second game, where the enemies had R&B: 30 and 32 against 60 and 50
+    // magic resist.
+    const foe = [placed('DA_TrainingDummy', 0, 3, { star: 3 }), placed('DA_Mel19', 3, 0)];
+    const { sim, units, foes } = start([placed('DA_Swain19', 0, 3, { star: 3 })], {}, foe);
+    const swain = units[0]!;
+    const dummy = foes[0]!;
+    const casts: number[] = [];
+    const ticks: { at: number; amount: number; taken: number }[] = [];
+    swain.on('castStart', () => casts.push(sim.t));
+    swain.on('dealt', (h) => {
+      if (h.by === 'ability' && h.tgt === dummy) ticks.push({ at: sim.t, amount: h.amount, taken: h.dealt / h.pre });
+    });
+    swain.mana = swain.maxMana;
+    sim.run(4);
+    swain.mana = swain.maxMana;
+    sim.run(8);
+    expect(casts).toHaveLength(2);
+    const first = ticks.filter((h) => h.at < casts[1]!);
+    expect(Math.abs(first[0]!.at - casts[0]! - 0.65)).toBeLessThan(0.08);
+    for (const [i, h] of first.entries()) {
+      expect(h.amount).toBeCloseTo(48);
+      expect(h.taken).toBeCloseTo(100 / (100 + dummy.mr));
+      if (i) expect(h.at - first[i - 1]!.at).toBeCloseTo(0.5, 1);
+    }
+    expect(ticks.at(-1)!.amount).toBeCloseTo(60);
+  });
+
   it("K'Sante taunts everybody who can attack him from where they stand", () => {
     // From round 5-5 of the broadcast, turned around: ranged champions in the back row were taunted as well.
     const foe = [
@@ -1026,20 +1082,39 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
   });
 
   it('Locke throws three nails a third of a second apart and strikes after he has landed', () => {
-    const { sim, units } = start([placed('DA_Locke19', 3, 3)]);
+    // The nails need a third of a second for the four hexes to the target.
+    const { sim, units } = start([placed('DA_Locke19', 0, 3)], {}, [placed('DA_TrainingDummy', 3, 3)]);
     const [locke] = units as [Unit];
+    sim.cc(null, locke, 'root', 10);
     let begin = 0;
     const hits: number[] = [];
     locke.on('castStart', () => {
       begin ||= sim.t;
     });
     locke.on('dealt', (h) => {
-      if (begin && h.kind === 'ability' && sim.t < begin + 1.9) hits.push(sim.t - begin);
+      if (begin && h.kind === 'ability') hits.push(sim.t - begin);
     });
-    while (!begin || sim.t < begin + 1.9) sim.step();
-    const times = [...new Set(hits.map((t) => Math.round(t * 100) / 100))];
-    expect(times).toHaveLength(4);
-    for (const [i, t] of [0.8, 1.13, 1.47, 1.77].entries()) expect(Math.abs(times[i]! - t)).toBeLessThan(0.06);
+    sim.gainMana(locke, 25);
+    while (!begin || sim.t < begin + 1.8) sim.step();
+    const reach = gap(pointOf(boardCell(0, 0, 3)), sim.teams[1].units[0]!.pos);
+    expect(hits).toHaveLength(4);
+    const nail = 0.35 + reach / 11;
+    for (const [i, t] of [nail, nail + 0.33, nail + 0.67, 1.7].entries()) {
+      expect(Math.abs(hits[i]! - t)).toBeLessThan(0.08);
+    }
+  });
+
+  it('Locke appears behind his target', () => {
+    // As in round 5-6 of the second game, where he goes past Draven and from there past Twisted Fate.
+    const { sim, units, foes } = start([placed('DA_Locke19', 0, 3)], {}, [placed('DA_TrainingDummy', 3, 3)]);
+    const [locke] = units as [Unit];
+    const dummy = foes[0]!;
+    const from = locke.cell;
+    sim.cc(null, locke, 'root', 10);
+    sim.gainMana(locke, 25);
+    while (locke.cell === from && sim.t < 5) sim.step();
+    expect(distance(locke.cell, dummy.cell)).toBe(1);
+    expect(gap(pointOf(from), locke.pos)).toBeGreaterThan(gap(pointOf(from), dummy.pos));
   });
 
   it('Tango speeds up Twisted Fate and the closest ally, and both burn', () => {

@@ -1,6 +1,7 @@
 import { direction, distance, distanceToRay, gap, type Point, pointOf, span } from '../hex.ts';
 import type { Kit } from '../script.ts';
 import type { AttackEvent, Unit } from '../unit.ts';
+import { cellBehind } from './cost3.ts';
 import {
   around,
   beam,
@@ -46,6 +47,9 @@ const keepAim = (u: Unit, t: Unit | null): Unit | null => (t?.targetable ? t : (
 
 /** Seconds from the heal of Thresh to the marks on the enemies he drains, in three casts of patch 19.2b. */
 const DRAIN_DELAY = 0.5;
+
+/** Hex widths per second of Locke's nails: they need a third of a second for four hexes. */
+const NAIL_SPEED = 11;
 
 export const cost4: Record<string, Kit> = {
   DA_19_Ahri: {
@@ -379,10 +383,11 @@ export const cost4: Record<string, Kit> = {
 
   DA_Locke19: {
     castRange: 4,
-    // In four casts of patch 19.2b the nails hit 0.33 s apart. He lands right after the third, and the
-    // final damage follows a quarter of a second later.
-    windup: 0.8,
-    time: 1.7,
+    // In five casts in two broadcasts of patch 19.2b he appears behind his target 1.35 s after the start. In four of
+    // them he strikes it after 1.7 s. The nails were read twice: the first leaves after 0.35 s, the others a third of
+    // a second apart.
+    windup: 0.35,
+    time: 1.85,
     init(u) {
       const mark = `nail${u.id}`;
       u.on('deal', (h) => {
@@ -399,24 +404,26 @@ export const cost4: Record<string, Kit> = {
       if (!aim) return;
       if (u.hasRow('Heal')) heal(u, 'HealthCalc1');
       const from = { ...u.pos };
+      const strike = (x: Unit) => {
+        if (!x.targetable) return;
+        magic(u, x);
+        x.vars[mark] = (x.vars[mark] ?? 0) + 1;
+      };
       for (let i = 0; i < 3; i++) {
         sim.after(i / 3, () => {
-          beam(u, from, aim.pos, 0.15, 0.2);
+          if (!u.alive) return;
+          beam(u, from, aim.pos, 0.15, gap(from, aim.pos) / NAIL_SPEED);
           const hits = new Set([...sim.foesInLine(u, from, aim.pos, gap(from, aim.pos) + 0.3), aim]);
-          for (const x of hits) {
-            if (!x.targetable) continue;
-            magic(u, x);
-            x.vars[mark] = (x.vars[mark] ?? 0) + 1;
-          }
+          for (const x of hits) sim.after(gap(from, x.pos) / NAIL_SPEED, () => strike(x));
         });
       }
-      sim.after(0.72, () => {
+      sim.after(1, () => {
         if (!u.alive) return;
         const x = keepAim(u, aim);
         if (!x) return;
-        sim.teleport(u, sim.freeCell(x.cell, u.pos));
+        sim.teleport(u, cellBehind(u, x));
         u.target = x;
-        sim.after(0.25, () => {
+        sim.after(0.35, () => {
           if (u.alive && x.targetable) magic(u, x, 'MagicDamageCalc3');
         });
       });

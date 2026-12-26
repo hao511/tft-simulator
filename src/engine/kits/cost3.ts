@@ -381,14 +381,15 @@ export const cost3: Record<string, Kit> = {
       }
       u.vars.demon = 1;
       u.add({ hp: u.calc('HealthCalc1') });
-      const tick = u.row('HealAndDamageTickRate', 0.5);
+      // The text says every second. But in three rounds of patch 19.2b the enemies next to him took the whole amount
+      // every half second. In two of them the first time could be read, as he transformed, and R&B did not lower it.
       u.sim.every(
-        tick,
+        u.row('HealAndDamageTickRate', 0.5),
         () => {
           const amount = u.calc('MagicDamageCalc1') + u.calc('MagicDamageCalc2') * (u.vars.demon! - 1);
-          for (const x of u.sim.foesNear(u, u.cell, 1)) magic(u, x, amount * tick);
+          for (const x of u.sim.foesNear(u, u.cell, 1)) magic(u, x, amount, { aura: true });
         },
-        { owner: u },
+        { owner: u, first: 0 },
       );
     },
   },

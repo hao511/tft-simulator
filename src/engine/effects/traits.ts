@@ -694,7 +694,7 @@ const bands: Record<string, TraitScript> = {
     apply({ trait, sim, allies, tier, holders, row }) {
       for (const u of allies) {
         u.on('take', (h) => {
-          if (h.kind === 'ability') h.keep *= 1 - row('AbilityDamageBlocked');
+          if (h.kind === 'ability' && !h.aura) h.keep *= 1 - row('AbilityDamageBlocked');
         });
       }
       const mel = holders.find((u) => u.baseId === 'DA_Mel19' && isStrongest(u));

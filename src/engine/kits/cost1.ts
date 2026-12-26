@@ -258,25 +258,28 @@ export const cost1: Record<string, Kit> = {
       u.on('dying', () => {
         if (u.vars.berserk) return false;
         u.vars.berserk = 1;
+        // In 16 revivals in broadcasts of patch 19.2b he lies on the ground while his health returns in nine steps,
+        // and enemies go for somebody else. In 11 of them he begins to bleed two seconds after his death.
         const { sim } = u;
+        const steps = 9;
         const time = u.row('ReviveHealOverTimeDuration');
-        u.hp = 1;
-        sim.cleanse(u);
-        u.setStatus('invulnerable', 1, time, u);
-        u.add({ as: u.row('BonusAS') });
-        const refill = () => {
-          u.hp = Math.min(u.maxHp, u.hp + (u.maxHp * 0.1) / time);
-        };
-        sim.every(0.1, refill, { owner: u, times: Math.round(time / 0.1) });
         const tick = u.row('HealthDrainTickRate');
-        sim.every(
-          tick,
-          () => {
-            u.hp -= u.maxHp * u.row('HealthDrainPercent') * tick;
-            if (u.hp <= 0) sim.kill(u);
-          },
-          { owner: u, first: time + tick },
-        );
+        const bleed = Math.ceil((time + u.row('HealthDrainTimer')) / tick) * tick;
+        u.hp = 1;
+        u.windingUp = false;
+        u.busyUntil = sim.t + time;
+        u.add({ as: u.row('BonusAS') });
+        sim.cleanse(u);
+        sim.vanish(u, time);
+        const refill = () => {
+          u.hp = Math.min(u.maxHp, u.hp + u.maxHp / steps);
+        };
+        const drain = () => {
+          u.hp -= u.maxHp * u.row('HealthDrainPercent') * tick;
+          if (u.hp <= 0) sim.kill(u);
+        };
+        sim.every(time / (steps - 1), refill, { owner: u, first: 0, times: steps });
+        sim.every(tick, drain, { owner: u, first: bleed });
         return true;
       });
     },

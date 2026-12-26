@@ -74,6 +74,8 @@ export interface DamageInput {
   fixed?: boolean;
   /** Comes from something that stays on the board, not from a projectile. */
   lingering?: boolean;
+  /** Radiates from the champion, so that R&B does not count it as damage of an ability. */
+  aura?: boolean;
 }
 
 export interface SummonInput {
@@ -368,6 +370,7 @@ export class Sim {
       critBonus: o.critBonus ?? 0,
       pen: o.pen ?? 0,
       lingering: o.lingering ?? false,
+      aura: o.aura ?? false,
       keep: 1,
       redirect: null,
       raw: 0,
@@ -557,6 +560,7 @@ export class Sim {
       critBonus: 0,
       pen: 0,
       lingering: false,
+      aura: false,
       keep: 1,
       redirect: null,
       raw: amount,
