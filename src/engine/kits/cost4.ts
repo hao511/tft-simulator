@@ -271,7 +271,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Jinx19: {
-    time: 2,
+    // Four casts in patch 19.2b come 6.7, 5.5 and 5.3 s apart, half a second more than with 2 s.
+    time: 2.4,
     windup: 0.4,
     cast(u, t) {
       const { sim } = u;

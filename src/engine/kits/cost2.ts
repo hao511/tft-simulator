@@ -210,7 +210,9 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Jax19: {
-    ...QUICK,
+    // 60 casts in eight fights of patch 19.2b.
+    windup: 0.2,
+    time: 0.6,
     cast(u, t) {
       u.add({ as: u.row('ASonCast') });
       if (!t) return;
