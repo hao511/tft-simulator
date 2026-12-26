@@ -211,6 +211,8 @@ export const cost3: Record<string, Kit> = {
 
   DA_Kaisa19: {
     ...INSTANT,
+    // Her bar is empty after each of ten casts in two fights of patch 19.2b, although a tenth of it was left over.
+    overflow: false,
     init(u) {
       u.on('attack', (e) => {
         if (u.attacks % u.row('NumAttacksForMissiles') !== 0) return;

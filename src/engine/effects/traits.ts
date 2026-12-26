@@ -1007,10 +1007,13 @@ const solo: Record<string, TraitScript> = {
           allies.filter((x) => x !== u && !holders.includes(x)),
         )[0];
         if (!partner) continue;
-        partner.add({ as: row('TraitAttackSpeed') });
-        partner.on('dealt', (h) => {
-          sim.burn(partner, h.tgt, row('BurnPercent') / 100, row('WoundPercent') / 100, row('Duration'));
-        });
+        // The English text says "they". In two fights of patch 19.2b both of them glow, and he attacks 15% faster.
+        for (const x of [u, partner]) {
+          x.add({ as: row('TraitAttackSpeed') });
+          x.on('dealt', (h) => {
+            sim.burn(x, h.tgt, row('BurnPercent') / 100, row('WoundPercent') / 100, row('Duration'));
+          });
+        }
       }
     },
   },

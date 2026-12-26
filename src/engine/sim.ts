@@ -936,7 +936,7 @@ export class Sim {
     const { kit } = u;
     const windup = pickNumber(u, kit.windup, RULES.castWindup);
     const cost = u.maxMana;
-    if (!free) u.mana = Math.max(0, u.mana - cost);
+    if (!free) u.mana = kit.overflow === false ? 0 : Math.max(0, u.mana - cost);
     u.casts++;
     u.tally.casts++;
     const time = Math.max(windup, pickNumber(u, kit.time, RULES.castTime));

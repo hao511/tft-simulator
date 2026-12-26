@@ -52,6 +52,7 @@ An attack has a windup, then the hit or projectile is released, then the cycle c
 
 - A champion casts as soon as it has enough mana, its current target is in range and it is not busy. The next attack starts right after the cast.
 - Mana above the maximum is kept for the next cast, but only from the gain that fills the bar, and never from damage taken ([14.15]). A full bar gains nothing. The [broadcast][vod] agrees: after four casts of one Yone 13%, 21%, 2% and 11% of a bar are left, and this rule gives 12%, 20%, 0% and 12%.
+- **Kai'Sa** is the exception: ten casts in three fights left nothing in her bar, although some mana was above the maximum.
 - No mana is gained during a cast ([wiki][mana]). The wiki also names a minimum of one second, but in the broadcast Jax gains mana again 0.2 to 0.5 s after he starts to cast.
 - **Mana lock.** Riot does not list which abilities keep the bar empty after the cast. These do in recordings, or are listed by [TFTraits][casts]:
   - A shield from the champion's own ability, until it breaks or ends ([14.15]). For Shyvana this takes 4.1 to 4.6 s when nobody breaks it, and 1.5 to 2.6 s when somebody does.
@@ -201,6 +202,8 @@ They also show details of abilities that no text mentions:
 - **Illbeats** shows 13% health and 24% Attack Damage for 8 decibels, as in the table that the community measured.
 - **Rakan**'s clones have half of his health, his items and their own mana. They fight and cast on after he dies.
 - **Collab** champions are inspired once per fight each: the counter of the trait went up by exactly the number of members per fight, seven after fights with four and three of them and six after two fights with three, twice.
+- **Twisted Fate** gets the Attack Speed and the Burn of Tango as well, not only his partner. The Chinese text names just the ally, the English one says "they". In three fights both glow, and he attacks every 1.05 to 1.1 seconds, which needs the 15%.
+- **Qiyana** hits 0.65 seconds after her mana is spent and attacks again after 0.7 to 1.25 seconds. Two casts show it.
 - **Bard** gains extra mana from attacks only while he holds his horn. His wave is 2.3 hexes wide and crosses about 4.5 hexes per second.
 - **Locke** throws his three nails a third of a second apart, is gone right after the last one lands and deals the final damage a quarter of a second after he appears. Four casts in two fights show it.
 - **Vi** stands behind her fists until the last slam. The first one lands 0.8 seconds after her mana is spent, the others 0.38 seconds apart. With EDM she attacks again after 3.5 to 3.8 seconds, in four casts from three fights.
@@ -230,15 +233,15 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 
 The side that won is the clear favorite in six of the eight fights and a slight one in round 5-1. In round 5-6 the side that lost is slightly ahead. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
-Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. Only the timing of Locke and Bard was measured in them, which moved the length of the first two from 17.0 and 20.0 seconds to the ones below.
+Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, Tango and Kai'Sa's mana were corrected with them, which moved the length of the first two from 17.0 and 20.0 seconds to the ones below.
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [5-3][n5-3] | lost               |             4% |             22.5 s |           21.5 s |
-| [5-6][n5-6] | lost               |            24% |             24.5 s |           24.4 s |
-| [6-3][n6-3] | lost               |           100% |             23.6 s |           21.4 s |
+| [5-3][n5-3] | lost               |             2% |             22.5 s |           21.4 s |
+| [5-6][n5-6] | lost               |            24% |             24.5 s |           24.3 s |
+| [6-3][n6-3] | lost               |           100% |             23.6 s |           21.7 s |
 
-The third one is wrong. The augments of that opponent were never shown, so the board has none, and their Graves and Evelynn hardly lose health in the game. boxbox's own side is right as far as it can be checked: Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
+The third one is wrong. The augments of that opponent were never shown, so the board has none, and their Graves and Evelynn hardly lose health in the game. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
 
 ## How much the estimates matter
 

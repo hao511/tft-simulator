@@ -16,7 +16,6 @@ import {
   pulse,
   QUICK,
   ring,
-  SLOW,
   safeCell,
   shield,
   stacksParam,
@@ -344,7 +343,9 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Qiyana19: {
-    ...SLOW,
+    // Two casts in patch 19.2b: the hit comes 0.65 s after her mana is spent, the next attack after 0.7 and 1.25 s.
+    windup: 0.6,
+    time: 0.8,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;

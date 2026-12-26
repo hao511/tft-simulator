@@ -478,6 +478,34 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     for (const [i, t] of [0.55, 0.88, 1.22, 1.52].entries()) expect(Math.abs(times[i]! - t)).toBeLessThan(0.06);
   });
 
+  it('Tango speeds up Twisted Fate and the closest ally, and both burn', () => {
+    const { sim, units } = start([
+      placed('DA_TwistedFate19', 3, 0),
+      placed('DA_Kaisa19', 3, 1),
+      placed('DA_Draven19', 3, 4),
+    ]);
+    const [fate, kaisa, draven] = units as [Unit, Unit, Unit];
+    expect(fate.bonusAs).toBeCloseTo(0.15);
+    expect(kaisa.bonusAs).toBeCloseTo(0.15);
+    expect(draven.bonusAs).toBeCloseTo(0);
+    const burning = new Set<Unit>();
+    for (const u of [fate, kaisa]) u.on('dealt', (h) => h.tgt.has('burn') && burning.add(u));
+    sim.run(3);
+    expect(burning.size).toBe(2);
+  });
+
+  it("Kai'Sa casts after every third attack, even if mana is left over", () => {
+    const { sim, units } = start([placed('DA_Kaisa19', 3, 3, { star: 3 })]);
+    const [kaisa] = units as [Unit];
+    // The trait counts stars, so three of them already lower the cost.
+    expect(kaisa.maxMana).toBeLessThan(28);
+    const at: number[] = [];
+    kaisa.on('castStart', () => at.push(kaisa.attacks));
+    sim.run(12);
+    expect(at.length).toBeGreaterThan(2);
+    expect(at).toEqual(at.map((_, i) => 3 * (i + 1)));
+  });
+
   it('Bard gains extra mana from attacks only while he holds his horn', () => {
     const [without, holder] = holding('DA_Bard19', ['DA_Bard19_UniqueItem']);
     expect(without.attackMana).toBe(10);
