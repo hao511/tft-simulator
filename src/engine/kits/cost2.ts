@@ -1,4 +1,4 @@
-import { distance, gap, type Point, pointOf } from '../hex.ts';
+import { direction, distance, gap, type Point, pointOf } from '../hex.ts';
 import type { Kit } from '../script.ts';
 import type { Unit } from '../unit.ts';
 import {
@@ -366,7 +366,15 @@ export const cost2: Record<string, Kit> = {
       if (!t) return;
       const { sim } = u;
       const behind = u.row('WaveNumHexesBehindTarget');
-      const line = (from: Point) => sim.foesInLine(u, from, t.pos, gap(from, t.pos) + behind + 0.2);
+      // The wave hits enemies up to one hex beside its middle, but nobody beside or behind her.
+      const wave = (from: Point) => {
+        const dir = direction(from, t.pos);
+        const reach = gap(from, t.pos) + behind + 0.2;
+        return sim
+          .foesInLine(u, from, t.pos, reach, 1.1)
+          .map((x) => ({ x, way: (x.pos.x - from.x) * dir.x + (x.pos.y - from.y) * dir.y }))
+          .filter(({ way }) => way > 0.2 && way <= reach);
+      };
       const strike = () => {
         if (!u.alive) return;
         const colors = ['red', 'green', 'blue'] as const;
@@ -377,18 +385,21 @@ export const cost2: Record<string, Kit> = {
           u.stack += u.row('GoldAmount');
         }
         const mul = color === 'red' ? 1 + u.row('RedBonusDamagePercent') : 1;
-        beam(u, u.pos, toward(u.pos, t.pos, gap(u.pos, t.pos) + behind), 0.5, 0.35, 'physical');
-        let dealt = 0;
-        for (const x of line(u.pos)) {
-          dealt += physical(u, x, x === t ? 'PhysicalDamageCalc1' : 'PhysicalDamageCalc2', { mul }).dealt;
+        beam(u, u.pos, toward(u.pos, t.pos, gap(u.pos, t.pos) + behind), 0.85, 0.5, 'physical');
+        for (const { x, way } of wave(u.pos)) {
+          // It crosses 5.6 hexes per second.
+          sim.after(Math.max(0, way - 1) / 5.6, () => {
+            if (!x.targetable) return;
+            const { dealt } = physical(u, x, x === t ? 'PhysicalDamageCalc1' : 'PhysicalDamageCalc2', { mul });
+            if (color === 'green') heal(u, dealt * u.row('GreenHealPercent'));
+          });
         }
-        if (color === 'green') heal(u, dealt * u.row('GreenHealPercent'));
         if (color === 'blue') u.mana += u.row('BlueManaRefund');
       };
-      // In 8 of 19 casts she first dashed one or two hexes, often away from her target, to have more enemies in line.
+      // In 11 of 29 casts she first dashed one or two hexes, often away from her target, to hit more enemies.
       const spots = sim.freeCells().filter((c) => distance(u.cell, c) <= 2 && distance(t.cell, c) <= 2);
-      const spot = maxBy(spots, (c) => line(pointOf(c)).length - distance(u.cell, c) / 10);
-      if (spot === null || line(pointOf(spot)).length <= line(u.pos).length) {
+      const spot = maxBy(spots, (c) => wave(pointOf(c)).length - distance(u.cell, c) / 10);
+      if (spot === null || wave(pointOf(spot)).length <= wave(u.pos).length) {
         sim.after(0.45, strike);
         return;
       }

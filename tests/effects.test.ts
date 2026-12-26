@@ -752,23 +752,54 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     }
   });
 
-  it('Qiyana dashes first when that puts more enemies in line', () => {
-    // From where she stands only the target is in reach of her wave.
-    const foes = [placed('DA_TrainingDummy', 0, 3), placed('DA_TrainingDummy', 0, 4), placed('DA_TrainingDummy', 0, 5)];
-    const { sim, units } = start([placed('DA_Qiyana19', 0, 3)], {}, foes);
+  /** The first cast of a Qiyana in the front row: whom it hits, when, for how much, and if she dashed before. */
+  const wave = (foes: UnitSetup[], early?: (sim: Sim, foes: Unit[]) => void) => {
+    const { sim, units, foes: enemies } = start([placed('DA_Qiyana19', 0, 3)], {}, foes);
     const qiyana = units[0]!;
     qiyana.mana = qiyana.maxMana;
     const from = qiyana.cell;
+    const hits = new Map<Unit, { time: number; raw: number }>();
     let begin = -1;
-    const hits = new Map<Unit, number>();
+    let dashed = false;
     qiyana.on('castStart', () => {
-      if (begin < 0) begin = sim.t;
+      if (begin >= 0) return;
+      begin = sim.t;
+      sim.after(0.1, () => {
+        dashed = qiyana.cell !== from;
+        early?.(sim, enemies);
+      });
     });
-    qiyana.on('dealt', (h) => void (h.by === 'ability' && !hits.has(h.tgt) && hits.set(h.tgt, sim.t - begin)));
-    while (begin < 0 || sim.t < begin + 1.1) sim.step();
-    expect(qiyana.cell).not.toBe(from);
-    expect(hits.size).toBeGreaterThan(1);
-    for (const time of hits.values()) expect(Math.abs(time - 0.95)).toBeLessThan(0.06);
+    qiyana.on('dealt', (h) => {
+      if (h.by === 'ability' && !hits.has(h.tgt)) hits.set(h.tgt, { time: sim.t - begin, raw: h.raw });
+    });
+    while (begin < 0 || sim.t < begin + 1.5) sim.step();
+    return { hits, enemies, dashed };
+  };
+
+  it('Qiyana dashes first when her wave hits more enemies from there', () => {
+    // From where she stands the second dummy is too far beside the middle of the wave.
+    const { hits, enemies, dashed } = wave([placed('DA_TrainingDummy', 0, 3), placed('DA_TrainingDummy', 0, 1)]);
+    expect(dashed).toBe(true);
+    const [near, far] = enemies.map((x) => hits.get(x)!.time);
+    expect(near).toBeGreaterThan(0.94);
+    expect(near).toBeLessThan(1.15);
+    // The wave comes to the second one almost two hexes later.
+    expect(far! - near!).toBeCloseTo(0.33, 1);
+  });
+
+  it("Qiyana's wave hits the enemy next to her target for half, but nobody behind her", () => {
+    const spots = [
+      [0, 3],
+      [0, 4],
+      [3, 0],
+    ] as const;
+    const foes = spots.map(([row, col]) => placed('DA_TrainingDummy', row, col, { star: 3 }));
+    const { hits, enemies, dashed } = wave(foes, (sim, all) => sim.displace(all[2]!, boardCell(0, 1, 3), 50));
+    expect(dashed).toBe(false);
+    expect(hits.has(enemies[2]!)).toBe(false);
+    const [low, high] = [enemies[0]!, enemies[1]!].map((x) => hits.get(x)!.raw).sort((a, b) => a - b);
+    expect(low! / high!).toBeCloseTo(0.5, 5);
+    for (const { time } of hits.values()) expect(Math.abs(time - 0.45)).toBeLessThan(0.06);
   });
 
   it('the casts Pyke gets for weak enemies are free, but take as long as the others', () => {
