@@ -67,7 +67,7 @@ An attack has a windup, then the hit or projectile is released, then the cycle c
 For each hit, in this order:
 
 1. **Amount** from the ability's formula or the attack damage
-2. × (1 + all Damage Amp added up)
+2. Physical and magic damage: × (1 + all Damage Amp added up)
 3. × critical strike damage, if it is one
 4. × (1 − Weaken of the attacker), × overtime bonus, × (1 + Vulnerable of the target)
 5. A share that is redirected to somebody else is taken away here
@@ -75,21 +75,25 @@ For each hit, in this order:
 7. Physical and magic damage: × what each source of Durability lets through, then flat damage reduction
 8. Shields absorb first, the one that expires next before the others. The rest is lost health
 
-| Rule                                                                                                                  | Source                                                                       |
-| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Abilities can critically strike only with Precision. Each further source of Precision adds 10% critical strike damage | item text                                                                    |
-| Critical strike chance above 100% becomes critical strike damage at half the rate                                     | [13.23]                                                                      |
-| Sunder and Shred do not add up with themselves                                                                        | item texts of earlier sets. That the strongest one counts is an **estimate** |
-| True damage ignores armor, magic resist and Durability                                                                | **estimate** for Durability                                                  |
-| Omnivamp heals for a share of the damage after mitigation, but not of damage over time                                | tooltip, **estimate** for damage over time                                   |
-| Damage over time from abilities cannot critically strike or trigger on-hit effects                                    | **estimate**                                                                 |
-| Champions that hurt the victim within the last 3 seconds get a takedown                                               | **estimate**                                                                 |
+| Rule                                                                                                                  | Source                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Abilities can critically strike only with Precision. Each further source of Precision adds 10% critical strike damage | item text                                                                                                                    |
+| Critical strike chance above 100% becomes critical strike damage at half the rate                                     | [13.23]                                                                                                                      |
+| Sunder and Shred do not add up with themselves                                                                        | item texts of earlier sets. That the strongest one counts is an **estimate**                                                 |
+| True damage ignores armor, magic resist, Durability and Damage Amp                                                    | [wiki][true]; in the broadcast, Burn never showed more than its plain share of health, even with K'Sante's Damage Amp around |
+| Omnivamp heals for a share of the damage after mitigation, but not of damage over time                                | tooltip, **estimate** for damage over time                                                                                   |
+| Damage over time from abilities cannot critically strike or trigger on-hit effects                                    | **estimate**                                                                                                                 |
+| Champions that hurt the victim within the last 3 seconds get a takedown                                               | **estimate**                                                                                                                 |
 
 ## Healing, shields and Burn
 
 - Healing is multiplied by (1 + the target's bonus to healing received), (1 + the healer's bonus to healing provided) and (1 − Wound). Shields work the same but ignore Wound.
 - Burn deals a share of maximum health as true damage once per second. The champion that hurt the target last gets the credit.
 - Healing Orbs heal at once: the ally with the lowest share of health within 3 hexes of the fallen enemy, otherwise the closest one ([18.1]).
+
+## Voidspawn
+
+The data export does not have the Voidspawn of Zz'Rot Portal. Its health by stage (1000, 1500, 2000, 2500 and 3000 for stages 2 to 6) is from [14.6]. Its attack damage (80, 80, 120 and 180 for stages 2 to 5), attack speed (0.75), armor and magic resist (30) are from [14.7]. Later patch notes do not mention it, so it may have changed since.
 
 ## Status effects
 
@@ -139,12 +143,13 @@ The app marks these with a yellow dot. Numbers are official, but the listed deta
 | Ionic Spark                                                                                     | The prismatic form. That there are three waves, 1.5 seconds apart, is listed by [TFTraits][ionic], their damage of 700 and that they ignore half of the magic resist by the [notes][19.2]. How they "ramp up over combat" is not public, and no recording showed more than seven members: here they deal 50%, 100% and 150% of it to every enemy |
 | Heartsteel                                                                                      | The tour car arrives 2 seconds into the fight. Seven members gain 120% more of their bonuses, as the broadcast shows, while the tooltip promises 140%                                                                                                                                                                                            |
 | Aegis of Dawn and Dusk, Zz'Rot Portal, The Indomitable, Bard's Horn                             | Growth by stage, how enemies are pulled, or a cast without a combat effect                                                                                                                                                                                                                                                                       |
+| The hero augments of Annie, Elise, Kennen, Lillia, Renekton and Sett                            | Delays, paths or the choice of targets of the new ability                                                                                                                                                                                                                                                                                        |
 | Electrocharge                                                                                   | How far it reaches: 2 hexes                                                                                                                                                                                                                                                                                                                      |
 | Dummify                                                                                         | The health of the champions given up, unless it is entered: 8400, from three dummies in broadcasts of 19.2b. The dummy has 75% of it and gains 1150 for every stage since, as described; over the broadcast games it grew alike                                                                                                                  |
 | The Tower                                                                                       | Its health in stages 3 and 4. In broadcasts of 19.2b it had 400 in stage 2 and 1400 in stage 5, an eighth less than when it was last published ([17.3])                                                                                                                                                                                          |
 | Immortalized in Theater                                                                         | The health of the statue ([19.1])                                                                                                                                                                                                                                                                                                                |
 
-Effects that depend on earlier rounds, such as permanent stacks, start at a typical value and can be set in the app.
+Effects that depend on earlier rounds, such as permanent stacks or kills, count as 0 until they are entered in the app, so a board without them is weaker than in the game. Illbeats is an exception: an untouched mixer is filled channel by channel.
 
 ## Cross-checks
 
@@ -270,6 +275,9 @@ So a suggestion is an answer to one particular board and holds up well against t
 [wiki]: https://wiki.leagueoflegends.com/en-us/Teamfight_Tactics_(game)
 [13.22]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-13-22-notes/
 [13.23]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-13-23-notes/
+[14.6]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-6-notes/
+[14.7]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-7-notes/
+[true]: https://wiki.leagueoflegends.com/en-us/TFT:True_damage
 [14.8]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-8-notes/
 [14.15]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-15-notes/
 [15.4]: https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-15-4-notes/

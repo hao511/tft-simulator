@@ -1,12 +1,13 @@
 import type { GameData, UnitDef } from '../data/types.ts';
 
 /**
- * Units that appear in fights but are missing from the exported data. Health and damage by stage
- * are the last officially published numbers (patch 14.6 notes).
+ * Units that appear in fights but are missing from the exported data. The numbers are
+ * the last officially published ones: health by stage from the patch 14.6 notes, the rest from 14.7.
  */
 export const VOIDSPAWN = {
   hp: [1000, 1000, 1500, 2000, 2500, 3000],
-  ad: [80, 80, 80, 115, 150, 180],
+  star: [1, 1, 1, 2, 3, 3],
+  ad: [80, 80, 80, 120, 180, 180],
 };
 
 export const EXTRA_UNITS: UnitDef[] = [
@@ -19,9 +20,9 @@ export const EXTRA_UNITS: UnitDef[] = [
     stats: {
       hp: [1000, 1800, 3240, 5832],
       ad: [80, 120, 180, 270],
-      as: 0.7,
-      armor: 40,
-      mr: 40,
+      as: 0.75,
+      armor: 30,
+      mr: 30,
       range: 1,
       mana: 0,
       manaStart: 0,

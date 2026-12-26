@@ -39,6 +39,13 @@ describe('damage', () => {
     expect(hit(a, b, 170)).toBeCloseTo(100);
   });
 
+  it('is not raised by Damage Amp when it is true damage', () => {
+    const { a, b } = duel(undefined, champion('B', { hp: 1e6 }));
+    a.add({ amp: 0.5 });
+    expect(hit(a, b, 100, 'true')).toBeCloseTo(100);
+    expect(hit(a, b, 100, 'magic')).toBeCloseTo(150);
+  });
+
   it('adds up Damage Amp and applies Weaken and Vulnerable on top', () => {
     const { a, b, sim } = duel(undefined, champion('B', { hp: 1e6 }));
     a.add({ amp: 0.2 });
