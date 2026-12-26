@@ -49,6 +49,8 @@ const DRAIN_DELAY = 0.5;
 
 export const cost4: Record<string, Kit> = {
   DA_19_Ahri: {
+    windup: 0.3,
+    time: 1,
     init(u) {
       u.stack = u.row('BaseFoxFires');
     },
@@ -613,10 +615,10 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Yasuo19: {
-    // The thrust hits 0.2 s after the start, and the slam of every third cast 0.7 s after the knock-up. A dash
-    // to a target farther away comes first and delays the rest.
+    // The thrust hits 0.2 s after the start, and the slam of every third cast 0.7 s after the knock-up. That
+    // cast is over 1.45 s after its start. A dash to a target farther away comes first and delays the rest.
     windup: 0,
-    time: 0.75,
+    time: 0.7,
     castRange: 2,
     cast(u, t) {
       if (!t) return;
@@ -625,7 +627,7 @@ export const cost4: Record<string, Kit> = {
       const cell = distance(u.cell, t.cell) > 1 ? sim.freeCell(t.cell, u.pos) : -1;
       const dashes = cell >= 0;
       if (dashes) sim.dash(u, cell, { speed: gap(u.pos, pointOf(cell)) / 0.25 });
-      const more = (ult ? 0.9 : 0) + (dashes ? 0.17 : 0);
+      const more = (ult ? 0.75 : 0) + (dashes ? 0.17 : 0);
       u.busyUntil += more;
       u.manaLockUntil += more;
       sim.after(dashes ? 0.5 : 0.2, () => {

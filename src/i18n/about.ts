@@ -48,8 +48,8 @@ export const ACCURACY: Loc[] = [
     zh: '數值、羈絆、裝備與符文皆取自正式服資料，並隨版本更新；戰鬥規則依照 Riot 的更新公告，並用實況中的真實對局核對過。',
   },
   {
-    en: 'The game does not publish cast times or how it breaks ties between targets, so those are mostly estimates. The simulator is good at comparing versions of one board, such as other positions or items. A difference below about 25 points may not hold in the game.',
-    zh: '官方沒有公開施放時間與同距離目標的選擇方式，這些部分大多為估計值。模擬器適合比較同一個盤面的不同版本，例如換站位或換裝備；勝率差距在 25 個百分點以內時，實戰不一定如此。',
+    en: 'The game does not publish cast times or how it breaks ties between targets. The cast times of most champions were measured in broadcasts, the rest are estimates. The simulator is good at comparing versions of one board, such as other positions or items. A difference below about 25 points may not hold in the game.',
+    zh: '官方沒有公開施放時間與同距離目標的選擇方式。多數英雄的施放時間已從實況中實測，其餘部分為估計值。模擬器適合比較同一個盤面的不同版本，例如換站位或換裝備；勝率差距在 25 個百分點以內時，實戰不一定如此。',
   },
   {
     en: 'It is weaker at telling which of two different comps is stronger. Compared with real matches it was right in 60% of the cases, where a coin would get 50%.',
@@ -86,7 +86,7 @@ export const CREDITS: { name: string; url: string; text: Loc }[] = [
   {
     name: 'TFTraits',
     url: 'https://tftraits.com/',
-    text: { en: 'lengths of casts, in rounded form', zh: '施放時間（取概略值）' },
+    text: { en: 'lengths of casts that were not measured, in rounded form', zh: '未實測的施放時間（取概略值）' },
   },
 ];
 

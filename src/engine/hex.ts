@@ -18,6 +18,9 @@ export const cellAt = (row: number, col: number): number => row * COLS + col;
 export const rowOf = (cell: number): number => Math.floor(cell / COLS);
 export const colOf = (cell: number): number => cell % COLS;
 
+/** The middle of the arena, between the front rows of both teams. */
+export const MIDDLE: Point = { x: (COLS - 0.5) / 2, y: ((ROWS - 1) * ROW_HEIGHT) / 2 };
+
 /** Center of a cell, measured in hex widths. */
 export const pointOf = (cell: number): Point => CENTERS[cell]!;
 

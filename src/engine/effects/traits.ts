@@ -1,6 +1,6 @@
 import { findRow, rowAt } from '../../data/curves.ts';
 import type { TraitDef } from '../../data/types.ts';
-import { CELLS, cellAt, colOf, distance, distanceToRay, gap, pointOf, rowOf, toBoard } from '../hex.ts';
+import { cellAt, colOf, distance, distanceToRay, gap, MIDDLE, pointOf, rowOf, toBoard } from '../hex.ts';
 import { closest, isStrongest, lowest, maxBy, minBy, missing, ring, strength } from '../kits/lib.ts';
 import { rush } from '../kits/other.ts';
 import { RULES } from '../rules.ts';
@@ -660,11 +660,9 @@ const bands: Record<string, TraitScript> = {
       // In broadcasts of patch 19.2b a ghoul leaps out of its victim to the free hex next to an enemy that is the
       // closest to the middle of the board. The Iron Maiden rises where her victim died. Ghouls of the enemy count as
       // victims too, and the mark at the health bar shows that the star level follows the breakpoint.
-      const [first, last] = [pointOf(0), pointOf(CELLS - 1)];
-      const middle = { x: (first.x + last.x) / 2, y: (first.y + last.y) / 2 };
       const leap = (u: Unit) => {
         const spots = sim.freeCells().filter((c) => foe.alive.some((x) => distance(x.cell, c) === 1));
-        const spot = minBy(spots, (c) => gap(pointOf(c), middle));
+        const spot = minBy(spots, (c) => gap(pointOf(c), MIDDLE));
         if (spot !== null) sim.dash(u, spot, { speed: gap(u.pos, pointOf(spot)) / 0.5, done: () => rush(u) });
       };
       sim.on('death', (x) => {

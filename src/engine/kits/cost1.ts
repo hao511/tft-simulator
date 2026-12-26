@@ -171,6 +171,7 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Kobuko19: {
+    windup: 0.25,
     lock: (u) => u.row('Duration'),
     castRange: Number.POSITIVE_INFINITY,
     init(u) {
@@ -180,7 +181,7 @@ export const cost1: Record<string, Kit> = {
       });
     },
     cast(u) {
-      pulse(u, u.row('Duration'), 1, () => heal(u));
+      pulse(u, u.row('Duration'), 1, () => heal(u), 0);
     },
   },
 
@@ -383,7 +384,8 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Ziggs19: {
-    time: 0.8,
+    // Ten casts in five fights: 0.8 s at most, and shorter with more attack speed, but not below 0.6 s.
+    time: (u) => Math.min(0.8, Math.max(0.6, 0.85 / u.as)),
     init(u) {
       u.on('hit', (e) => void magic(u, e.tgt, u.calc('MagicDamageCalc3') * e.eff));
     },

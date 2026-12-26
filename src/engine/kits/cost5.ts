@@ -7,6 +7,7 @@ import {
   distance,
   distanceToRay,
   gap,
+  MIDDLE,
   type Point,
   pointOf,
   ROWS,
@@ -52,6 +53,9 @@ const aimAt = (u: Unit, t: Unit | null): Unit | null => (t?.targetable ? t : (cl
 
 /** Nidalee swaps between two kits; the cougar entry only provides its own base attributes. */
 const COUGAR = 'TFT19_Nidalee_Cougar';
+
+/** Whether the current cast of Vladimir is one that also drops the chandelier. */
+const dropsChandelier = (u: Unit): boolean => u.casts % u.row('NumCastsForChandelier') === 0;
 
 /** Seconds from the bolts of Aphelios until he attacks again. */
 const APHELIOS_RECOVERY = 1.1;
@@ -239,6 +243,7 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_DrMundo19: {
+    windup: 0.25,
     castRange: 2,
     lock: (u) => u.row('Duration'),
     init(u) {
@@ -258,14 +263,17 @@ export const cost5: Record<string, Kit> = {
     cast(u) {
       const { sim } = u;
       const time = u.row('Duration');
+      const tick = u.row('TickRate', 1);
       const total = u.calc('GenericCalc1');
       heal(u, total * u.row('ActiveHealInitialPercent'));
-      healOver(u, total * u.row('ActiveHealOverTimePercent'), time);
+      healOver(u, total * u.row('ActiveHealOverTimePercent'), time, tick);
       const r = u.row('AOEHexRadius');
-      pulse(u, Math.max(1, Math.floor(time)), u.row('TickRate', 1), () => {
+      const hurt = () => {
         ring(u, u.cell, r, 0.4);
         for (const x of sim.foesNear(u, u.cell, r)) magic(u, x, 'MagicDamageCalc2');
-      });
+      };
+      // The first damage comes 0.4 s after the first heal.
+      pulse(u, Math.max(tick, Math.floor(time)), tick, hurt, 0.4);
     },
   },
 
@@ -360,6 +368,8 @@ export const cost5: Record<string, Kit> = {
 
   DA_MissFortune19: {
     fidelity: 'approx',
+    windup: 0.3,
+    time: 1.05,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
@@ -906,8 +916,9 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Vladimir19: {
+    fidelity: 'approx',
     windup: 0.15,
-    time: 0.95,
+    time: (u) => (dropsChandelier(u) ? 2 : 1.15),
     init(u) {
       const { sim } = u;
       u.add({ vamp: u.row('PassiveOmnivamp') });
@@ -926,22 +937,20 @@ export const cost5: Record<string, Kit> = {
     },
     cast(u) {
       const { sim } = u;
+      // Mana counts again 0.2 s before he goes on.
+      u.manaLockUntil -= 0.2;
       for (const x of closest(u, u.row('NumEnemiesMainCast'))) {
         magic(u, x);
         captivate(u, x, u.row('CaptivateSpellDuration'));
       }
-      if (u.casts % u.row('NumCastsForChandelier') !== 0) return;
-      const spot = bestCluster(u, 1);
-      if (!spot) return;
-      const at = spot.cell;
-      ring(u, at, 5, 1);
-      sim.after(0.6, () => {
+      if (!dropsChandelier(u)) return;
+      // It always falls on the middle of the board, 1.8 s after the start of the cast.
+      ring(u, MIDDLE, 1.5, 1.65);
+      sim.after(1.65, () => {
+        ring(u, MIDDLE, 5, 0.4);
         for (const x of sim.foes(u)) {
-          const mul = Math.max(
-            u.row('DamageMinimumPercent'),
-            1 - u.row('DamageReductionPerHexFromCenter') * distance(at, x.cell),
-          );
-          magic(u, x, 'MagicDamageCalc2', { mul });
+          const less = u.row('DamageReductionPerHexFromCenter') * gap(MIDDLE, x.pos);
+          magic(u, x, 'MagicDamageCalc2', { mul: Math.max(u.row('DamageMinimumPercent'), 1 - less) });
         }
       });
     },
@@ -955,15 +964,14 @@ export const cost5: Record<string, Kit> = {
     cast(u, t) {
       const { sim } = u;
       const n = u.row('NumLasers');
-      const middle = { x: (COLS - 0.5) / 2, y: (pointOf(cellAt(ROWS - 1, 0)).y + pointOf(0).y) / 2 };
-      const start = Math.atan2(u.pos.y - middle.y, u.pos.x - middle.x);
+      const start = Math.atan2(u.pos.y - MIDDLE.y, u.pos.x - MIDDLE.x);
       let aim = t;
       for (let i = 0; i < n; i++) {
         sim.after(i / 15, () => {
           aim = u.alive ? aimAt(u, aim) : null;
           if (!aim) return;
           const angle = start + (2 * Math.PI * (i + 0.5)) / n;
-          const from = { x: middle.x + 4.6 * Math.cos(angle), y: middle.y + 4.4 * Math.sin(angle) };
+          const from = { x: MIDDLE.x + 4.6 * Math.cos(angle), y: MIDDLE.y + 4.4 * Math.sin(angle) };
           beam(u, from, toward(from, aim.pos, 11), 0.2, 0.25, 'physical');
           for (const x of sim.foesInLine(u, from, aim.pos, 11, 0.5)) {
             const h = physical(u, x, 'PhysicalDamageCalc1', { pen: u.row('ArmorPen') });

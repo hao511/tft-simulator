@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardCell, cellAt, colOf, distance, gap, rowOf } from '../src/engine/hex.ts';
+import { boardCell, cellAt, colOf, distance, gap, MIDDLE, rowOf } from '../src/engine/hex.ts';
 import { fight } from '../src/engine/results.ts';
 import type { TeamSetup, UnitSetup } from '../src/engine/scenario.ts';
 import { createSim } from '../src/engine/setup.ts';
@@ -422,9 +422,16 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     }
   };
 
-  // Read off the mana bars in broadcasts of this patch, at least three casts each.
+  // Read off the mana bars in broadcasts of this patch, most of them on at least three casts.
   it.each([
     ['DA_Elise19', 1.05],
+    ['DA_19_Ahri', 1],
+    ['DA_MissFortune19', 1.05],
+    ['DA_Yasuo19', 0.7],
+    ['DA_Gragas19', 5],
+    ['DA_Kobuko19', 8.25],
+    ['DA_DrMundo19', 5.25],
+    ['DA_Malzahar19', 2.5],
     ['DA_Katarina19', 1.05],
     ['DA_Kayn19', 1.05],
     ['DA_Lillia19', 1.55],
@@ -459,6 +466,20 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(Math.abs(locked(id) - time)).toBeLessThan(0.06);
   });
 
+  it('the third cast of Yasuo takes twice as long as the first two', () => {
+    const { sim, units } = start([placed('DA_Yasuo19', 0, 3)], {}, [placed('DA_TrainingDummy', 0, 3, { star: 3 })]);
+    const u = units[0]!;
+    const from: number[] = [];
+    u.noAttack = true;
+    u.on('castStart', () => void from.push(sim.t));
+    while (from.length < 4 && sim.t < 20) {
+      sim.step();
+      sim.gainMana(u, u.maxMana);
+    }
+    const took = from.slice(1).map((t, i) => t - from[i]!);
+    for (const [i, time] of [0.7, 0.7, 1.45].entries()) expect(Math.abs(took[i]! - time)).toBeLessThan(0.08);
+  });
+
   /** Seconds from the start of the first cast until each moment at which the ability deals damage, heals or shields. */
   const moments = (id: string, kind: 'damage' | 'help', foes = 1) => {
     const near = base(id).range <= 2;
@@ -489,6 +510,7 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
   it.each([
     ['DA_Katarina19', [0.25, 0.9]],
     ['DA_Kayn19', [0.35]],
+    ['DA_Camille19', [0.55]],
     ['DA_Lillia19', [0.85]],
     ['DA_Illaoi19', [0.8]],
     ['DA_Jax19', [0.45]],
@@ -518,6 +540,107 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     'DA_Leona19',
   ])('%s heals or shields the moment the cast begins', (id) => {
     expect(moments(id, 'help')[0]).toBeLessThan(0.05);
+  });
+
+  it.each([
+    ['DA_Gragas19', 0, 0.25, 20],
+    ['DA_Kobuko19', 0.25, 1, 8],
+    ['DA_DrMundo19', 0.25, 1, 6],
+  ])('%s heals for the first time after %f seconds and every %f seconds from then on', (id, first, tick, n) => {
+    const { sim, units } = start([placed(id, 0, 3)]);
+    const u = units[0]!;
+    u.mana = u.maxMana;
+    let begin = -1;
+    u.on('castStart', () => {
+      if (begin < 0) begin = sim.t;
+    });
+    const at: number[] = [];
+    u.on('healed', () => {
+      if (begin >= 0) at.push(sim.t - begin);
+    });
+    while (begin < 0 || sim.t < begin + 9) {
+      sim.step();
+      u.hp = u.maxHp / 2;
+      u.mana = Math.min(u.mana, 1);
+    }
+    expect(at).toHaveLength(n);
+    for (const [i, time] of at.entries()) expect(Math.abs(time - first - i * tick)).toBeLessThan(0.08);
+  });
+
+  it('the beam of Malzahar hits nine times and explodes four times', () => {
+    const { sim, units } = start([placed('DA_Malzahar19', 3, 3)], {}, [placed('DA_TrainingDummy', 0, 3, { star: 3 })]);
+    const u = units[0]!;
+    u.noAttack = true;
+    u.mana = u.maxMana;
+    let begin = -1;
+    u.on('castStart', () => {
+      if (begin < 0) begin = sim.t;
+    });
+    const hits: { at: number; raw: number }[] = [];
+    u.on('dealt', (h) => {
+      if (begin >= 0) hits.push({ at: sim.t - begin, raw: h.raw });
+    });
+    while (begin < 0 || sim.t < begin + 3) {
+      sim.step();
+      u.mana = Math.min(u.mana, 1);
+    }
+    const [beam, burst] = [u.calc('MagicDamageCalc1') / 9, u.calc('MagicDamageCalc2')];
+    const times = (raw: number) => hits.filter((h) => Math.abs(h.raw - raw) < 0.01).map((h) => h.at);
+    expect(times(beam)).toHaveLength(9);
+    for (const [i, t] of times(beam).entries()) expect(Math.abs(t - 0.4 - i * 0.25)).toBeLessThan(0.06);
+    expect(times(burst)).toHaveLength(4);
+    for (const [i, t] of times(burst).entries()) expect(Math.abs(t - 0.4 - i * 0.65)).toBeLessThan(0.06);
+  });
+
+  it('every fifth cast of Vladimir drops the chandelier on the middle of the board and takes longer', () => {
+    const dummies = [placed('DA_TrainingDummy', 0, 3, { star: 3 }), placed('DA_TrainingDummy', 3, 0, { star: 3 })];
+    const { sim, units, foes } = start([placed('DA_Vladimir19', 0, 3)], {}, dummies);
+    const u = units[0]!;
+    const starts: number[] = [];
+    u.on('castStart', () => starts.push(sim.t));
+    const drops: { at: number; share: number; far: number }[] = [];
+    u.on('dealt', (h) => {
+      if (h.kind !== 'ability' || starts.length < 5) return;
+      const at = sim.t - starts[4]!;
+      if (at > 1) drops.push({ at, share: h.raw / u.calc('MagicDamageCalc2'), far: gap(MIDDLE, h.tgt.pos) });
+    });
+    while (starts.length < 5 || (sim.t < starts[4]! + 2.5 && starts.length < 6)) {
+      u.mana = Math.max(u.mana, u.maxMana - 1);
+      for (const x of foes) x.hp = x.maxHp;
+      sim.step();
+    }
+    expect(drops).toHaveLength(2);
+    for (const d of drops) {
+      expect(Math.abs(d.at - 1.8)).toBeLessThan(0.06);
+      expect(d.share).toBeCloseTo(1 - 0.1 * d.far);
+    }
+    expect(Math.max(...drops.map((d) => d.far))).toBeGreaterThan(3);
+    const [normal, long] = [starts[4]! - starts[3]!, starts[5]! - starts[4]!];
+    expect(long - normal).toBeCloseTo(0.85, 1);
+  });
+
+  it.each([
+    ['DA_Lucian19', 0, 0.95],
+    ['DA_Vladimir19', 0, 1.15],
+    ['DA_Ziggs19', 0, 0.8],
+    ['DA_Ziggs19', 1.5, 0.6],
+  ])('%s with %f bonus attack speed goes on attacking %f seconds after the start of a cast', (id, as, time) => {
+    const near = base(id).range <= 2;
+    const { sim, units } = start([placed(id, near ? 0 : 3, 3)], {}, [placed('DA_TrainingDummy', 0, 3, { star: 3 })]);
+    const u = units[0]!;
+    if (as) u.add({ as });
+    u.mana = u.maxMana;
+    let begin = -1;
+    let next = -1;
+    u.on('castStart', () => {
+      if (begin < 0) begin = sim.t;
+    });
+    u.on('attack', () => {
+      if (begin >= 0 && next < 0) next = sim.t;
+    });
+    while (next < 0) sim.step();
+    // The next attack is drawn back 0.1 s after the end of the cast.
+    expect(Math.abs(next - begin - time - 0.1 - u.windup / u.as)).toBeLessThan(0.08);
   });
 
   it('Ezreal and Tristana fire one shot after another', () => {

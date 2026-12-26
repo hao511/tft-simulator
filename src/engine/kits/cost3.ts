@@ -304,26 +304,36 @@ export const cost3: Record<string, Kit> = {
   },
 
   DA_Malzahar19: {
-    time: 2.2,
-    windup: 0.2,
+    windup: 0.4,
+    time: 2.5,
     cast(u, t) {
-      const time = u.row('DamageOverSecondsDONTCHANGE', 2);
+      // In a broadcast of patch 19.2b the beam hits nine times, at once and then every quarter of a second. The
+      // first of its four explosions comes with the first hit, the others 0.65 s after each other.
       const tick = u.row('PrimaryTickRate', 0.25);
-      const n = Math.round(time / tick);
+      const n = Math.round(u.row('DamageOverSecondsDONTCHANGE', 2) / tick) + 1;
+      const [bursts, beat] = [4, 0.65];
       let aim = t;
-      pulse(u, time, tick, (i) => {
+      const target = () => {
         if (!aim?.targetable) aim = closest(u, 1)[0] ?? null;
-        if (!aim) return;
-        beam(u, u.pos, aim.pos, 0.15, tick);
-        magic(u, aim, u.calc('MagicDamageCalc1') / n);
-        if (i % 2 === 1) {
-          ring(u, aim.cell, 1, 0.3);
-          for (const x of u.sim.foesNear(u, aim.cell, u.row('AOEHexRange'))) {
-            u.sim.debuff(u, x, 'shred', u.row('ShredPercent') / 100, u.row('ShredDuration'));
-            magic(u, x, 'MagicDamageCalc2');
-          }
+        return aim;
+      };
+      const burst = () => {
+        const at = target();
+        if (!at) return;
+        ring(u, at.cell, 1, 0.3);
+        for (const x of u.sim.foesNear(u, at.cell, u.row('AOEHexRange'))) {
+          u.sim.debuff(u, x, 'shred', u.row('ShredPercent') / 100, u.row('ShredDuration'));
+          magic(u, x, 'MagicDamageCalc2');
         }
-      });
+      };
+      const burn = () => {
+        const at = target();
+        if (!at) return;
+        beam(u, u.pos, at.pos, 0.15, tick);
+        magic(u, at, u.calc('MagicDamageCalc1') / n);
+      };
+      pulse(u, bursts * beat, beat, burst, 0);
+      pulse(u, n * tick, tick, burn, 0);
     },
   },
 

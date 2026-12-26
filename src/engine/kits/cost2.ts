@@ -129,6 +129,8 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Camille19: {
+    windup: 0.5,
+    time: 1,
     init(u) {
       const { sim } = u;
       sim.on('death', (dead) => {
@@ -172,14 +174,16 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Gragas19: {
+    // The first of his heals comes the moment the cast begins.
+    windup: 0,
     time: 0.7,
     lock: (u) => u.row('Duration'),
     cast(u) {
       const time = u.row('Duration');
       const fans = u.team.units.filter((x) => x !== u && x.star >= 3 && x.traits.has('DA_KDA19') && !x.summon).length;
       const boost = 1 + u.row('KDAIncrease') * fans;
-      const tick = 0.5;
-      pulse(u, time, tick, () => heal(u, u.calc('HealthCalc1') * boost * tick));
+      const tick = u.row('HealTickRate', 0.25);
+      pulse(u, time, tick, () => heal(u, u.calc('HealthCalc1') * boost * tick), 0);
       const off = u.on('hit', (e) => void magic(u, e.tgt, u.calc('MagicDamageCalc1') * boost * e.eff));
       u.sim.after(time, off);
     },
@@ -252,9 +256,11 @@ export const cost2: Record<string, Kit> = {
   },
 
   DA_Lucian19: {
-    // The dash comes at once, the shots after 0.4 and 0.55 s.
+    // The dash comes at once, the shots after 0.4 and 0.55 s. Mana counts again after 1.05 s, a little later
+    // than he goes on attacking.
     windup: 0,
-    time: 1.05,
+    time: 0.95,
+    lock: 1.02,
     cast(u, t) {
       if (!t) return;
       const { sim } = u;
