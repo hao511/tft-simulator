@@ -276,8 +276,9 @@ export const cost2: Record<string, Kit> = {
       const mates = sim.allies(u).filter((x) => x !== u && !x.passive);
       if (u.casts % 2 === 1) {
         const time = u.row('WhimsyDuration');
-        const pal =
-          maxBy(mates, (x) => (x.has('stun') ? 0 : 1) + x.as * (x.role?.taunting ? 0.3 : 1) + x.items.length) ?? u;
+        // In five fights from broadcasts of patch 19.2b it went to whoever had probably dealt the most damage so far:
+        // to a tank early in the fight, and to the carry later on.
+        const pal = maxBy(mates, (x) => x.tally.physical + x.tally.magic + x.tally.true) ?? u;
         pal.buff('whimsy', { as: u.calc('AttackSpeedCalc1'), time, decay: true });
         const off = pal.on('hit', (e) => {
           if (u.alive || u.team.alive.length) magic(u, e.tgt, u.calc('MagicDamageCalc3') * e.eff);
@@ -286,7 +287,7 @@ export const cost2: Record<string, Kit> = {
         return;
       }
       const time = u.row('WildGrowthDuration');
-      // All three times this was seen in broadcasts of patch 19.2b, Lulu herself grew, though others were hurt.
+      // All five times this was seen in broadcasts of patch 19.2b, Lulu herself grew, though others were hurt.
       const pal = u;
       pal.buff('wildgrowth', { hp: u.calc('HealthCalc1'), time });
       sim.every(

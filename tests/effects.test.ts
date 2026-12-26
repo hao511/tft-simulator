@@ -272,6 +272,31 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       for (let i = 1; i < list.length; i++) expect(list[i]! - list[i - 1]!).toBeGreaterThan(0.99);
   });
 
+  it('Nidalee pounces four times, and leaps to a corner to heal once she has lost half her health', () => {
+    const foes = [2, 3, 4].map((col) => placed('DA_TrainingDummy', 0, col));
+    const { sim, units } = start([placed('DA_Nidalee19', 3, 3)], {}, foes);
+    const nidalee = units[0]!;
+    const hits: number[] = [];
+    nidalee.on('deal', (h) => void (h.by === 'ability' && hits.push(sim.t)));
+    nidalee.mana = nidalee.maxMana;
+    sim.run(4);
+    expect(hits).toHaveLength(4);
+    for (let i = 1; i < 4; i++) expect(hits[i]! - hits[i - 1]!).toBeCloseTo(0.48, 1);
+    expect(nidalee.range).toBe(1);
+
+    nidalee.hp = nidalee.maxHp * 0.4;
+    sim.run(6);
+    expect(nidalee.range).toBe(6);
+    expect(rowOf(nidalee.cell)).toBe(7);
+    hits.length = 0;
+    nidalee.mana = nidalee.maxMana;
+    sim.run(6.5);
+    expect(nidalee.hpFrac).toBeGreaterThan(0.6);
+    sim.run(10);
+    // The javelin, then three flowers that all reach the target.
+    expect(hits.length).toBeGreaterThanOrEqual(4);
+  });
+
   // Hexes counted in rows and columns of the arena, as read from a broadcast of this patch.
   const at = (u: Unit) => [rowOf(u.cell), colOf(u.cell)];
 
