@@ -792,6 +792,27 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
     expect(raws[1]).toBeCloseTo(1, 5);
   });
 
+  it("Garen's wave hits enemies one hex beside its middle, one after another", () => {
+    // Behind the target stand two enemies one hex beside the middle of the wave, and one almost two hexes beside it.
+    const behind = [3, 1, 4].map((col) => placed('DA_TrainingDummy', 1, col, { star: 3 }));
+    const { sim, units, foes } = start([placed('DA_Garen19', 0, 3)], {}, [placed('DA_TrainingDummy', 0, 3), ...behind]);
+    const u = units[0]!;
+    const hits = new Map<Unit, number>();
+    let begin = 0;
+    u.on('castStart', () => {
+      begin = sim.t;
+    });
+    u.on('dealt', (h) => {
+      if (h.by === 'ability' && !hits.has(h.tgt)) hits.set(h.tgt, sim.t - begin);
+    });
+    u.mana = u.maxMana;
+    sim.run(2);
+    expect([...hits.keys()]).toEqual(foes.slice(0, 3));
+    const times = [...hits.values()];
+    expect(times[0]).toBeCloseTo(1.13, 1);
+    expect(times[2]! - times[0]!).toBeGreaterThan(0.15);
+  });
+
   it('Qiyana dashes first when her wave hits more enemies from there', () => {
     // From where she stands the second dummy is too far beside the middle of the wave.
     const { hits, enemies, dashed } = wave([placed('DA_TrainingDummy', 0, 3), placed('DA_TrainingDummy', 0, 1)]);

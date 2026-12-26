@@ -214,6 +214,7 @@ They also show details of abilities that no text mentions:
 - **Olaf** lies on the ground for 0.8 seconds when he comes back, while his health returns in nine steps, the first of them at the moment of his death. 16 revivals show it. Enemies who aimed at him turned to somebody else meanwhile in 12 of 31 cases, and at other moments in 26 of 708, so he cannot be targeted. He loses the first 11% of his health two seconds after his death, in 11 of the 16, and then as much every half second.
 - **Swain** needs 1.5 seconds for his first cast, in which he transforms, and 0.8 seconds for the others. The text promises his damage to the enemies next to him every second, but they take the whole amount every half second: 48 before mitigation, and 60 after his second cast. Three rounds show it, two of them from the first time on, which is when he transforms. R&B does not lower it, although it does lower the missiles of Kai'Sa and the vortex of Draven.
 - **Aurora** is gone after 0.55 seconds, fires from the other hex half a second later and is back after 1.65 seconds. All 12 casts show it. Her blast is wide: in eight casts from five fights it hit enemies on both sides who stood 0.87 to 1 hexes from its middle, but nobody 1.4 hexes or more from it. With this width, no hex within her reach would have hit more enemies in 9 of 12 casts. In eight of the nine several hexes were equally good, and she always took the one farthest back.
+- **Garen**'s wave crosses about 7.5 hexes per second. In both casts that could be read, it hit two enemies in its middle and one 0.87 hexes beside it. That it ends 1.1 hexes beside its middle, like Qiyana's, is an **estimate**.
 - **Yasuo** dashes first when his target is farther than one hex away, which delays the thrust by 0.3 seconds. His third cast lifts the target with the thrust, slams 0.7 seconds later and is over after 1.45 seconds.
 - **Frontman** gives the rest of its health at the start of the first cast, not when the ability takes effect: the marks on the health bar move at that moment in ten first casts of Swain, Thresh, Kobuko and Sett from six broadcasts. When Swain transforms 0.65 seconds later, they move a second time.
 - **Encore** projectiles leave 0.1 to 0.15 seconds after the ones they copy, 0.15 here.
@@ -290,7 +291,7 @@ Read off more than 60 fights in broadcasts of patch 19.2b, picture by picture. S
 | Lillia            | 0.85      | 1.55 |     7 | Alistar             | 0.65       | 1.15      |     5 |
 | Ziggs             |           | 0.8  |    13 | Alune               | 0.95       | 1.35      |    14 |
 | Camille           | 0.55      | 1.0  |     2 | Aurora              | 1.05       | 2.05      |    12 |
-| Ezreal            | 0.85      | 1.2  |    10 | Garen               | 1.15       |           |     1 |
+| Ezreal            | 0.85      | 1.2  |    10 | Garen               | 1.0        |           |     2 |
 | Gragas            | 0         | 5.0  |     5 | Jinx                |            | 2.25      |     3 |
 | Illaoi            | 0.8       | 1.2  |     6 | Locke               | 0.35       | 1.85      |     5 |
 | Jax               | 0.45      | 0.57 |    14 | Mel                 | 0.5        | 2.1       |     6 |

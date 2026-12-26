@@ -163,8 +163,8 @@ export const cost4: Record<string, Kit> = {
   },
 
   DA_Garen19: {
-    // The heal begins at once, the wave leaves after 1.15 s.
-    windup: 1.15,
+    // The heal begins at once, the wave leaves after 1 s and reaches enemies one hex beside its middle.
+    windup: 1,
     time: 1.75,
     start(u) {
       const total = u.calc('HealthCalc1');
@@ -174,8 +174,8 @@ export const cost4: Record<string, Kit> = {
     },
     cast(u, t) {
       if (!t) return;
-      beam(u, u.pos, toward(u.pos, t.pos, u.row('HexRange')), 0.8, 0.6, 'physical');
-      for (const x of u.sim.foesInLine(u, u.pos, t.pos, u.row('HexRange'), 0.85)) {
+      beam(u, u.pos, toward(u.pos, t.pos, u.row('HexRange')), 0.85, 0.6, 'physical');
+      for (const { foe: x } of u.sim.foesInBand(u, u.pos, t.pos, u.row('HexRange'), 1.1)) {
         u.sim.missile(
           u,
           x,
@@ -183,7 +183,7 @@ export const cost4: Record<string, Kit> = {
             physical(u, y);
             u.sim.debuff(u, y, 'weaken', u.row('WeakenPercent') / 100, u.row('WeakenDuration'));
           },
-          { speed: 9 },
+          { speed: 7.5 },
         );
       }
     },
