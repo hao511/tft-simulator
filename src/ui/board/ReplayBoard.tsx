@@ -245,10 +245,12 @@ function Effects({ replay }: { replay: Replay }) {
 function drawFx(ctx: CanvasRenderingContext2D, u: number, replay: Replay, f: FxEvent, t: number): void {
   const p = (t - f.t) / f.time;
   const color = COLORS[f.style ?? 'magic'] ?? COLORS.magic!;
-  const from = boardPoint(f);
+  const target = f.d === undefined ? null : lookAt(replay, f.d, t);
+  // An area around a champion moves with them and ends with them.
+  if (f.k === 'area' && target && target.hp <= 0) return;
+  const from = boardPoint(f.k === 'area' && target ? target : f);
   ctx.save();
   if (f.k === 'missile') {
-    const target = f.d === undefined ? null : lookAt(replay, f.d, t);
     if (target) {
       const to = boardPoint(target);
       const x = (from.x + (to.x - from.x) * p) * u;

@@ -3,7 +3,7 @@ import { applyFormat, tokenize, type ValueToken } from '../../data/text.ts';
 import type { AugmentDef } from '../../data/types.ts';
 import { colOf, distance, gap, pointOf, rowOf, toBoard } from '../hex.ts';
 import { KITS } from '../kits/index.ts';
-import { beam, isStrongest, lowest, maxBy, minBy, ring, stacksParam } from '../kits/lib.ts';
+import { beam, isStrongest, lowest, minBy, ring, stacksParam } from '../kits/lib.ts';
 import { WALK_SPEED } from '../rules.ts';
 import type { AugmentCtx, AugmentScript, Fidelity, ParamDef, PrepareCtx } from '../script.ts';
 import type { Bonus } from '../stats.ts';
@@ -196,11 +196,11 @@ const strangeDuet: AugmentScript = {
 const theDrop: AugmentScript = {
   apply({ augment, sim, team, foe, row }) {
     sim.after(row('Delay'), () => {
-      const lead = maxBy(team.alive, (u) => u.star);
       for (const u of team.alive) sim.heal(null, u, u.maxHp * row('HealPercent'), augment.id);
+      // The damage panel of the game shows it in a row of its own: 7 fights from a broadcast of patch 19.2b.
       for (const x of foe.alive) {
         const amount = x.maxHp * row('DamagePercent');
-        sim.damage({ src: lead, tgt: x, amount, type: 'true', kind: 'proc', by: augment.id, fixed: true });
+        sim.damage({ src: null, tgt: x, amount, type: 'true', kind: 'proc', by: augment.id, fixed: true });
       }
     });
   },
@@ -1025,15 +1025,14 @@ const setSpecific: Record<string, AugmentScript> = {
   },
 
   DA_IonicSpark19_LightUpTheSky: {
-    apply({ augment, sim, team, foe, allies, row }) {
+    apply({ augment, sim, foe, allies, row }) {
       const n = new Set(withTrait(allies, GIFT).map((u) => u.baseId)).size;
       sim.every(row('IntervalSeconds'), () => {
-        const lead = maxBy(withTrait(team.alive, GIFT), (u) => u.star);
         const targets = foe.alive.sort((a, b) => b.hp - a.hp).slice(0, row('TargetCount'));
         for (const x of targets) {
           const amount = x.maxHp * (row('DamagePercentBase') + n * row('DamagePercentPerChampion'));
           ring(x, x.cell, 0.7, 0.4, 'spark');
-          sim.damage({ src: lead, tgt: x, amount, type: 'magic', kind: 'proc', by: augment.id });
+          sim.damage({ src: null, tgt: x, amount, type: 'magic', kind: 'proc', by: augment.id });
         }
       });
     },

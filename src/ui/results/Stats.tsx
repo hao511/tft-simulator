@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import type { GameData, UnitDef } from '../../data/types.ts';
+import { type ReactNode, useMemo, useState } from 'react';
+import type { AugmentDef, GameData, TraitDef, UnitDef } from '../../data/types.ts';
 import { useLang } from '../../i18n/index.ts';
 import type { MessageKey } from '../../i18n/messages.ts';
 import type { Side } from '../../state/edit.ts';
@@ -7,10 +7,11 @@ import { usePlayer } from '../../state/player.ts';
 import type { Watched } from '../../state/runner.ts';
 import { useStore } from '../../state/store.ts';
 import { useDefs } from '../board/ReplayBoard.tsx';
-import { costClass, Segmented, UnitArt } from '../common.tsx';
+import { Art, AugmentArt, costClass, Segmented, UnitArt } from '../common.tsx';
 import { whole } from '../format.ts';
+import { traitImage } from '../images.ts';
 import { tip } from '../tip.tsx';
-import { dealt, type Row, sourceName, tallyUntil } from './tally.ts';
+import { dealt, findEffect, type Row, sourceName, tallyUntil } from './tally.ts';
 
 type Metric = 'dealt' | 'taken' | 'support';
 
@@ -43,6 +44,38 @@ export function StackedBar({ list, max }: { list: Part[]; max: number }) {
           <i key={p.key} className={`part-${p.key}`} style={{ flexGrow: p.value }} />
         ))}
     </span>
+  );
+}
+
+/** Picture, name, sum and bar of a champion, or of a trait or an augment that deals damage by itself. */
+export function Meter(props: {
+  data: GameData;
+  def: UnitDef | TraitDef | AugmentDef;
+  list: Part[];
+  max: number;
+  /** Goes next to the name. */
+  children?: ReactNode;
+}) {
+  const { data, def, list, max, children } = props;
+  const { loc } = useLang();
+  return (
+    <>
+      <span className={`meter-art ${costClass('cost' in def ? def.cost : 0)}`}>
+        {'cost' in def ? (
+          <UnitArt data={data} def={def} />
+        ) : 'tier' in def ? (
+          <AugmentArt data={data} augment={def} />
+        ) : (
+          <Art src={traitImage(data, def)} name={loc(def.name)} className="art-glyph" />
+        )}
+      </span>
+      <span className="meter-name">
+        {loc(def.name)}
+        {children}
+      </span>
+      <span className="meter-value">{whole(total(list))}</span>
+      <StackedBar list={list} max={max} />
+    </>
   );
 }
 
@@ -111,7 +144,7 @@ export function Stats({ data, watched }: { data: GameData; watched: Watched }) {
             defs={defs}
             metric={metric}
             max={max}
-            rows={rows.filter((r) => r.unit.team === side).sort((a, b) => value(b) - value(a))}
+            rows={rows.filter((r) => r.team === side && (r.unit || value(r))).sort((a, b) => value(b) - value(a))}
           />
         ))}
       </div>
@@ -138,29 +171,33 @@ function SideStats(props: {
         <span className="muted">{whole(sum)}</span>
       </h3>
       {rows.map((r) => {
-        const def = defs.get(r.unit.id);
-        if (!def) return null;
+        const { unit } = r;
         const list = parts[metric](r);
-        const name = loc(def.name);
-        const open = focus === r.unit.id;
+        const effect = unit ? undefined : findEffect(data, r.def);
+        if (effect) {
+          return (
+            <div key={r.def} className="meter-row">
+              <span className="meter-static" {...tip(() => <PartsTip title={loc(effect.name)} list={list} />)}>
+                <Meter data={data} def={effect} list={list} max={max} />
+              </span>
+            </div>
+          );
+        }
+        const def = unit && defs.get(unit.id);
+        if (!def) return null;
+        const open = focus === unit.id;
         return (
-          <div key={r.unit.id} className="meter-row">
+          <div key={unit.id} className="meter-row">
             <button
               type="button"
               aria-expanded={open}
-              onClick={() => setFocus(open ? null : r.unit.id)}
-              {...(list.length > 1 ? tip(() => <PartsTip title={name} list={list} />) : {})}
+              onClick={() => setFocus(open ? null : unit.id)}
+              {...(list.length > 1 ? tip(() => <PartsTip title={loc(def.name)} list={list} />) : {})}
             >
-              <span className={`meter-art ${costClass(def.cost)}`}>
-                <UnitArt data={data} def={def} />
-              </span>
-              <span className="meter-name">
-                {name}
+              <Meter data={data} def={def} list={list} max={max}>
                 {r.count > 1 && ` ×${r.count}`}
-                {r.unit.summon && <small className="muted">{t('summon')}</small>}
-              </span>
-              <span className="meter-value">{whole(total(list))}</span>
-              <StackedBar list={list} max={max} />
+                {unit.summon && <small className="muted">{t('summon')}</small>}
+              </Meter>
             </button>
             {open && metric === 'dealt' && <Sources data={data} row={r} def={def} />}
           </div>

@@ -1,12 +1,13 @@
 import { findRow, rowAt } from '../../data/curves.ts';
 import type { TraitDef } from '../../data/types.ts';
-import { cellAt, colOf, distance, distanceToRay, pointOf, rowOf, toBoard } from '../hex.ts';
-import { closest, isStrongest, lowest, maxBy, missing, ring, strength } from '../kits/lib.ts';
+import { cellAt, colOf, distance, distanceToRay, gap, MIDDLE, pointOf, rowOf, toBoard } from '../hex.ts';
+import { closest, isStrongest, lowest, maxBy, minBy, missing, ring, strength } from '../kits/lib.ts';
+import { rush } from '../kits/other.ts';
 import { RULES } from '../rules.ts';
 import type { Fidelity, ParamDef, PrepareCtx, TraitCtx, TraitScript } from '../script.ts';
 import type { Team } from '../sim.ts';
 import type { Bonus } from '../stats.ts';
-import type { Unit } from '../unit.ts';
+import type { Hit, Unit } from '../unit.ts';
 
 /** Traits that only matter between fights. */
 const noncombat: TraitScript = { fidelity: 'noncombat', apply() {} };
@@ -78,7 +79,7 @@ const classes: Record<string, TraitScript> = {
       for (const u of allies) u.add({ hp: row('AllyMaxHealth') });
       for (const u of holders) {
         u.buff(trait.id, { hpPct: row('TitanPreCast') });
-        const off = u.on('cast', () => {
+        const off = u.on('castStart', () => {
           off();
           u.buff(trait.id, { hpPct: row('TitanPostCast') });
         });
@@ -191,27 +192,22 @@ const classes: Record<string, TraitScript> = {
   DA_Trickshot19: {
     apply({ trait, sim, holders, row }) {
       const share = row('RichochetDamage');
-      const bounce = (
-        u: Unit,
-        from: Unit,
-        amount: number,
-        h: { type: 'physical' | 'magic' | 'true' },
-        left: number,
-      ) => {
+      const bounce = (u: Unit, h: Hit, from: Unit, part: number, left: number) => {
         const next = sim.byDistance(from.cell, sim.foesNear(u, from.cell, RULES.ricochetRange)).find((x) => x !== from);
         if (!next) return;
         const time = Math.max(0.05, distance(from.cell, next.cell) / RULES.ricochetSpeed);
         sim.rec?.missile(sim, { ...from.pos }, next, time, 'ricochet', u);
         sim.after(time, () => {
           if (!next.targetable) return;
-          sim.damage({ src: u, tgt: next, amount, type: h.type, kind: 'ability', by: trait.id, crit: false });
-          if (left > 1) bounce(u, next, amount * share, h, left - 1);
+          sim.damage({ src: u, tgt: next, amount: h.raw * part, type: h.type, by: trait.id, crit: false });
+          u.emit('ricochet', h, next, part);
+          if (left > 1) bounce(u, h, next, part * share, left - 1);
         });
       };
       for (const u of holders) {
         u.on('dealt', (h) => {
-          if (h.by === trait.id || (h.kind !== 'attack' && h.kind !== 'ability')) return;
-          bounce(u, h.tgt, h.raw * share, h, row('NumRichochets'));
+          if (h.by === trait.id || h.lingering || (h.kind !== 'attack' && h.kind !== 'ability')) return;
+          bounce(u, h, h.tgt, share, row('NumRichochets'));
         });
       }
     },
@@ -616,16 +612,16 @@ const bands: Record<string, TraitScript> = {
           if (tier >= 2) sim.shield(null, u, u.maxHp * row('MaxHealthShield') * boost, row('ShieldDuration'), trait.id);
           if (tier >= 3) u.buff(trait.id, { as: row('DecayingAS') * boost, time: row('ASDuration'), decay: true });
         }
-        const lead = maxBy(band, strength);
-        if (tier >= 5) for (const x of foe.alive) sim.cc(lead, x, 'stun', row('StunDuration'));
+        if (tier >= 5) for (const x of foe.alive) sim.cc(null, x, 'stun', row('StunDuration'));
         if (tier >= 6) {
+          // The damage panel of the game has a row for the trait itself, also below this breakpoint.
           const time = row('DamageOverSeconds');
           sim.every(
             1,
             () => {
               for (const x of foe.alive) {
                 const amount = (x.maxHp * row('PercentMaxHealthDamage')) / time;
-                sim.damage({ src: lead, tgt: x, amount, type: 'magic', kind: 'dot', by: trait.id });
+                sim.damage({ src: null, tgt: x, amount, type: 'magic', kind: 'dot', by: trait.id });
               }
             },
             { times: time },
@@ -653,17 +649,31 @@ const bands: Record<string, TraitScript> = {
       const total = row('NumGhouls');
       let raised = 0;
       const lead = maxBy(holders, strength);
-      for (const x of foe.units) {
-        if (!x.def.role) continue;
+      const mark = (x: Unit) => {
+        if (x.team !== foe || !x.def.role) return;
         x.onBelow(row('ExecuteThreshold'), () => {
           if (raised < total) sim.execute(lead, x, trait.id);
         });
-      }
+      };
+      for (const x of foe.units) mark(x);
+      sim.on('summoned', mark);
+      // In broadcasts of patch 19.2b a ghoul leaps out of its victim to the free hex next to an enemy that is the
+      // closest to the middle of the board. The Iron Maiden rises where her victim died. Ghouls of the enemy count as
+      // victims too, and the mark at the health bar shows that the star level follows the breakpoint.
+      const leap = (u: Unit) => {
+        const spots = sim.freeCells().filter((c) => foe.alive.some((x) => distance(x.cell, c) === 1));
+        const spot = minBy(spots, (c) => gap(pointOf(c), MIDDLE));
+        if (spot !== null) sim.dash(u, spot, { speed: gap(u.pos, pointOf(spot)) / 0.5, done: () => rush(u) });
+      };
       sim.on('death', (x) => {
-        if (x.team !== foe || x.summon || !x.def.role || raised >= total) return;
+        if (x.team !== foe || !x.def.role || raised >= total) return;
         const def = tier >= 3 && raised === 0 ? maiden : ghoul;
         raised++;
-        if (def) sim.after(0.4, () => void sim.summon({ team, def, star: 1, cell: x.cell }));
+        sim.after(0, () => {
+          const u = def && sim.summon({ team, def, star: tier, cell: x.cell });
+          if (u && def === ghoul) leap(u);
+          else if (u) u.busyUntil = sim.t + 0.7;
+        });
       });
       if (tier < 4) return;
       // Mosh pit: enemies near Pentakill champions and their ghouls are trampled, the band feeds on it.
@@ -684,7 +694,7 @@ const bands: Record<string, TraitScript> = {
     apply({ trait, sim, allies, tier, holders, row }) {
       for (const u of allies) {
         u.on('take', (h) => {
-          if (h.kind === 'ability') h.keep *= 1 - row('AbilityDamageBlocked');
+          if (h.kind === 'ability' && !h.aura) h.keep *= 1 - row('AbilityDamageBlocked');
         });
       }
       const mel = holders.find((u) => u.baseId === 'DA_Mel19' && isStrongest(u));

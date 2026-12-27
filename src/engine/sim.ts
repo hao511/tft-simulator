@@ -1,5 +1,6 @@
 import type { GameData, ItemDef, UnitDef } from '../data/types.ts';
 import {
+  alongRay,
   boardCell,
   CELLS,
   COLS,
@@ -35,6 +36,8 @@ export class Team {
   augments: string[] = [];
   params: Record<string, Record<string, ParamValue>> = {};
   vars: Record<string, number> = {};
+  /** Damage that belongs to no champion, by the trait or augment that dealt it. */
+  readonly dealt: Record<string, Record<DamageType, number>> = {};
 
   constructor(sim: Sim, id: 0 | 1) {
     this.sim = sim;
@@ -72,6 +75,10 @@ export interface DamageInput {
   crit?: boolean;
   /** The amount is a share of damage that was already amplified. */
   fixed?: boolean;
+  /** Comes from something that stays on the board, not from a projectile. */
+  lingering?: boolean;
+  /** Radiates from the champion, so that R&B does not count it as damage of an ability. */
+  aura?: boolean;
 }
 
 export interface SummonInput {
@@ -314,6 +321,17 @@ export class Sim {
       .filter((x) => distanceToRay(x.pos, from, dir, length) <= halfWidth)
       .sort((a, b) => gap(from, a.pos) - gap(from, b.pos));
   }
+  /**
+   * Enemies up to `halfWidth` beside the middle of a wide line, the closest first. Those next to its start or behind
+   * it are not hit. `way` is how far along the line somebody stands.
+   */
+  foesInBand(u: Unit, from: Point, to: Point, length: number, halfWidth: number): { foe: Unit; way: number }[] {
+    const dir = direction(from, to);
+    return this.foes(u)
+      .map((foe) => ({ foe, ...alongRay(foe.pos, from, dir) }))
+      .filter(({ way, side }) => way > 0.2 && way <= length && side <= halfWidth)
+      .sort((a, b) => a.way - b.way);
+  }
   /** Enemies in a cone. `angle` is the full opening angle in degrees. */
   foesInCone(u: Unit, to: Point, length: number, angle: number): Unit[] {
     const dir = direction(u.pos, to);
@@ -365,6 +383,8 @@ export class Sim {
       mul: o.mul ?? 1,
       critBonus: o.critBonus ?? 0,
       pen: o.pen ?? 0,
+      lingering: o.lingering ?? false,
+      aura: o.aura ?? false,
       keep: 1,
       redirect: null,
       raw: 0,
@@ -390,7 +410,8 @@ export class Sim {
     if (src && this.echo?.src === src && h.kind === 'ability') h.mul *= this.echo.mul;
     if (src && !fixed) {
       if (h.kind !== 'dot') src.emit('deal', h);
-      amp = 1 + h.amp + src.s.amp;
+      // True damage included, as Vayne and Thresh show in patch 19.2b. Only Burn stays as it is.
+      if (h.by !== 'burn') amp = 1 + h.amp + src.s.amp;
       const canCrit = h.kind === 'attack' || (h.kind === 'ability' && src.precision > 0);
       if (canCrit && forced !== false && (forced || this.rng.chance(src.critChance))) {
         h.crit = true;
@@ -404,8 +425,7 @@ export class Sim {
       h.mul *= 1 + tgt.statusValue('vulnerable');
     }
     if (h.kind !== 'dot') tgt.emit('take', h);
-    // Damage Amp does not raise true damage.
-    h.pre = Math.max(0, h.amount * (h.type === 'true' ? 1 : Math.max(0, amp)) * h.mul);
+    h.pre = Math.max(0, h.amount * Math.max(0, amp) * h.mul);
     if (h.redirect?.to.alive) {
       const { to, share } = h.redirect;
       this.damage({ src, tgt: to, amount: h.pre * share, type: h.type, kind: 'dot', by: h.by, fixed: true });
@@ -442,12 +462,8 @@ export class Sim {
     h.over = left - h.lost;
     tgt.hp -= left;
     tgt.tally.taken += post;
-    if (src) {
-      src.tally[h.type] += post;
-      src.tally.by[h.by] = (src.tally.by[h.by] ?? 0) + post;
-      tgt.hurtBy.set(src, this.t);
-    }
-    this.rec?.hit(this, h);
+    if (src) tgt.hurtBy.set(src, this.t);
+    this.credit(h);
 
     if (tgt.role?.damageMana && tgt.def.role?.resource === 'Mana') {
       const r = RULES.damageMana;
@@ -470,6 +486,19 @@ export class Sim {
     if (tgt.alive) tgt.checkThresholds();
   }
 
+  /** Traits and augments that deal damage themselves have a row of their own in the statistics, as in the game. */
+  private credit(h: Hit): void {
+    const { src, tgt, type, by, dealt } = h;
+    if (src) {
+      src.tally[type] += dealt;
+      src.tally.by[by] = (src.tally.by[by] ?? 0) + dealt;
+    } else {
+      tgt.team.foe.dealt[by] ??= { physical: 0, magic: 0, true: 0 };
+      tgt.team.foe.dealt[by][type] += dealt;
+    }
+    this.rec?.hit(this, h);
+  }
+
   /** Everything `fn` makes the champion's ability deal is scaled by `mul`. */
   weakened(src: Unit, mul: number, fn: () => void): void {
     const before = this.echo;
@@ -488,7 +517,8 @@ export class Sim {
 
   heal(src: Unit | null, tgt: Unit, amount: number, by = 'ability', flat = false): number {
     if (!tgt.alive || !(amount > 0)) return 0;
-    let a = amount * (1 + tgt.s.received) * (1 - tgt.statusValue('wound')) * (1 - this.antiHeal);
+    // Wound and the bonuses to healing received add up, as in the recordings.
+    let a = amount * (1 + tgt.s.received - tgt.statusValue('wound')) * (1 - this.antiHeal);
     if (!flat && src) a *= 1 + src.s.support;
     const real = Math.min(a, Math.max(0, tgt.maxHp - tgt.hp));
     tgt.hp += real;
@@ -553,6 +583,8 @@ export class Sim {
       mul: 1,
       critBonus: 0,
       pen: 0,
+      lingering: false,
+      aura: false,
       keep: 1,
       redirect: null,
       raw: amount,
@@ -562,13 +594,9 @@ export class Sim {
       over: 0,
       killed: true,
     };
-    if (src) {
-      src.tally.true += amount;
-      src.tally.by[by] = (src.tally.by[by] ?? 0) + amount;
-    }
     tgt.tally.taken += amount;
     tgt.hp = 0;
-    this.rec?.hit(this, h);
+    this.credit(h);
     if (tgt.emit('dying', h) && tgt.hp > 0) return;
     this.kill(tgt, h);
   }
@@ -602,9 +630,14 @@ export class Sim {
     for (const [x, at] of u.hurtBy) if (x.alive && this.t - at <= RULES.takedownWindow) x.emit('takedown', u);
   }
 
-  /** Removes a champion without counting as a kill. */
+  /** Takes something off the board that is not a champion. Unlike a death it sets off nothing. */
   remove(u: Unit): void {
-    this.kill(u, null);
+    if (!u.alive) return;
+    u.alive = false;
+    u.hp = 0;
+    u.diedAt = this.t;
+    u.tally.alive = this.t;
+    if (this.grid[u.cell] === u) this.grid[u.cell] = null;
   }
 
   /**
@@ -686,21 +719,10 @@ export class Sim {
     if (u.has('burn')) {
       if (this.t >= u.nextBurn) {
         u.nextBurn += RULES.burnTick;
-        const src = this.burnSource(u);
+        const src = u.statusSource('burn');
         this.damage({ src, tgt: u, amount: u.maxHp * u.statusValue('burn'), type: 'true', kind: 'dot', by: 'burn' });
       }
     }
-  }
-  private burnSource(u: Unit): Unit | null {
-    let best: Unit | null = null;
-    let at = -1;
-    for (const [x, t] of u.hurtBy) {
-      if (t > at && x.team !== u.team) {
-        at = t;
-        best = x;
-      }
-    }
-    return best;
   }
 
   // ---- movement ----------------------------------------------------------------------------
@@ -765,8 +787,10 @@ export class Sim {
     u.move = null;
     m.done?.();
     // Take a fresh look around after every hex.
-    if (!m.dash && u.target && !this.reaches(u, u.target)) u.target = this.pickTarget(u) ?? u.target;
-    return m.dash ? 0 : (m.p - 1) * length;
+    if (m.dash) return 0;
+    u.attackFrom = this.t + RULES.attackDelay;
+    if (u.target && !this.reaches(u, u.target)) u.target = this.pickTarget(u) ?? u.target;
+    return (m.p - 1) * length;
   }
 
   /** Sets out for the next hex, of which the share `ahead` is already behind the champion. */
@@ -885,19 +909,27 @@ export class Sim {
       if (u.casting) {
         u.casting.fireAt += DT;
         u.busyUntil += DT;
+        u.manaLockUntil += DT;
       }
       return;
     }
     const step = u.as * DT;
     u.cycle = u.windingUp ? u.cycle + step : Math.min(1 + step, u.cycle + step);
     if (u.casting && this.t >= u.casting.fireAt) this.release(u);
-    if (!u.alive || this.t < u.busyUntil || this.t < u.recoverUntil || u.passive) return;
+    if (!u.alive || u.passive) return;
+    if (this.t < u.busyUntil) {
+      u.recoverUntil = Math.max(u.recoverUntil, u.busyUntil + RULES.castRecovery);
+      return;
+    }
 
     this.retarget(u);
-    if (!u.windingUp && this.readyToCast(u)) {
+    // A cast does not wait for an attack that is still drawn back, it takes its place.
+    if (this.readyToCast(u)) {
       this.beginCast(u);
       if (u.casting || u.move || !u.alive) return;
     }
+    // Only attacks and steps wait for the end of the last movement, a cast does not.
+    if (this.t < u.recoverUntil) return;
     const t = u.target;
     if (!t) {
       u.windingUp = false;
@@ -917,7 +949,7 @@ export class Sim {
     }
     if (!inRange) {
       if (!u.roams) this.walk(u, ahead);
-    } else if (u.cycle >= 1 && !u.noAttack && !u.has('disarm')) {
+    } else if (u.cycle >= 1 && this.t >= u.attackFrom && !u.noAttack && !u.has('disarm')) {
       u.windingUp = true;
       u.cycle -= 1;
     }
@@ -927,7 +959,6 @@ export class Sim {
     const { kit } = u;
     if (!kit.cast || !u.base.mana || u.mana < u.maxMana - 1e-6) return false;
     if (u.def.role && u.def.role.resource !== 'Mana') return false;
-    if (kit.canCast && !kit.canCast(u)) return false;
     if (kit.castRange === Number.POSITIVE_INFINITY) return true;
     return u.target !== null && this.reaches(u, u.target, kit.castRange);
   }
@@ -944,11 +975,12 @@ export class Sim {
     u.busyUntil = this.t + time;
     u.manaLockUntil = u.busyUntil;
     if (time > 0) {
-      // The next attack starts right after the cast.
+      // The next attack does not wait for the attack speed, only for the end of the cast.
       u.windingUp = false;
       u.cycle = 1;
     }
     this.rec?.cast(this, u, u.target);
+    kit.start?.(u);
     u.emit('castStart');
     if (!free && cost > 0) u.emit('mana', cost);
     // Effects that punish casting can kill the champion before anything is released.
@@ -1105,12 +1137,13 @@ export class Sim {
     u.mana = u.startMana;
     u.hp = u.maxHp;
     this.rec?.spawn(this, u);
+    u.emit('summoned');
     return u;
   }
 
-  /** Brings a fallen champion back close to where it died. */
-  revive(u: Unit, hpFrac: number): boolean {
-    const cell = this.grid[u.cell] ? this.freeCell(u.cell) : u.cell;
+  /** Brings a fallen champion back, close to where it died unless `at` names another hex. */
+  revive(u: Unit, hpFrac: number, at = u.cell): boolean {
+    const cell = this.grid[at] ? this.freeCell(at) : at;
     if (u.alive || this.over || cell < 0) return false;
     u.alive = true;
     u.reset(cell);

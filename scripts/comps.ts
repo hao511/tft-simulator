@@ -20,8 +20,8 @@ export function closeMatches(comps: readonly Comp[], data: GameData): [number, n
   for (let b = 1; b < comps.length; b++) {
     for (let a = 0; a < b; a++) {
       const s = emptyScenario();
-      setTeam(s, 0, { units: arrange(comps[a]!.units, data) });
-      setTeam(s, 1, { units: arrange(comps[b]!.units, data) });
+      setTeam(s, 0, { units: arrange(comps[a]!.units, data) }, data);
+      setTeam(s, 1, { units: arrange(comps[b]!.units, data) }, data);
       // Most pairs are far from even, and a few fights are enough to tell.
       if (isClose(data, s, 10, 0.2) && isClose(data, s, 40, 0.3)) matches.push([a, b]);
     }

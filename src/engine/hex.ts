@@ -18,6 +18,9 @@ export const cellAt = (row: number, col: number): number => row * COLS + col;
 export const rowOf = (cell: number): number => Math.floor(cell / COLS);
 export const colOf = (cell: number): number => cell % COLS;
 
+/** The middle of the arena, between the front rows of both teams. */
+export const MIDDLE: Point = { x: (COLS - 0.5) / 2, y: ((ROWS - 1) * ROW_HEIGHT) / 2 };
+
 /** Center of a cell, measured in hex widths. */
 export const pointOf = (cell: number): Point => CENTERS[cell]!;
 
@@ -97,6 +100,13 @@ export function distanceToRay(p: Point, from: Point, dir: Point, length: number)
   const dy = p.y - from.y;
   const along = Math.max(0, Math.min(length, dx * dir.x + dy * dir.y));
   return round(Math.hypot(dx - along * dir.x, dy - along * dir.y));
+}
+
+/** How far `p` is along the line that starts at `from` and points at `dir` (unit), and how far beside it. */
+export function alongRay(p: Point, from: Point, dir: Point): { way: number; side: number } {
+  const dx = p.x - from.x;
+  const dy = p.y - from.y;
+  return { way: round(dx * dir.x + dy * dir.y), side: round(Math.abs(dx * dir.y - dy * dir.x)) };
 }
 
 export function direction(from: Point, to: Point): Point {

@@ -1,13 +1,13 @@
 import type { GameData, UnitDef } from '../data/types.ts';
 
 /**
- * Units that appear in fights but are missing from the exported data. The numbers are
- * the last officially published ones: health by stage from the patch 14.6 notes, the rest from 14.7.
+ * Units that appear in fights but are missing from the exported data. Health and star level of the
+ * Voidspawn by stage, its attack damage and attack speed were measured in broadcasts of 19.2b. Armor and
+ * magic resist are the last ones that were published, in the patch 14.7 notes.
  */
 export const VOIDSPAWN = {
-  hp: [1000, 1000, 1500, 2000, 2500, 3000],
-  star: [1, 1, 1, 2, 3, 3],
-  ad: [80, 80, 80, 120, 180, 180],
+  hp: [1400, 1400, 1800, 2400, 2750, 3250],
+  star: [1, 1, 1, 2, 2, 3],
 };
 
 export const EXTRA_UNITS: UnitDef[] = [
@@ -18,9 +18,9 @@ export const EXTRA_UNITS: UnitDef[] = [
     traits: [],
     role: { cls: 'Tank', dmg: 'Attack', resource: 'None' },
     stats: {
-      hp: [1000, 1800, 3240, 5832],
-      ad: [80, 120, 180, 270],
-      as: 0.75,
+      hp: [1400, 2400, 3250, 3250],
+      ad: [90, 135, 202.5, 303.75],
+      as: 0.7,
       armor: 30,
       mr: 30,
       range: 1,

@@ -90,7 +90,10 @@ export interface UnitVariant extends AbilityDef {
 export interface UnitDef {
   id: string;
   name: Loc;
+  /** The tier in the shop, which also decides the pool, the color and the odds. */
   cost: number;
+  /** Gold it costs, where that is more than its tier. */
+  price?: number;
   traits: string[];
   role: { cls: RoleClass; dmg: RoleDamage; resource: ResourceKind } | null;
   stats: UnitStats;

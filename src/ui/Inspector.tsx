@@ -44,7 +44,7 @@ export function SelectedStrip({ data, preview }: { data: GameData; preview: Prev
               label={t('duplicate')}
               onClick={() => {
                 const uid = edit(
-                  (s) => duplicateUnit(s, selected, def),
+                  (s) => duplicateUnit(s, selected, def, data),
                   undefined,
                   (r) => r !== null,
                 );
@@ -57,7 +57,7 @@ export function SelectedStrip({ data, preview }: { data: GameData; preview: Prev
               onClick={() => {
                 edit((s) => {
                   const spot = freeSpot(s, other, def);
-                  if (spot) moveUnit(s, selected, spot);
+                  if (spot) moveUnit(s, selected, spot, data);
                 });
                 select(selected);
               }}
@@ -242,7 +242,7 @@ export function Details({ data, preview }: { data: GameData; preview: Preview })
     <div className="details">
       <p className="details-head">
         <span className="muted">
-          {[def.shop || r.base.shop ? t('cost', { n: def.cost }) : t('notInShop'), roleName(def, lang)]
+          {[def.shop || r.base.shop ? t('cost', { n: def.price ?? def.cost }) : t('notInShop'), roleName(def, lang)]
             .filter(Boolean)
             .join(' · ')}
         </span>

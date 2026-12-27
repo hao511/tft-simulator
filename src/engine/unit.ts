@@ -30,6 +30,10 @@ export interface Hit {
   critBonus: number;
   /** Share of armor or magic resist ignored. */
   pen: number;
+  /** Comes from something that stays on the board, not from a projectile. */
+  lingering: boolean;
+  /** Radiates from the champion, so that R&B does not count it as damage of an ability. */
+  aura: boolean;
   /** What remains after extra durability for this hit (multiply into it). */
   keep: number;
   /** Somebody else takes a share of this hit instead. */
@@ -116,6 +120,8 @@ export interface UnitHooks {
   take: (h: Hit) => void;
   dealt: (h: Hit) => void;
   taken: (h: Hit) => void;
+  /** A Trickshot ricochet of the hit `from` reached `t` with a share of its damage. */
+  ricochet: (from: Hit, t: Unit, share: number) => void;
   castStart: () => void;
   cast: () => void;
   mana: (spent: number) => void;
@@ -124,6 +130,8 @@ export interface UnitHooks {
   /** Lethal damage. Return true after restoring health to survive. */
   dying: (h: Hit | null) => unknown;
   death: (h: Hit | null) => void;
+  /** Joined in the middle of the fight. */
+  summoned: () => void;
   /** Received healing. */
   healed: (amount: number, overflow: number, from: Unit | null) => void;
   shielded: (amount: number, from: Unit | null) => void;
@@ -241,6 +249,8 @@ export class Unit implements CalcSource {
   windingUp = false;
   /** The follow-through of the last attack ends here. */
   recoverUntil = 0;
+  /** No attack begins before this moment. */
+  attackFrom: number = RULES.attackDelay;
   casting: { fireAt: number; target: Unit | null } | null = null;
   busyUntil = 0;
   manaLockUntil = 0;
@@ -314,6 +324,12 @@ export class Unit implements CalcSource {
     if (b.dur) this.permKeep *= 1 - b.dur;
     this.dirty = true;
     this.syncHealth();
+  }
+
+  /** Changes maximum health by exactly this much, whatever percentages the champion has. */
+  shiftMaxHp(amount: number): void {
+    const { hpPct, hpMul } = this.s;
+    this.add({ hp: amount / ((1 + hpPct) * (1 + hpMul) * this.hpScale) });
   }
 
   /** Temporary, stacking or replaceable bonus. */
@@ -610,6 +626,11 @@ export class Unit implements CalcSource {
     let best = 0;
     for (const e of list) if (e.until > now && e.value > best) best = e.value;
     return best;
+  }
+  /** Whoever the strongest active instance came from, and among equals the one that lasts longest. */
+  statusSource(key: StatusKey): Unit | null {
+    const list = (this.statuses.get(key) ?? []).filter((e) => e.until > this.sim.t);
+    return list.sort((a, b) => b.value - a.value || b.until - a.until)[0]?.src ?? null;
   }
   statusUntil(key: StatusKey): number {
     let until = 0;

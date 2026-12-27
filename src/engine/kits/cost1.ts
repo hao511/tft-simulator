@@ -18,7 +18,6 @@ import {
   missing,
   physical,
   pulse,
-  QUICK,
   ring,
   SLOW,
   shield,
@@ -28,8 +27,8 @@ import {
   toward,
 } from './lib.ts';
 
-/** Dashes through the target and ends up behind it. */
-function dashThrough(u: Unit, t: Unit, length: number, hit: (x: Unit) => void): void {
+/** Dashes through the target and ends up behind it. The enemies on the way are hit `delay` seconds after the start. */
+function dashThrough(u: Unit, t: Unit, length: number, delay: number, hit: (x: Unit) => void): void {
   const { sim } = u;
   const from = { ...u.pos };
   const end = toward(from, t.pos, length);
@@ -37,11 +36,15 @@ function dashThrough(u: Unit, t: Unit, length: number, hit: (x: Unit) => void): 
   const hits = sim.foesInLine(u, from, t.pos, length + 0.3);
   const landing = minBy([u.cell, ...sim.freeCells()], (c) => gap(pointOf(c), end))!;
   if (gap(pointOf(landing), end) < 0.8) sim.dash(u, landing, { speed: 11 });
-  for (const x of hits.length ? hits : [t]) hit(x);
+  sim.after(delay, () => {
+    if (!u.alive) return;
+    for (const x of hits.length ? hits : [t]) if (x.targetable) hit(x);
+  });
 }
 
 export const cost1: Record<string, Kit> = {
   DA_Elise19: {
+    time: 1.05,
     cast(u) {
       const { sim } = u;
       if (!u.vars.spider) {
@@ -70,8 +73,8 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Katarina19: {
-    windup: 0.2,
-    time: 1.1,
+    windup: 0.25,
+    time: 1.05,
     cast(u, t) {
       ring(u, u.cell, 1, 0.4);
       const time = u.row('CaptivateDuration');
@@ -79,14 +82,18 @@ export const cost1: Record<string, Kit> = {
         magic(u, x, 'MagicDamageCalc1');
         captivate(u, x, time);
       }
-      if (!t) return;
-      magic(u, t, 'MagicDamageCalc2');
-      captivate(u, t, time);
+      u.sim.after(0.65, () => {
+        if (!u.alive || !t?.targetable) return;
+        magic(u, t, 'MagicDamageCalc2');
+        captivate(u, t, time);
+      });
     },
   },
 
   DA_Kayn19: {
-    ...QUICK,
+    // The dash comes at once, the damage at its end.
+    windup: 0,
+    time: 1.05,
     castRange: 2,
     init(u) {
       u.sim.onStart(() => {
@@ -111,7 +118,7 @@ export const cost1: Record<string, Kit> = {
       });
     },
     cast(u, t) {
-      if (t) dashThrough(u, t, u.row('SpellHexLength'), (x) => physical(u, x));
+      if (t) dashThrough(u, t, u.row('SpellHexLength'), 0.35, (x) => physical(u, x));
     },
   },
 
@@ -130,6 +137,7 @@ export const cost1: Record<string, Kit> = {
   },
   DA_Kennen19_HeroAugment_Override: {
     fidelity: 'approx',
+    time: 1.2,
     params: [stacksParam('Kills this game', '本場擊殺數', 200)],
     castRange: 3,
     init(u) {
@@ -163,6 +171,7 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Kobuko19: {
+    windup: 0.25,
     lock: (u) => u.row('Duration'),
     castRange: Number.POSITIVE_INFINITY,
     init(u) {
@@ -172,14 +181,15 @@ export const cost1: Record<string, Kit> = {
       });
     },
     cast(u) {
-      pulse(u, u.row('Duration'), 1, () => heal(u));
+      pulse(u, u.row('Duration'), 1, () => heal(u), 0);
     },
   },
 
   DA_Lillia19: {
-    ...SLOW,
+    windup: 0.85,
+    time: 1.55,
+    start: (u) => void heal(u),
     cast(u, t) {
-      heal(u);
       if (!t) return;
       ring(u, t.cell, 1);
       for (const x of u.sim.foesNear(u, t.cell, 1)) {
@@ -248,25 +258,28 @@ export const cost1: Record<string, Kit> = {
       u.on('dying', () => {
         if (u.vars.berserk) return false;
         u.vars.berserk = 1;
+        // In 16 revivals in broadcasts of patch 19.2b he lies on the ground while his health returns in nine steps,
+        // and enemies go for somebody else. In 11 of them he begins to bleed two seconds after his death.
         const { sim } = u;
+        const steps = 9;
         const time = u.row('ReviveHealOverTimeDuration');
-        u.hp = 1;
-        sim.cleanse(u);
-        u.setStatus('invulnerable', 1, time, u);
-        u.add({ as: u.row('BonusAS') });
-        const refill = () => {
-          u.hp = Math.min(u.maxHp, u.hp + (u.maxHp * 0.1) / time);
-        };
-        sim.every(0.1, refill, { owner: u, times: Math.round(time / 0.1) });
         const tick = u.row('HealthDrainTickRate');
-        sim.every(
-          tick,
-          () => {
-            u.hp -= u.maxHp * u.row('HealthDrainPercent') * tick;
-            if (u.hp <= 0) sim.kill(u);
-          },
-          { owner: u, first: time + tick },
-        );
+        const bleed = Math.ceil((time + u.row('HealthDrainTimer')) / tick) * tick;
+        u.hp = 1;
+        u.windingUp = false;
+        u.busyUntil = sim.t + time;
+        u.add({ as: u.row('BonusAS') });
+        sim.cleanse(u);
+        sim.vanish(u, time);
+        const refill = () => {
+          u.hp = Math.min(u.maxHp, u.hp + u.maxHp / steps);
+        };
+        const drain = () => {
+          u.hp -= u.maxHp * u.row('HealthDrainPercent') * tick;
+          if (u.hp <= 0) sim.kill(u);
+        };
+        sim.every(time / (steps - 1), refill, { owner: u, first: 0, times: steps });
+        sim.every(tick, drain, { owner: u, first: bleed });
         return true;
       });
     },
@@ -374,6 +387,8 @@ export const cost1: Record<string, Kit> = {
   },
 
   DA_Ziggs19: {
+    // Ten casts in five fights: 0.8 s at most, and shorter with more attack speed, but not below 0.6 s.
+    time: (u) => Math.min(0.8, Math.max(0.6, 0.85 / u.as)),
     init(u) {
       u.on('hit', (e) => void magic(u, e.tgt, u.calc('MagicDamageCalc3') * e.eff));
     },
@@ -391,9 +406,9 @@ export const cost1: Record<string, Kit> = {
     ...SLOW,
     fidelity: 'approx',
     cast(u) {
-      // In two broadcasts of patch 19.2b the ball first flies away behind her. It passes her again 1.2 seconds
-      // after the mana is spent and goes straight for the farthest enemy.
-      const back = 0.7;
+      // In two broadcasts of patch 19.2b the ball first flies away behind her. It passes her again 1.45 seconds
+      // after the start of the cast and goes straight for the farthest enemy.
+      const back = 0.95;
       const { sim } = u;
       const seen = new Set<Unit>();
       const throwBall = (amount: number, from = { ...u.pos }) => {

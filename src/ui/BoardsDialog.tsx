@@ -197,7 +197,7 @@ function Planner({ data, preview, onDone }: { data: GameData; preview: Preview; 
     if ('error' in r) return notify(r.error, undefined, true);
     setMode('edit');
     edit((s) => {
-      for (const def of r.units) addUnit(s, def, side, null);
+      for (const def of r.units) addUnit(s, def, side, null, data);
     });
     onDone();
   };

@@ -405,7 +405,6 @@ export function spawnVoid(owner: Unit, cell?: number): Unit | null {
   const v = sim.enlist({ team, def, star: VOIDSPAWN.star[i]!, cell: at, owner });
   if (!v) return null;
   v.base.hp = VOIDSPAWN.hp[i]!;
-  v.base.ad = VOIDSPAWN.ad[i]!;
   v.add({});
   return v;
 }

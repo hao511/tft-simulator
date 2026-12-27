@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { GameData } from '../data/types.ts';
 import { augmentFidelity, augmentScript } from '../engine/effects/augments.ts';
 import { TRAITS, traitFidelity } from '../engine/effects/traits.ts';
-import { type TraitCount, thresholds } from '../engine/roster.ts';
+import { type TraitCount, teamSize, thresholds } from '../engine/roster.ts';
 import type { ParamValue } from '../engine/script.ts';
 import { useLang } from '../i18n/index.ts';
 import { MAX_LEVEL, type Side, toggleAugment } from '../state/edit.ts';
@@ -19,7 +19,7 @@ export function TeamPanel({ data, side, preview }: { data: GameData; side: Side;
   const { t } = useLang();
   const { scenario, edit, side: active, setSide, setTab, mode } = useStore();
   const team = scenario.teams[side];
-  const over = team.units.length > team.level;
+  const size = teamSize(team, data);
   const set = (key: 'level' | 'health' | 'gold') => (v: number | undefined) => {
     if (v === undefined) return;
     edit((s) => {
@@ -35,7 +35,7 @@ export function TeamPanel({ data, side, preview }: { data: GameData; side: Side;
         <button type="button" className="team-name" onClick={() => setSide(side)} aria-pressed={active === side}>
           {side ? t('enemy') : t('you')}
         </button>
-        <span className={`count ${over ? 'over' : ''}`}>{t('onBoard', { n: team.units.length, max: team.level })}</span>
+        <span className={`count ${size > team.level ? 'over' : ''}`}>{t('onBoard', { n: size, max: team.level })}</span>
       </header>
       <div className="team-numbers">
         <div className="field">

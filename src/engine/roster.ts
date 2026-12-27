@@ -101,6 +101,16 @@ export function resolveTeam(team: TeamSetup, data: GameData): Resolved[] {
   return out;
 }
 
+/** Team slots that a board takes up. Baron Nashor needs two of them, dummies and summons none. */
+export function teamSize(team: TeamSetup, data: GameData): number {
+  let size = 0;
+  for (const { id } of team.units) {
+    const def = data.units.find((d) => d.id === id);
+    if (def?.shop) size += def.traits.includes('DA_BaronNashor19_UniqueTrait') ? 2 : 1;
+  }
+  return size;
+}
+
 /** Distinct thresholds of a trait. A second entry at the same threshold is its prismatic form. */
 export function thresholds(trait: TraitDef): { mins: number[]; prismatic: boolean } {
   const mins = [...new Set(trait.tiers.map((t) => t.min).filter((m) => m > 0))].sort((a, b) => a - b);
