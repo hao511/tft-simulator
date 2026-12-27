@@ -286,7 +286,7 @@ describe('mana', () => {
     expect(at.cast![0]! - begin).toBeCloseTo(0.4, 1);
     // No second to wait for: only the cast, a tenth of a second and the windup of the attack.
     const pause = at.attack![2]! - begin - 0.8 - a.windup / a.as;
-    expect(pause).toBeGreaterThan(RULES.castRecovery - 0.02);
+    expect(pause).toBeGreaterThan(RULES.castRecovery - 0.04);
     expect(pause).toBeLessThan(RULES.castRecovery + 0.1);
   });
 
@@ -648,7 +648,27 @@ describe('attacks', () => {
     });
     x.until(10);
     expect(a.attacks).toBe(10);
-    expect(landed).toBeCloseTo(RULES.attackWindup + (4 * Math.sqrt(3)) / 2 / RULES.projectileSpeed, 1);
+    const flight = (4 * Math.sqrt(3)) / 2 / RULES.projectileSpeed;
+    expect(landed).toBeCloseTo(RULES.attackDelay + RULES.attackWindup + flight, 1);
+  });
+
+  it('begin a moment after the start of the fight and after every walk', () => {
+    const x = arena();
+    const near = x.put(0, champion('A', { ad: 1 }), 4, 1);
+    x.put(1, champion('B', { hp: 1e6, ad: 0.001 }), 3, 1).passive = true;
+    const far = x.put(0, champion('C', { ad: 1 }), 7, 5);
+    x.put(1, champion('D', { hp: 1e6, ad: 0.001 }), 3, 5).passive = true;
+    const begun: number[] = [];
+    x.sim.start();
+    let stopped = 0;
+    while (begun.length < 2 && x.sim.t < 5) {
+      x.sim.step();
+      if (far.move) stopped = x.sim.t;
+      if (near.windingUp && !begun.length) begun.push(x.sim.t);
+      else if (begun.length === 1 && far.windingUp) begun.push(x.sim.t - stopped);
+    }
+    expect(stopped).toBeGreaterThan(0.5);
+    for (const wait of begun) expect(Math.abs(wait - RULES.attackDelay)).toBeLessThan(0.07);
   });
 
   it('can be empowered a number of times', () => {

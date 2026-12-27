@@ -41,7 +41,8 @@ What a role does is read from its description, so changes apply by themselves.
 
 An attack has a windup, then the hit or projectile is released, then the cycle continues at the current attack speed.
 
-- **Windup and projectile speed** of each champion come from the game files of its most recent appearance, collected by [CommunityDragon][cdragon]. They belong to the animation and hardly change between sets. Champions without an entry use 0.3 s and 2000 units per second (**estimate**). The windup gets shorter with attack speed.
+- **Windup and projectile speed** of each champion come from the game files of its most recent appearance, collected by [CommunityDragon][cdragon]. They belong to the animation and hardly change between sets. Champions without an entry use 0.3 s and 2000 units per second (**estimate**). The windup gets shorter with attack speed. The first attacks of 28 champions were seen at least twice in broadcasts of patch 19.2b, and for 19 of them the windup fits within 0.08 s. Only Nidalee's is corrected, from 0.6 to 0.24 s, after three fights.
+- The first attack of a fight begins 0.15 s after others set off, and so does the first one after a walk. The mana bars show 0.19 s in the middle of 109 attacks of 43 champions, and 0.14 s in the middle of 63 attacks after a walk. The damage numbers of ten first attacks in five fights show 0.05 to 0.2 s, 0.12 s in the middle.
 - Attacks from a neighboring hex hit right away. Others arrive when the projectile does.
 - An attack is cancelled when the target leaves the range during the windup, or by a stun.
 - The attacker does not walk for another 15% of the attack cycle after the release (**estimate**), but a cast does not wait for it. In boxbox's [broadcast][vod] of 24 December 2026, ten champions set out between 0 and 0.5 s after their target had died, half of them within 0.1 s, which is in the same range as in the simulator.
@@ -222,7 +223,7 @@ They also show details of abilities that no text mentions:
 - **Draven**'s vortex sticks to the champion that the record hits, also when Locke teleports away with it. It pulses six times, half a second apart, the first time together with the record. When its target dies, it moves on to the closest enemy within 0.35 seconds, once over six hexes. Four deaths show it. A ricochet of the record leaves a vortex of its own with the share of the ricochet: 10 and 10 next to 49 and 49 on the same two wolves.
 - **Janna**'s tornado sets out 0.2 seconds into the fight, crosses the whole board in her column at 5.5 hexes per second and lifts champions about half a hex from its middle, but not those 0.85 hexes away. Two fights show it.
 - **The Drop** has a row of its own in the damage panel, in seven fights, and so has K/DA, even with 0 damage below the breakpoint of its wave. So the damage of a trait or an augment itself counts for no champion here either. That Light up the Sky and the fans of Ionic Spark have rows as well is an **estimate**.
-- The **Infernal Idol** of Rock has the health that [TFTraits][rock] lists for the stage and the stars: 760, 960, 1080 and 1670 were read off its bar in stages 2, 3 and 5, where the simulator gives 735, 963, 1085 and 1680.
+- The **Infernal Idol** of Rock has the health that [TFTraits][rock] lists for the stage and the stars: 760, 960, 1080 and 1670 were read off its bar in stages 2, 3 and 5, where the simulator gives 735, 963, 1085 and 1680. Below five Rock champions it has no active ability, and in six fights with three of them its mana bar stays empty.
 - The instruments of **Beach Pop** break half a second after the fight begins: 0.44 to 0.58 seconds in four fights. Until then they are in the way, and afterwards their hexes are free. In round 5-5 of the broadcast Taric first steps back from one and then goes onto its hex, and in round 4-3 Graves dashes onto the hex of another.
 - **Pentakill** ghouls leap out of their victim onto the free hex next to an enemy that is the closest to the middle of the board, never onto the victim's own hex. All 16 leaps that could be read in eleven fights fit, one of them over more than four hexes. They fly for about half a second, and their 200% Attack Speed wears off from the landing on. One ghoul hit 0.7 seconds after the death of its victim, and then 0.47, 0.9, 1.4, 2.05, 2.7 and 3.4 seconds after this first hit. In the simulator these are 0.6 seconds, and 0.43, 0.9, 1.43, 2.03, 2.73 and 3.67. The star level follows the breakpoint of the trait, as the mark at the health bar shows, and the data list the damage by it. The lines in the bar are 300 health apart, which gives 500 in stage 4 and 650 to 680 in stage 5, so the health also grows between the stages that the data list. Ghouls of the enemy count as victims too, twice in one fight.
 - **The Iron Maiden** rises on the hex of her victim, ten times out of ten. When she is dead by the fifth kill after that, she comes back on the hex of the fifth victim. Two fights show it.
@@ -256,28 +257,28 @@ Every fight of that game against another player from round 4-3 to 5-6 is rebuilt
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [4-3][r4-3] | lost               |             0% |               22 s |           23.7 s |
-| [4-5][r4-5] | lost               |             2% |             29.5 s |           30.0 s |
-| [4-6][r4-6] | lost               |             0% |               22 s |           21.7 s |
-| [5-1][r5-1] | lost               |            22% |               26 s |           26.8 s |
-| [5-2][r5-2] | won                |           100% |             24.4 s |           24.2 s |
-| [5-3][r5-3] | won                |            97% |             24.5 s |           24.6 s |
-| [5-5][r5-5] | won                |           100% |             22.5 s |           21.7 s |
-| [5-6][r5-6] | lost               |            53% |               26 s |           28.9 s |
+| [4-3][r4-3] | lost               |             0% |               22 s |           23.8 s |
+| [4-5][r4-5] | lost               |             1% |             29.5 s |           30.0 s |
+| [4-6][r4-6] | lost               |             0% |               22 s |           21.3 s |
+| [5-1][r5-1] | lost               |            20% |               26 s |           26.9 s |
+| [5-2][r5-2] | won                |           100% |             24.4 s |           24.8 s |
+| [5-3][r5-3] | won                |            96% |             24.5 s |           25.3 s |
+| [5-5][r5-5] | won                |            99% |             22.5 s |           22.3 s |
+| [5-6][r5-6] | lost               |            39% |               26 s |           29.2 s |
 
-The side that won is the clear favorite in seven of the eight fights, though boxbox still wins 22% of the simulations of round 5-1. Round 5-6 is close to even. In round 5-1 two items were added about six seconds after the start: the board has the opponent's Jeweled Gauntlet from the beginning and leaves out boxbox's Chain Vest, with which he would win 29%. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
+The side that won is the favorite in all eight fights, though boxbox still wins 20% of the simulations of round 5-1 and 39% of those of round 5-6. In round 5-1 two items were added about six seconds after the start: the board has the opponent's Jeweled Gauntlet from the beginning and leaves out boxbox's Chain Vest, with which he would win 26%. This is not a test with unknown fights: the rules on this page were corrected with the same game. What a player has collected before, for example the decibels of Illbeats, is not in the picture and was set to a typical value.
 
 Three fights from the end of [another game][vod2] of boxbox were not looked at before the rules above were set. They did show mistakes afterwards: the timing of Locke, Bard and Qiyana, the width of Qiyana's wave, her dash, Tango, Kai'Sa's mana, the direction of Bard's wave, Draven's vortex, the ghouls of Pentakill, Olaf's revival and Swain's damage were corrected with them.
 
 | Round       | boxbox in the game | Simulated wins | Length in the game | Simulated length |
 | ----------- | ------------------ | -------------: | -----------------: | ---------------: |
-| [5-3][n5-3] | lost               |             3% |             22.5 s |           21.3 s |
-| [5-6][n5-6] | lost               |            56% |             24.5 s |           24.2 s |
-| [6-3][n6-3] | lost               |            65% |             23.6 s |           24.8 s |
+| [5-3][n5-3] | lost               |             7% |             22.5 s |           21.7 s |
+| [5-6][n5-6] | lost               |            57% |             24.5 s |           24.3 s |
+| [6-3][n6-3] | lost               |            53% |             23.6 s |           25.6 s |
 
-The third one is wrong, and the difference lies in the first eight seconds. Continued from the positions, targets, health and mana that the game shows then, boxbox loses 91% of about 1200 simulations. Until then mostly Braum differs: he has 29% of his health left in the game, and about 53% in 165 simulated fights that begin like it. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 120 and 125 in the simulator.
+The last two are close to even here, though boxbox lost both. In round 6-3 the difference lies in the first eight seconds. Continued from the positions, targets, health and mana that the game shows then, boxbox loses 93% of about 1300 simulations. Until then mostly Braum differs: he has 29% of his health left in the game, and about 50% in 169 simulated fights that begin like it. boxbox's own side is right as far as it can be checked: the first four attacks of Kai'Sa, Draven, Vayne and Twisted Fate come within 0.2 seconds of the ones in the game and fill their bars by the same amounts, and Kai'Sa has 113, 118 and 123 Attack Damage after about 5, 6 and 7 seconds, and 115, 118 and 123 in the simulator.
 
-The opponents in round 5-6 of that game deal 38,500 damage in the game and 39,300 here: Kayle 11,900 and 12,400, Bard 9,700 and 8,000, Locke 4,400 and 6,400. In the game Locke goes for Draven first and dies after 8.6 seconds and three casts. In the simulated fights that begin like this he deals 5,100.
+The opponents in round 5-6 of that game deal 38,500 damage in the game and 39,200 here: Kayle 11,900 and 12,300, Bard 9,700 and 8,000, Locke 4,400 and 6,500. In the game Locke goes for Draven first and dies after 8.6 seconds and three casts. In the simulated fights that begin like this he deals 5,000.
 
 ### Cast times
 

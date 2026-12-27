@@ -74,6 +74,10 @@ export const other: Record<string, Kit> = {
   },
 
   TFT19_Demonvision_InfernalIdol: {
+    init(u) {
+      // Without an active ability its mana bar stays empty.
+      if (!u.row('SpellDamage')) u.base.mana = 0;
+    },
     attack(u, e) {
       if (u.attacks % 3 !== 0) return;
       const { sim } = u;
@@ -86,7 +90,6 @@ export const other: Record<string, Kit> = {
       heal(u, 'HealthCalc3');
       return false;
     },
-    canCast: (u) => u.row('SpellDamage') > 0,
     castRange: 99,
     cast(u) {
       const best = bestLine(u, 9, 0.75);

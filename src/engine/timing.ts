@@ -10,6 +10,8 @@ export interface AttackTiming {
 }
 
 const TABLE = timings.attack as unknown as Record<string, [windup: number, speed: number]>;
+/** Windups that broadcasts of patch 19.2b show differently from the files. */
+const SEEN: Record<string, number> = { nidalee: 0.24 };
 
 /** `DA_19_Ahri`, `TFT18_Ahri`, `DA_Ahri18_AP` -> `ahri`. */
 export const championKey = (id: string): string =>
@@ -21,6 +23,7 @@ export const championKey = (id: string): string =>
     .replace(/(kda)?\d+$/, '');
 
 export function attackTiming(def: UnitDef): AttackTiming {
-  const [windup, speed] = TABLE[championKey(def.id)] ?? [0, 0];
-  return { windup: windup || RULES.attackWindup, speed: speed ? speed / HEX : RULES.projectileSpeed };
+  const key = championKey(def.id);
+  const [windup, speed] = TABLE[key] ?? [0, 0];
+  return { windup: SEEN[key] || windup || RULES.attackWindup, speed: speed ? speed / HEX : RULES.projectileSpeed };
 }

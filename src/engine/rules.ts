@@ -27,6 +27,8 @@ export const RULES = {
   attackWindup: 0.3,
   /** Share of the attack cycle after the release during which the champion does not walk yet. A cast does not wait. */
   attackRecovery: 0.15,
+  /** Seconds from the start of the fight, or from the end of a walk, until a champion begins to attack. */
+  attackDelay: 0.15,
   /** Hexes per second. */
   moveSpeed: WALK_SPEED / HEX,
   /** Game units per second that a role walks faster. The role texts do not mention it. */

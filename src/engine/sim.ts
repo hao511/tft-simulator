@@ -787,8 +787,10 @@ export class Sim {
     u.move = null;
     m.done?.();
     // Take a fresh look around after every hex.
-    if (!m.dash && u.target && !this.reaches(u, u.target)) u.target = this.pickTarget(u) ?? u.target;
-    return m.dash ? 0 : (m.p - 1) * length;
+    if (m.dash) return 0;
+    u.attackFrom = this.t + RULES.attackDelay;
+    if (u.target && !this.reaches(u, u.target)) u.target = this.pickTarget(u) ?? u.target;
+    return (m.p - 1) * length;
   }
 
   /** Sets out for the next hex, of which the share `ahead` is already behind the champion. */
@@ -947,7 +949,7 @@ export class Sim {
     }
     if (!inRange) {
       if (!u.roams) this.walk(u, ahead);
-    } else if (u.cycle >= 1 && !u.noAttack && !u.has('disarm')) {
+    } else if (u.cycle >= 1 && this.t >= u.attackFrom && !u.noAttack && !u.has('disarm')) {
       u.windingUp = true;
       u.cycle -= 1;
     }
@@ -957,7 +959,6 @@ export class Sim {
     const { kit } = u;
     if (!kit.cast || !u.base.mana || u.mana < u.maxMana - 1e-6) return false;
     if (u.def.role && u.def.role.resource !== 'Mana') return false;
-    if (kit.canCast && !kit.canCast(u)) return false;
     if (kit.castRange === Number.POSITIVE_INFINITY) return true;
     return u.target !== null && this.reaches(u, u.target, kit.castRange);
   }

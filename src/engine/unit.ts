@@ -249,6 +249,8 @@ export class Unit implements CalcSource {
   windingUp = false;
   /** The follow-through of the last attack ends here. */
   recoverUntil = 0;
+  /** No attack begins before this moment. */
+  attackFrom: number = RULES.attackDelay;
   casting: { fireAt: number; target: Unit | null } | null = null;
   busyUntil = 0;
   manaLockUntil = 0;

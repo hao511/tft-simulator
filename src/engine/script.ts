@@ -91,8 +91,6 @@ export interface Kit {
   start?(u: Unit): void;
   /** Releases the ability. `t` is the current target and can be missing for self casts. */
   cast?(u: Unit, t: Unit | null): void;
-  /** Extra condition for casting. */
-  canCast?(u: Unit): boolean;
   /** Changes a basic attack before it is released. Return false to replace it completely. */
   attack?(u: Unit, e: AttackEvent): unknown;
 }

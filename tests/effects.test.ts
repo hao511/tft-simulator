@@ -1544,6 +1544,17 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(Math.abs(idol.maxHp / health - 1)).toBeLessThan(0.05);
     });
 
+    // Six fights with three Rock champions show an empty bar.
+    it.each([
+      [3, 0],
+      [4, 0],
+      [5, 80],
+    ])('the Infernal Idol of %i Rock champions has a maximum mana of %i', (count, mana) => {
+      const { sim } = start(inBand('DA_DemonVision19', count).map((id, i) => placed(id, i % 4, i)));
+      const idol = sim.teams[0].units.find((u) => u.def.id === 'TFT19_Demonvision_InfernalIdol')!;
+      expect(idol.maxMana).toBe(mana);
+    });
+
     it('Frontmen gain the rest of their health as soon as they begin their first cast', () => {
       const { sim, units } = start([placed('DA_Swain19', 0, 2), placed('DA_Thresh19', 0, 4)]);
       const swain = units[0]!;
