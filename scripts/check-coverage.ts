@@ -6,18 +6,27 @@
  *   npm run data:check -- 19.2            a certain patch
  *   npm run data:check -- --strict        exit with an error when something needs attention
  *   npm run data:check -- --markdown      format the report for GitHub
+ *   npm run data:check -- --reviewed DA_Karthus19,DA_Locke19
+ *                                         stop listing these as reworded until their text changes again,
+ *                                         or `all` of them
  */
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import type { GameData, ManifestEntry } from '../src/data/types.ts';
+import type { ManifestEntry } from '../src/data/types.ts';
 import { CATEGORIES, type Category, type Covered, coverage } from '../src/engine/coverage.ts';
 import type { Fidelity } from '../src/engine/script.ts';
 import { createSim } from '../src/engine/setup.ts';
 import { augmentFights, championFights, itemFights, settingFights, traitFights } from './content.ts';
 import { loadSnapshot, readManifest } from './snapshots.ts';
+import { type Reviewed, reworded } from './wording.ts';
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: { strict: { type: 'boolean', default: false }, markdown: { type: 'boolean', default: false } },
+  options: {
+    strict: { type: 'boolean', default: false },
+    markdown: { type: 'boolean', default: false },
+    reviewed: { type: 'string' },
+  },
 });
 
 const LABELS: Record<Fidelity, string> = {
@@ -52,23 +61,25 @@ const patchBefore = (entry: ManifestEntry): string | undefined => {
   return entry.channel === 'pbe' ? latest : live[live.findIndex((v) => v.id === entry.id) + 1]?.id;
 };
 
-/** Everything that reads differently than before, so its script may play the old version. */
-function reworded(data: GameData, before: GameData): string[] {
-  const texts = (d: GameData): Record<Category, [string, string][]> => ({
-    champions: d.units.map((u) => [
-      u.id,
-      [u.ability, ...Object.values(u.variants)].map((x) => `${x.desc.en} ${u.traits}`).join(),
-    ]),
-    traits: d.traits.map((t) => [t.id, [t, ...t.tiers].map((x) => x.desc.en).join()]),
-    items: d.items.map((i) => [i.id, i.desc.en]),
-    augments: d.augments.map((a) => [a.id, a.desc.en]),
+const REVIEWED = new URL('reviewed.json', import.meta.url);
+const reviewed: Reviewed = JSON.parse(readFileSync(REVIEWED, 'utf8'));
+
+/** Remembers the current text of effects whose script was found to fit. */
+function review(ids: string[], patches: string[]): void {
+  const found = patches.flatMap((id) => {
+    const { entry, data } = loadSnapshot(id);
+    const before = patchBefore(entry);
+    return before ? reworded(data, loadSnapshot(before).data, reviewed) : [];
   });
-  const old = texts(before);
-  return Object.entries(texts(data)).flatMap(([c, now]) => {
-    const known = new Map(old[c as Category]);
-    const changed = now.filter(([id, text]) => known.has(id) && known.get(id) !== text).map(([id]) => id);
-    return changed.length ? [`${c}: ${changed.join(', ')}`] : [];
-  });
+  const all = ids.includes('all');
+  const unknown = ids.filter((id) => id !== 'all' && !found.some((x) => x.id === id));
+  if (unknown.length) throw new Error(`Not listed as reworded: ${unknown.join(', ')}`);
+  for (const { id, hash } of found) {
+    if (all || ids.includes(id)) reviewed[id] = [...new Set([...(reviewed[id] ?? []), hash])];
+  }
+  const sorted = Object.entries(reviewed).sort(([a], [b]) => (a < b ? -1 : 1));
+  const lines = sorted.map(([id, hashes]) => `  ${JSON.stringify(id)}: [${hashes.map((h) => `"${h}"`).join(', ')}]`);
+  writeFileSync(REVIEWED, lines.length ? `{\n${lines.join(',\n')}\n}\n` : '{}\n');
 }
 
 /** Prints the report of a patch and returns how many things need attention. */
@@ -102,18 +113,24 @@ function report(id: string): number {
     ...CATEGORIES.map((c) => [c, ...LEVELS.map((f) => String(pick(c, f).length || '–'))]),
   ]);
   const without = names('auto', 'missing');
-  const changed = before ? reworded(data, loadSnapshot(before).data) : [];
+  const changed = before ? reworded(data, loadSnapshot(before).data, reviewed) : [];
   list('Without a script', without);
-  list(`Worded differently than in ${before}`, changed);
+  const lines = CATEGORIES.flatMap((c) => {
+    const ids = changed.filter((x) => x.category === c).map((x) => x.id);
+    return ids.length ? [`${c}: ${ids.join(', ')}`] : [];
+  });
+  list(`Worded differently than in ${before}`, lines);
+  if (lines.length) console.log('\nWhere the script fits the new text: `npm run data:check -- --reviewed <ids>`');
   list('Scripts that ask for values the data does not have', [...unknown].sort());
   list('Fights that crash', crashed);
   list('Partly estimated', names('approx'));
-  const problems = without.length + changed.length + unknown.size + crashed.length;
+  const problems = without.length + lines.length + unknown.size + crashed.length;
   console.log(problems ? '' : '\nEverything has a script and every script matches the data.\n');
   return problems;
 }
 
 const preview = versions.find((v) => v.channel === 'pbe');
 const patches = positionals.length ? positionals : [latest, ...(preview ? [preview.id] : [])];
+if (opt.reviewed) review(opt.reviewed.split(','), patches);
 const problems = patches.map(report).reduce((a, b) => a + b, 0);
 if (opt.strict && problems) process.exitCode = 1;
