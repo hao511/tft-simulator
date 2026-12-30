@@ -91,7 +91,7 @@ The [scheduled workflow](.github/workflows/update-data.yml) fetches the numbers 
 
 1. `npm run data:update`, unless the workflow has already done it.
 2. `npm run data:check` lists content that is new, tunables that disappeared, and effects that are worded differently.
-3. For each entry, compare the description (`npm run data:inspect`) with the script, and change the script if the effect works differently now.
+3. For each entry, compare the description (`npm run data:inspect`) with the script, and change the script if the effect works differently now. Then run `npm run data:check -- --reviewed <ids>` and commit `scripts/reviewed.json`, or the next update lists it again. The issue closes after the release.
 4. Read the [patch notes](https://teamfighttactics.leagueoflegends.com/en-us/news/tags/teamfight-tactics-patch-notes), with the section on bug fixes and the mid-patch updates at the top. Some changes leave no trace in the data because the description stays the same: in 19.2 the duration of Kayle's ability stopped depending on her attack speed. Changes to the rules themselves belong in `src/engine/rules.ts` and [MECHANICS.md](docs/MECHANICS.md).
 5. Did an ability change how it works? Then its measured timing in [MECHANICS.md](docs/MECHANICS.md) is out of date. Compare it with a recording of the new patch, or call it an estimate again.
 6. Is a number wrong in the sources? Correct it in `public/data/overrides.json`, see [DATA.md](docs/DATA.md#correcting-a-number-by-hand).
