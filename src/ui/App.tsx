@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { GameData } from '../data/types.ts';
+import { DISCLAIMER } from '../i18n/about.ts';
 import { useLang } from '../i18n/index.ts';
 import { makePreview, type Preview } from '../state/preview.ts';
 import { type EditTab, type ResultTab, useStore } from '../state/store.ts';
@@ -24,7 +25,7 @@ import { TeamSummary } from './TeamSummary.tsx';
 import { TipLayer } from './tip.tsx';
 
 export function App() {
-  const { t, lang } = useLang();
+  const { t, lang, loc } = useLang();
   const { status, data, init } = useStore();
   useShortcuts();
   useEffect(() => {
@@ -51,6 +52,8 @@ export function App() {
           )}
         </main>
       )}
+      {/* Riot asks for this notice where players readily see it. */}
+      <footer className="app-footer muted">{loc(DISCLAIMER)}</footer>
       <TipLayer />
       <ToastLayer />
     </div>
