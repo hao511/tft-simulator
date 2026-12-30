@@ -6,9 +6,9 @@ Set up any Teamfight Tactics fight, watch it, rewind it, and find out how often 
 
 TFT has no replays and no custom games, so a fight cannot be looked at twice, let alone repeated with a small change. This simulator is for the questions that leaves open. Was that loss bad luck? Would Ahri have lived one hex further left? Does the third item do more on the carry or on the tank?
 
-![Senna moves from one side of the board to the other, and the win rate over 100 fights goes from 16% to 72%](docs/images/demo.webp)
+![Jax gets another item and then swaps places with Leona, and the win rate over 100 fights goes from 0% to 44% to 84%](docs/images/demo.webp)
 
-One champion on another hex, everything else the same: 16% becomes 72%.
+The opponent stays the same. One other item on Jax: 0% becomes 44%. Then he swaps places with Leona: 84%.
 
 ![The editor: both boards, traits, and the details of the selected champion](docs/images/editor.webp)
 
