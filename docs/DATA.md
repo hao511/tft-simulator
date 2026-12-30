@@ -76,10 +76,10 @@ The export can be older than the patch. The one for 19.2 was made 17 hours befor
 ## Updating
 
 - `npm run data:update` does everything above and writes a new snapshot if there is one, and new comps once a day. With `-- --dry` it only reports.
-- `npm run data:check` compares the scripts with the data: content without a script, tunables that a script asks for but the patch does not have, effects that are worded differently than in the patch before, and anything that crashes.
+- `npm run data:check` compares the scripts with the data: content without a script, tunables that a script asks for but the patch does not have, effects that are worded differently than in the patch before, and anything that crashes. `-- --reviewed <ids>` stores in `scripts/reviewed.json` that the script fits a new text, so the effect is only listed again when its text changes once more.
 - `npm run data:timings` reads attack timings again. It is only needed when a set brings new champions.
 
-The workflow [`update-data.yml`](../.github/workflows/update-data.yml) runs the first two every four hours, tests the result, commits it and opens an issue when a script needs attention or the comps have not changed for days. The app does not depend on it: every browser makes the same check when the page is opened, and keeps newer data in its own cache.
+The workflow [`update-data.yml`](../.github/workflows/update-data.yml) runs the first two every four hours, tests the result, commits it and opens an issue when a script needs attention or the comps have not changed for days. The issue closes by itself once nothing is left to look at. The app does not depend on it: every browser makes the same check when the page is opened, and keeps newer data in its own cache.
 
 ### A new set
 

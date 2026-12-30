@@ -81,15 +81,22 @@ jobs:
           # Pushes made by a workflow do not start other workflows.
           gh workflow run deploy.yml
 
+      # Runs every time, so that the issue closes once the scripts were adapted or reviewed. Only a new
+      # patch opens one: an issue that somebody closed by hand stays closed until then.
       - name: Look for scripts that no longer fit
-        if: steps.update.outputs.patch
+        if: github.event_name != 'push'
+        env:
+          PATCH: ${{ steps.update.outputs.patch }}
         run: |
-          if npm run --silent data:check -- --strict --markdown > report.md; then exit 0; fi
+          fits=
+          if npm run --silent data:check -- --strict --markdown > report.md; then fits=true; fi
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           number=$(gh issue list --state open --search "\"$ATTENTION\" in:title" --limit 1 --json number --jq '.[].number')
-          if [ -n "$number" ]; then
+          if [ "$fits" ]; then
+            if [ -n "$number" ]; then gh issue close "$number" --comment "Every script fits the data: $RUN_URL"; fi
+          elif [ -n "$number" ]; then
             gh issue edit "$number" --body-file report.md
-          else
+          elif [ "$PATCH" ]; then
             gh issue create --title "$ATTENTION" --body-file report.md
           fi
 
