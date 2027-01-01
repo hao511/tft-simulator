@@ -21,7 +21,7 @@ On Windows you can also double-click `start-metatft-helper.bat`. Keep the window
 
 1. Start the helper.
 2. Open the simulator (`https://hao511.github.io/tft-simulator/`, your own copy, or the dev server).
-3. Open **Boards → Files and codes → MetaTFT on this computer → Load MetaTFT matches**. The first read takes about 10–20 seconds because the database is copied before it is opened, so a running Overwolf / browser does not lock it.
+3. Open **Boards → Files and codes → MetaTFT on this computer → Load MetaTFT matches**. The first read takes about 10–20 seconds because the database is copied before it is opened, so a running Overwolf / browser does not lock it. When the simulator is served from a public web address (such as GitHub Pages), Chrome may ask whether the page may access apps and services on this device (local network access to the loopback helper); choose **Allow**. If it was denied by mistake, allow it in the site settings and press the button again.
 4. Pick a match (newest first) and a round (the last round with both boards is chosen for you). Where another player's board was recorded, it can be picked as the opponent instead of the actual one. Press **Import this round**.
 5. The round loads into the editor: both boards with star levels, items (components, emblems, artifacts and radiant items included), positions, the round, and your level, health and gold. Special forms such as Superstar Seraphine are mapped to their variant.
 

@@ -320,8 +320,8 @@ export const MESSAGES = m({
   },
   metatftLoad: { en: 'Load MetaTFT matches', zh: '讀取 MetaTFT 對局' },
   metatftOffline: {
-    en: 'Cannot reach the MetaTFT helper on 127.0.0.1:8765. Start metatft_bridge.py on this computer and try again.',
-    zh: '連不到 MetaTFT 本機工具（127.0.0.1:8765）。請先在這台電腦執行 metatft_bridge.py 再試一次。',
+    en: 'Cannot reach the MetaTFT helper on 127.0.0.1:8765. Start metatft_bridge.py on this computer and try again. If the browser asks whether the page may access apps and services on this device (local network), allow it.',
+    zh: '連不到 MetaTFT 本機工具（127.0.0.1:8765）。請先在這台電腦執行 metatft_bridge.py 再試一次。若瀏覽器詢問是否允許存取這台裝置上的應用程式與服務（本機網路），請選「允許」。',
   },
   metatftMatch: { en: 'Match', zh: '對局' },
   metatftRound: { en: 'Round', zh: '回合' },
