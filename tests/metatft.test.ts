@@ -55,10 +55,11 @@ describe('importing a MetaTFT round', () => {
     const { scenario } = convertMetaTftRound(data, detail());
     const [mine, enemy] = scenario.teams;
     expect([scenario.stage, scenario.round]).toEqual([5, 2]);
-    // cell_1 is the back row, cell_23 the front row, columns left to right.
+    // cell_1 is the back row, cell_23 the front row, columns left to right. The opponent's columns
+    // are seen from its side, so cell_28 (rightmost) stands at column 0 for the side that owns it.
     expect(mine.units[0]).toMatchObject({ id: 'Star', star: 2, row: 3, col: 0, items: ['Sword', 'Crown'] });
     expect(mine.units[1]).toMatchObject({ id: 'Plain', star: 1, row: 0, col: 1, items: ['Rod'] });
-    expect(enemy.units[0]).toMatchObject({ id: 'Plain', star: 3, row: 0, col: 6, items: ['Emblem'] });
+    expect(enemy.units[0]).toMatchObject({ id: 'Plain', star: 3, row: 0, col: 0, items: ['Emblem'] });
     expect([mine.level, mine.health, mine.gold]).toEqual([8, 61, 14]);
     expect([enemy.level, enemy.health, enemy.gold]).toEqual([8, 100, 0]);
     expect(cleanScenario(scenario, data).dropped).toEqual([]);
@@ -91,6 +92,6 @@ describe('importing a MetaTFT round', () => {
 
   it('can take another player’s board as the opponent', () => {
     const res = convertMetaTftRound(data, detail(), 1);
-    expect(res.scenario.teams[1].units[0]).toMatchObject({ id: 'Plain', star: 2, row: 1, col: 0 });
+    expect(res.scenario.teams[1].units[0]).toMatchObject({ id: 'Plain', star: 2, row: 1, col: 6 });
   });
 });

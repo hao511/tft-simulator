@@ -100,11 +100,16 @@ const toInt = (v: unknown, fallback: number): number => {
   return Number.isFinite(n) ? n : fallback;
 };
 
-/** MetaTFT's `cell_1..28`: cell_1..7 is the back row (row 3 here) and cell_22..28 the front row. */
-const cellHex = (key: string, piece: MetaTftPiece): { row: number; col: number } => {
+/**
+ * MetaTFT's `cell_1..28`: cell_1..7 is the back row (row 3 here) and cell_22..28 the front row.
+ * Columns count from the viewer's left to right on both boards; the simulator keeps each side from its
+ * own point of view (`boardCell` turns the opponent around), so the opponent's columns are mirrored.
+ */
+const cellHex = (key: string, piece: MetaTftPiece, team: 0 | 1): { row: number; col: number } => {
   const m = /(\d+)/.exec(piece.cell ?? key);
   const n = Math.max(1, Math.min(28, m ? Number(m[1]) : 1));
-  return { row: 3 - Math.floor((n - 1) / 7), col: (n - 1) % 7 };
+  const col = (n - 1) % 7;
+  return { row: 3 - Math.floor((n - 1) / 7), col: team ? 6 - col : col };
 };
 
 export interface MetaTftConversion {
@@ -145,7 +150,7 @@ export function convertMetaTftRound(
         droppedUnits.add(name);
         continue;
       }
-      const { row, col } = cellHex(key, piece);
+      const { row, col } = cellHex(key, piece, team);
       const star = Math.max(1, Math.min(4, toInt(piece.level ?? piece.tier ?? 1, 1)));
       const raw = [piece.item_1, piece.item_2, piece.item_3, ...(Array.isArray(piece.items) ? piece.items : [])];
       const held: string[] = [];
