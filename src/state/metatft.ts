@@ -152,10 +152,15 @@ export function convertMetaTftRound(
       }
       const { row, col } = cellHex(key, piece, team);
       const star = Math.max(1, Math.min(4, toInt(piece.level ?? piece.tier ?? 1, 1)));
-      const raw = [piece.item_1, piece.item_2, piece.item_3, ...(Array.isArray(piece.items) ? piece.items : [])];
+      // item_1..3 and items hold the same slots; take one of them so two copies of an item both stay.
+      const slots = [piece.item_1, piece.item_2, piece.item_3].filter((x): x is string => Boolean(x));
+      const raw = slots.length
+        ? slots
+        : Array.isArray(piece.items)
+          ? piece.items.filter((x): x is string => Boolean(x))
+          : [];
       const held: string[] = [];
       for (const it of raw) {
-        if (!it || held.includes(it) || droppedItems.has(it)) continue;
         if (itemIds.has(it)) held.push(it);
         else droppedItems.add(it);
       }

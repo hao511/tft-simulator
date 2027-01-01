@@ -35,7 +35,14 @@ const detail = (more: Partial<MetaTftRoundDetail> = {}): MetaTftRoundDetail => (
     health: '61',
     gold: 14,
     pieces: {
-      cell_1: { name: 'Star', level: '2', item_1: 'Sword', item_2: 'Crown', item_3: '' },
+      cell_1: {
+        name: 'Star',
+        level: '2',
+        item_1: 'Sword',
+        item_2: 'Crown',
+        item_3: 'Crown',
+        items: ['Sword', 'Crown', 'Crown'],
+      },
       cell_23: { name: 'Plain', level: 1, item_1: 'Rod', item_2: 'Rod', item_3: 'UnknownItem' },
     },
   },
@@ -57,8 +64,9 @@ describe('importing a MetaTFT round', () => {
     expect([scenario.stage, scenario.round]).toEqual([5, 2]);
     // cell_1 is the back row, cell_23 the front row, columns left to right. The opponent's columns
     // are seen from its side, so cell_28 (rightmost) stands at column 0 for the side that owns it.
-    expect(mine.units[0]).toMatchObject({ id: 'Star', star: 2, row: 3, col: 0, items: ['Sword', 'Crown'] });
-    expect(mine.units[1]).toMatchObject({ id: 'Plain', star: 1, row: 0, col: 1, items: ['Rod'] });
+    // Two copies of one item are kept, and the same slots in `items` are not counted twice.
+    expect(mine.units[0]).toMatchObject({ id: 'Star', star: 2, row: 3, col: 0, items: ['Sword', 'Crown', 'Crown'] });
+    expect(mine.units[1]).toMatchObject({ id: 'Plain', star: 1, row: 0, col: 1, items: ['Rod', 'Rod'] });
     expect(enemy.units[0]).toMatchObject({ id: 'Plain', star: 3, row: 0, col: 0, items: ['Emblem'] });
     expect([mine.level, mine.health, mine.gold]).toEqual([8, 61, 14]);
     expect([enemy.level, enemy.health, enemy.gold]).toEqual([8, 100, 0]);
