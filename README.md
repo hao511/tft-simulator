@@ -21,6 +21,7 @@ The opponent stays the same. One other item on Jax: 0% becomes 44%. Then he swap
 - **Get a win rate.** Hundreds of fights take about a second. Every one of them can be opened and watched, and the same boards with the same seed always give the same fight.
 - **Find better positions.** One click tries more than two hundred ways to line up a team and lists the ones that win more often, against the other board as it stands and when it moves. This takes a few seconds.
 - **Take boards with you.** Share links contain the complete setup. Boards can also be saved in the browser, exported as files, and exchanged with the in-game Team Planner through its codes.
+- **Import a round from MetaTFT.** With a small optional helper on your computer, a round from a finished MetaTFT match (both boards, items, positions, your level, health and gold) loads straight into the editor.
 - **English and Traditional Chinese**, switched with one click, on desktop and phone.
 
 ![A replay with the damage chart](docs/images/replay.webp)
@@ -61,6 +62,10 @@ npm run sim -- "https://…/#s=…" --json
 
 [docs/DATA.md](docs/DATA.md) explains the sources and how the numbers are checked.
 
+## Importing MetaTFT matches
+
+MetaTFT keeps the matches it recorded in a database on your computer. A web page cannot open that database, so [tools/metatft-helper](tools/metatft-helper/README.md) holds a small optional Python program (loopback only, Python 3.9+, nothing to install) that reads it. With the helper running, **Boards → Files and codes → MetaTFT on this computer** loads any round of a finished match, including both boards, star levels, items, positions, your level, health and gold. The records do not include augments, so add those by hand.
+
 ## How accurate is it?
 
 Numbers come from the game's own data. Combat rules follow Riot's patch notes, and movement, targets, mana and damage are checked against [a broadcast of real fights](docs/MECHANICS.md#real-fights). The cast times of most champions were measured in broadcasts as well. Those of the others and the way the game breaks ties between targets are approximations.
@@ -88,6 +93,7 @@ Corrections are very welcome, from a single number to a whole trait. Development
 - [tactics.tools](https://tactics.tools/team-compositions) for the match statistics behind the strong comps
 - [Riot Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) for official names and artwork
 - [CommunityDragon](https://www.communitydragon.org/) for attack timings and projectile speeds
+- [CCL Forensics](https://github.com/cclgroupltd/ccl_chromium_reader) for the pure-Python Chromium IndexedDB reader used by the MetaTFT helper
 - [TFTraits](https://tftraits.com/) for the length of casts that were not measured, and the health of the Rock Idol
 
 ## License
