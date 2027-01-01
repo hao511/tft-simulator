@@ -92,6 +92,13 @@ function usualRows({ role, stats }: UnitDef): number[] {
   return ROWS[kind].flatMap((times, row) => Array<number>(times).fill(row));
 }
 
+/**
+ * How often a champion is tried in a row other than its usual ones. Without this the search never
+ * looks at setups that go against the usual rows, such as a ranged carry alone in the front row or
+ * the tanks in the back.
+ */
+const UNUSUAL = 0.25;
+
 const key = (p: Placement): string => p.map((x) => x.row * COLS + x.col).join();
 
 /** One team and the ways to line it up. */
@@ -115,9 +122,14 @@ class LineUp {
     this.blocked = new Set(strangers.map((u) => key([toBoard(side, boardCell(foe, u.row, u.col))])));
   }
 
-  /** Hex in a row that suits the champion. */
+  /** Any hex on the own half. */
+  private anywhere(): Hex {
+    return { row: this.rng.int(4), col: this.rng.int(COLS) };
+  }
+
+  /** Hex in a row that suits the champion, and now and then any hex at all. */
   private pick(i: number): Hex {
-    return { row: this.rng.pick(this.rows[i]!)!, col: this.rng.int(COLS) };
+    return this.rng.chance(UNUSUAL) ? this.anywhere() : { row: this.rng.pick(this.rows[i]!)!, col: this.rng.int(COLS) };
   }
 
   random(): Placement {
@@ -127,7 +139,7 @@ class LineUp {
       let at = this.pick(i);
       // Its rows can be full, and then any other hex will do.
       for (let tries = 0; taken.has(key([at])); tries++) {
-        at = tries < 50 ? this.pick(i) : { row: this.rng.int(4), col: this.rng.int(COLS) };
+        at = tries < 50 ? this.pick(i) : this.anywhere();
       }
       taken.add(key([at]));
       out[i] = at;
@@ -144,7 +156,6 @@ class LineUp {
       const from = p[i]!;
       if (this.blocked.has(key([to])) || key([to]) === key([from])) continue;
       const other = p.findIndex((x) => key([x]) === key([to]));
-      if (other >= 0 && !this.rows[other]!.includes(from.row)) continue;
       return p.map((x, k) => (k === i ? to : k === other ? from : x));
     }
     return p;
@@ -153,6 +164,12 @@ class LineUp {
   /** Swaps left and right. */
   mirror(p: Placement): Placement {
     const out = p.map((x, i) => (this.free.includes(i) ? { row: x.row, col: COLS - 1 - x.col } : x));
+    return out.some((x) => this.blocked.has(key([x]))) ? p : out;
+  }
+
+  /** Turns the rows around: the front becomes the back and the other way round. */
+  flip(p: Placement): Placement {
+    const out = p.map((x, i) => (this.free.includes(i) ? { row: 3 - x.row, col: x.col } : x));
     return out.some((x) => this.blocked.has(key([x]))) ? p : out;
   }
 }
@@ -224,7 +241,10 @@ export function* findPlacements(
     return out;
   };
 
-  const start = [team.now, team.mirror(team.now)].map(enter).filter((c) => c !== null);
+  // The current board, its mirror image and its turned-around rows, to try the opposite of a usual setup too.
+  const start = [team.now, team.mirror(team.now), team.flip(team.now), team.flip(team.mirror(team.now))]
+    .map(enter)
+    .filter((c) => c !== null);
   yield* test([...start, ...gather(plan.first - start.length, () => team.random())], plan.fights);
   for (let round = 0; round < plan.rounds; round++) {
     const parents = ranked().slice(0, plan.parents);
@@ -232,6 +252,7 @@ export function* findPlacements(
       // The better ones more often.
       const p = parents[Math.floor(rng.next() * rng.next() * parents.length)]!.placement;
       if (rng.chance(0.08)) return team.mirror(p);
+      if (rng.chance(0.08)) return team.flip(p);
       return rng.chance(0.4) ? team.change(team.change(p)) : team.change(p);
     });
     yield* test([...parents, ...children], plan.fights);

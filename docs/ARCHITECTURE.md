@@ -69,7 +69,7 @@ Series do not record anything. They only keep the seed and the outcome of each f
 
 ## Finding positions
 
-`src/engine/finder.ts` looks for a placement that wins more often. It starts with random ones that put every champion into a sensible row, then keeps changing the best of them and tests the results in a few fights each. The winners are played again with new seeds, because whoever comes out on top of many short tests has been lucky as well. In half of the fights the other side has moved. Otherwise the search settles on placements that only work against one exact board.
+`src/engine/finder.ts` looks for a placement that wins more often. It starts with the current board, its mirror image and its rows turned around front to back, and with random ones that mostly put every champion into a sensible row and now and then into any other. Then it keeps changing the best of them and tests the results in a few fights each. The winners are played again with new seeds, because whoever comes out on top of many short tests has been lucky as well. In half of the fights the other side has moved. Otherwise the search settles on placements that only work against one exact board.
 
 The search is a generator: it yields the fights it wants to see and is given their outcomes. It knows nothing about workers and does not care which fight ends first, so the same seed always gives the same suggestions. `runFinder` in `src/state/runner.ts` hands the fights to the workers, a few at a time.
 

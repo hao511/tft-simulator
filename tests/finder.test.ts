@@ -57,11 +57,27 @@ describe('looking for positions', () => {
       expect(new Set(p.map((_, i) => at(p, i))).size).toBe(p.length);
       for (const { row, col } of p) expect([row >= 0 && row < 4, col >= 0 && col < 7]).toEqual([true, true]);
     }
-    // Champions stay in the rows they are good for.
-    for (const { mine } of trials) {
-      expect(mine[0]!.row).toBeLessThan(2);
-      expect(mine[2]!.row).toBeGreaterThan(1);
-    }
+  });
+
+  it('also tries champions in rows they usually do not stand in', () => {
+    // Most placements keep the tank in front and the archers behind, but not all of them: setups
+    // that work because they are unusual have to be tried as well.
+    const { trials } = search(board(), 0, 1, coin);
+    const own = trials.map((t) => t.mine);
+    expect(own.some((p) => p[0]!.row > 1)).toBe(true);
+    expect(own.some((p) => p[2]!.row < 2)).toBe(true);
+    expect(own.some((p) => p[0]!.row === 0 && p[2]!.row === 3)).toBe(true);
+  });
+
+  it('finds a setup that goes against the usual rows', () => {
+    // Winning needs the tank in the back row and one archer alone in the front row.
+    const luck = (t: Trial) => t.mine[0]!.row === 3 && t.mine[2]!.row === 0;
+    const { result } = search(board(), 0, 1, luck);
+    expect(result.found.length).toBeGreaterThan(0);
+    const best = result.found[0]!.placement;
+    expect([best[0]!.row, best[2]!.row]).toEqual([3, 0]);
+    expect(result.found[0]!.same.wins).toBe(PLAN.final);
+    expect(result.before.same.wins).toBe(0);
   });
 
   it('repeats itself with the same seed only', () => {
