@@ -803,7 +803,8 @@ const solo: Record<string, TraitScript> = {
   DA_BaronNashor19_UniqueTrait: {
     apply({ foe, holders }) {
       for (const u of holders) {
-        const off = u.on('cast', () => {
+        // Before the damage of the first cast, which already uses the stolen attributes.
+        const off = u.on('castStart', () => {
           off();
           const share = u.row('UniqueTrait_StatSteal');
           const list = foe.alive;

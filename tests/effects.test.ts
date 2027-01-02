@@ -1361,6 +1361,29 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(units[0]!.ap).toBeGreaterThan(units[2]!.ap);
     });
 
+    it('let the orchestra of Baron Nashor play four times, each musician at the closest enemy', () => {
+      const foes = [placed(tanks[0]!, 0, 0, { star: 3 }), placed(tanks[0]!, 0, 6, { star: 3 })];
+      const { sim, units } = start([placed('DA_BaronNashor19', 0, 3, { star: 1 })], {}, foes);
+      const baron = units[0]!;
+      let began = 0;
+      baron.on('castStart', () => {
+        began ||= sim.t;
+      });
+      const hits: { t: number; on: Unit; type: string }[] = [];
+      const power = baron.ap;
+      baron.on('dealt', (h) => {
+        if (h.kind === 'ability') hits.push({ t: sim.t - began, on: h.tgt, type: h.type });
+      });
+      while (!began) sim.run(sim.t + 0.05);
+      sim.run(began + 7);
+      expect(hits[0]!.t).toBeCloseTo(1.1, 1);
+      // What he steals from both enemies already counts for the first cast.
+      expect(baron.ap).toBeCloseTo(power + 2 * baron.row('UniqueTrait_StatSteal'), 2);
+      const notes = hits.slice(4);
+      expect(notes).toHaveLength(8 * 4);
+      expect(new Set(notes.map((h) => h.on)).size).toBe(2);
+      expect(notes[0]!.t).toBeGreaterThan(1.5);
+    });
     it('take it that whoever has Baron Nashor has found all instruments', () => {
       const [mage, malzahar, baron] = ['DA_Ezreal19', 'DA_Malzahar19', 'DA_BaronNashor19'];
       const ap = (ids: string[], params?: TeamSetup['params']) => {

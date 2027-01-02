@@ -30,6 +30,7 @@ import {
   knockup,
   magic,
   maxBy,
+  minBy,
   physical,
   pulse,
   ring,
@@ -213,8 +214,8 @@ export const cost5: Record<string, Kit> = {
 
   DA_BaronNashor19: {
     fidelity: 'approx',
-    windup: 0.5,
-    time: 2,
+    windup: 1.1,
+    time: 1.75,
     castRange: Number.POSITIVE_INFINITY,
     init(u) {
       u.setStatus('unstoppable', 1, 999, u);
@@ -227,18 +228,20 @@ export const cost5: Record<string, Kit> = {
         physical(u, x, u.calc('PhysicalDamageCalc2') / foes.length);
         magic(u, x, u.calc('MagicDamageCalc1') / foes.length);
       }
-      const minions = 8;
-      const rounds = u.row('NumAttacksPerSummon');
-      sim.every(
-        0.8,
-        () => {
-          for (let i = 0; i < minions; i++) {
-            const x = sim.rng.pick(closest(u, u.row('NumEnemiesToTarget')));
-            if (x) sim.missile(u, x, (y) => void physical(u, y), { delay: 0.05 * i });
-          }
-        },
-        { times: rounds, first: 0.6 },
-      );
+      // The musicians land around the middle of the board and stay there. Each plays at the enemy closest
+      // to itself, at the attack speed that the instruments in the shop have.
+      for (let i = 0; i < 8; i++) {
+        const turn = (i / 8) * 2 * Math.PI;
+        const from = { x: MIDDLE.x + 3 * Math.cos(turn), y: MIDDLE.y + 3 * Math.sin(turn) };
+        sim.every(
+          1.25,
+          () => {
+            const x = minBy(sim.foes(u), (y) => gap(from, y.pos));
+            if (x) sim.missile(u, x, (y) => void physical(u, y), { from, speed: 4 });
+          },
+          { times: u.row('NumAttacksPerSummon'), first: 0.4 + 0.4 * sim.rng.next() },
+        );
+      }
     },
   },
 
