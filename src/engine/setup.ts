@@ -178,7 +178,7 @@ export function createSim(data: GameData, scenario: Scenario, o: SimOptions): Si
       if (r.setup.hpPct !== undefined) u.params.hpPct = r.setup.hpPct;
       for (const t of r.traits) u.traits.add(t);
     }
-    for (const t of countTraits(setup, roster, data, (trait) => TRAITS[trait]?.count)) {
+    for (const t of countTraits(setup, roster, data, (trait) => TRAITS[trait])) {
       team.traits.set(t.trait.id, { count: t.count, tier: t.tier });
     }
   }

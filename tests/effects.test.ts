@@ -1691,6 +1691,14 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       for (const w of waves) expect(w).toEqual([350, 700, 1050]);
     });
 
+    it('ten members of Ionic Spark stay golden until the prismatic quest is done', () => {
+      const own = [placed('DA_Jinx19', 3, 3)];
+      const tier = (more: Partial<TeamSetup>) =>
+        start(own, { traitBonus: { DA_IonicSpark19: 9 }, ...more }).sim.teams[0].traits.get('DA_IonicSpark19');
+      expect(tier({})).toEqual({ count: 10, tier: 3 });
+      expect(tier({ params: { DA_IonicSpark19: { prismatic: true } } })).toEqual({ count: 10, tier: 4 });
+    });
+
     it("Janna's tornado crosses the board in her own column", () => {
       const foe = [placed(tanks[0]!, 3, 6), placed('DA_Ezreal19', 3, 0)];
       const { sim, units, foes } = start([placed('DA_Janna19', 3, 0)], {}, foe);
