@@ -312,6 +312,33 @@ export const MESSAGES = m({
     zh: '有 {n} 項在此版本中不存在，已略過。',
   },
 
+  // MetaTFT import (local helper)
+  metatftTitle: { en: 'MetaTFT on this computer', zh: 'MetaTFT（本機對戰紀錄）' },
+  metatftHint: {
+    en: 'Reads the recent matches that MetaTFT saved on this PC through a small helper program, so a round can be loaded without placing its units by hand.',
+    zh: '透過本機的小工具讀取 MetaTFT 存在這台電腦的近期對局，選一個回合就能直接匯入盤面，不用一隻一隻擺。',
+  },
+  metatftLoad: { en: 'Load MetaTFT matches', zh: '讀取 MetaTFT 對局' },
+  metatftOffline: {
+    en: 'Cannot reach the MetaTFT helper on 127.0.0.1:8765. Start metatft_bridge.py on this computer and try again. If the browser asks whether the page may access apps and services on this device (local network), allow it.',
+    zh: '連不到 MetaTFT 本機工具（127.0.0.1:8765）。請先在這台電腦執行 metatft_bridge.py 再試一次。若瀏覽器詢問是否允許存取這台裝置上的應用程式與服務（本機網路），請選「允許」。',
+  },
+  metatftMatch: { en: 'Match', zh: '對局' },
+  metatftRound: { en: 'Round', zh: '回合' },
+  metatftOpponent: { en: 'Opponent board', zh: '對手盤面' },
+  metatftActualOpponent: { en: 'This round’s opponent', zh: '此回合實際對手' },
+  metatftImport: { en: 'Import this round', zh: '匯入這個回合' },
+  metatftEmpty: { en: 'MetaTFT has no matches of this set yet.', zh: 'MetaTFT 裡還沒有這個賽季的對局。' },
+  metatftSummary: {
+    en: 'You: {own} units, {ownItems} items · Opponent: {opp} units, {oppItems} items',
+    zh: '我方 {own} 隻、裝備 {ownItems} 件；對手 {opp} 隻、裝備 {oppItems} 件',
+  },
+  metatftNote: {
+    en: 'MetaTFT did not record augments for this match; add them yourself. Pick the Heartsteel Bias on the left.',
+    zh: 'MetaTFT 這筆紀錄沒有海克斯，匯入後請自行補上；心鋼「本命」請在左側自己選。',
+  },
+  metatftDropped: { en: 'Left out (not in this patch): {list}', zh: '此版本沒有、已略過：{list}' },
+
   // about dialog
   coverage: { en: 'What is simulated', zh: '模擬範圍' },
   coverageFull: { en: 'Full', zh: '完整' },

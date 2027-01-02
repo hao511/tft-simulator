@@ -1,8 +1,17 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { GameData, UnitDef } from '../data/types.ts';
 import type { Scenario } from '../engine/scenario.ts';
 import { useLang } from '../i18n/index.ts';
 import { addUnit, type Side } from '../state/edit.ts';
+import {
+  convertMetaTftRound,
+  getMetaTftRound,
+  listMetaTftMatches,
+  listMetaTftRounds,
+  type MetaTftMatch,
+  type MetaTftRound,
+  type MetaTftRoundDetail,
+} from '../state/metatft.ts';
 import { readSaves, type Save, writeSaves } from '../state/persist.ts';
 import { exportPlanner, importPlanner } from '../state/planner.ts';
 import type { Preview } from '../state/preview.ts';
@@ -36,6 +45,7 @@ export function BoardsDialog({ data, preview }: { data: GameData; preview: Previ
         <>
           <Files />
           <Planner data={data} preview={preview} onDone={close} />
+          <MetaTftImport data={data} onOpen={openBoards} />
         </>
       )}
     </Dialog>
@@ -182,6 +192,174 @@ function Files() {
           }}
         />
       </div>
+    </section>
+  );
+}
+
+/** MetaTFT import: loads a round from the local MetaTFT match history through the helper bridge. */
+function MetaTftImport({ data, onOpen }: { data: GameData; onOpen: (s: Scenario, name: string) => void }) {
+  const { t, loc, lang } = useLang();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [matches, setMatches] = useState<MetaTftMatch[]>([]);
+  const [matchId, setMatchId] = useState('');
+  const [rounds, setRounds] = useState<MetaTftRound[]>([]);
+  const [roundIdx, setRoundIdx] = useState('');
+  const [detail, setDetail] = useState<MetaTftRoundDetail | null>(null);
+  const [opp, setOpp] = useState('auto');
+  const loaded = matches.length > 0;
+  const date = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-TW' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
+
+  const unitLabel = (id: string): string => {
+    for (const u of data.units) {
+      if (u.id === id || id in (u.variants ?? {})) return loc(u.name);
+    }
+    return id;
+  };
+
+  const pickRound = async (id: string, idx: string) => {
+    setRoundIdx(idx);
+    setDetail(null);
+    setOpp('auto');
+    if (idx === '') return;
+    setBusy(true);
+    setError('');
+    try {
+      setDetail(await getMetaTftRound(id, Number(idx)));
+    } catch {
+      setError(t('metatftOffline'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pickMatch = async (id: string) => {
+    setMatchId(id);
+    setRounds([]);
+    setRoundIdx('');
+    setDetail(null);
+    setBusy(true);
+    setError('');
+    try {
+      const list = await listMetaTftRounds(id);
+      setRounds(list);
+      const usable = [...list].reverse().find((r) => r.own > 0 && r.opp > 0) ?? list[list.length - 1];
+      if (usable) await pickRound(id, String(usable.index));
+      else setBusy(false);
+    } catch {
+      setError(t('metatftOffline'));
+      setBusy(false);
+    }
+  };
+
+  const load = async () => {
+    setBusy(true);
+    setError('');
+    setDetail(null);
+    try {
+      const res = await listMetaTftMatches();
+      const list = res.matches.filter((m) => m.set === data.setKey);
+      setMatches(list);
+      if (!list.length) {
+        setError(t('metatftEmpty'));
+        setBusy(false);
+        return;
+      }
+      await pickMatch(list[0]!.id);
+    } catch {
+      setError(t('metatftOffline'));
+      setBusy(false);
+    }
+  };
+
+  const converted = useMemo(
+    () => (detail ? convertMetaTftRound(data, detail, opp === 'auto' ? null : Number(opp)) : null),
+    [data, detail, opp],
+  );
+  const dropped = converted ? [...converted.droppedUnits, ...converted.droppedItems] : [];
+  const matchLabel = (m: MetaTftMatch): string => {
+    const names = m.units.slice(0, 3).map(unitLabel).join('、');
+    const more = m.units.length > 3 ? ` +${m.units.length - 3}` : '';
+    const place = m.placement ? `#${m.placement} ` : '';
+    return `${date.format(new Date(m.datetime))} · ${place}${names}${more}`;
+  };
+  const roundLabel = (r: MetaTftRound): string => {
+    const result = r.outcome === 'victory' ? '✓' : r.outcome === 'defeat' ? '✗' : '';
+    return `${r.code} ${r.name} · ${t('you')} ${r.own} / ${t('enemy')} ${r.opp}${r.opponent ? ` · ${r.opponent}` : ''} ${result}`;
+  };
+
+  return (
+    <section>
+      <h3>{t('metatftTitle')}</h3>
+      <p className="hint">{t('metatftHint')}</p>
+      <div className="button-row">
+        <button type="button" className="button" disabled={busy} onClick={() => void load()}>
+          <Icon name="folder" />
+          {busy && !loaded ? t('checking') : t('metatftLoad')}
+        </button>
+      </div>
+      {error && <p className="hint warn">{error}</p>}
+      {loaded && (
+        <>
+          <select aria-label={t('metatftMatch')} value={matchId} onChange={(e) => void pickMatch(e.target.value)}>
+            {matches.map((m) => (
+              <option key={m.id} value={m.id}>
+                {matchLabel(m)}
+              </option>
+            ))}
+          </select>
+          {rounds.length > 0 && (
+            <select
+              aria-label={t('metatftRound')}
+              value={roundIdx}
+              onChange={(e) => void pickRound(matchId, e.target.value)}
+            >
+              {rounds.map((r) => (
+                <option key={r.index} value={String(r.index)}>
+                  {roundLabel(r)}
+                </option>
+              ))}
+            </select>
+          )}
+          {detail && converted && (
+            <>
+              {detail.players.length > 0 && (
+                <select aria-label={t('metatftOpponent')} value={opp} onChange={(e) => setOpp(e.target.value)}>
+                  <option value="auto">{t('metatftActualOpponent')}</option>
+                  {detail.players.map((p) => (
+                    <option key={p.index} value={String(p.index)}>
+                      {p.summoner}
+                      {p.tagline ? `#${p.tagline}` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <p className="hint">
+                {t('metatftSummary', {
+                  own: converted.scenario.teams[0].units.length,
+                  ownItems: converted.scenario.teams[0].units.reduce((n, u) => n + u.items.length, 0),
+                  opp: converted.scenario.teams[1].units.length,
+                  oppItems: converted.scenario.teams[1].units.reduce((n, u) => n + u.items.length, 0),
+                })}
+              </p>
+              {dropped.length > 0 && <p className="hint warn">{t('metatftDropped', { list: dropped.join('、') })}</p>}
+              <p className="hint">{t('metatftNote')}</p>
+              <div className="button-row">
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={
+                    busy || !converted.scenario.teams[0].units.length || !converted.scenario.teams[1].units.length
+                  }
+                  onClick={() => onOpen(converted.scenario, `${t('metatftTitle')} ${detail.round.code}`)}
+                >
+                  {t('metatftImport')}
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
     </section>
   );
 }
