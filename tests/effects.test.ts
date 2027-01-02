@@ -1361,6 +1361,32 @@ describe.skipIf(!manifest.versions.some((v) => v.id === PATCH))(`effects in patc
       expect(units[0]!.ap).toBeGreaterThan(units[2]!.ap);
     });
 
+    it('lets the herd of a Rell with three stars cross the whole board while she is away', () => {
+      const foes = [placed(tanks[0]!, 0, 3, { bonus: { hp: 1e5 } }), placed(tanks[0]!, 3, 0, { bonus: { hp: 1e5 } })];
+      const {
+        sim,
+        units,
+        foes: [near, far],
+      } = start([placed('DA_Rell19', 0, 3, { star: 3 })], {}, foes);
+      const rell = units[0]!;
+      // Everybody stays where they were placed.
+      far!.setStatus('stun', 1, 99, null);
+      let began = 0;
+      rell.on('castStart', () => {
+        began ||= sim.t;
+      });
+      const first = new Map<Unit, number>();
+      rell.on('dealt', (h) => {
+        if (h.kind === 'ability' && !first.has(h.tgt)) first.set(h.tgt, sim.t - began);
+      });
+      while (!began) sim.run(sim.t + 0.05);
+      sim.run(began + 3);
+      expect(rell.targetable).toBe(false);
+      sim.run(began + 6.8);
+      expect(rell.targetable).toBe(true);
+      expect(first.get(near!)).toBeGreaterThan(1.3);
+      expect(first.get(far!)).toBeGreaterThan(first.get(near!)!);
+    });
     it('let the orchestra of Baron Nashor play four times, each musician at the closest enemy', () => {
       const foes = [placed(tanks[0]!, 0, 0, { star: 3 }), placed(tanks[0]!, 0, 6, { star: 3 })];
       const { sim, units } = start([placed('DA_BaronNashor19', 0, 3, { star: 1 })], {}, foes);

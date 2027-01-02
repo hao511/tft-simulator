@@ -61,6 +61,12 @@ const dropsChandelier = (u: Unit): boolean => u.casts % u.row('NumCastsForChande
 /** Seconds from the bolts of Aphelios until he attacks again. */
 const APHELIOS_RECOVERY = 1.1;
 
+/**
+ * With three stars Rell rides off the board, and a whole herd of speakers gallops across it from her own edge.
+ * Seconds since the start of the cast, in hexes per second where it is a speed, from a cast in patch 19.2b.
+ */
+const STAMPEDE = { windup: 0.52, begin: 1.4, leave: 2, back: 6.7, speed: 5, tick: 0.25 };
+
 export const cost5: Record<string, Kit> = {
   DA_AkaliKDA19: {
     fidelity: 'approx',
@@ -631,15 +637,17 @@ export const cost5: Record<string, Kit> = {
   },
 
   DA_Rell19: {
+    fidelity: 'approx',
     // The first of the four waves comes together with the shield.
-    windup: 0.52,
-    time: 2.5,
+    windup: STAMPEDE.windup,
+    time: (u) => (u.star >= 3 && !u.vars.mounted ? STAMPEDE.back : 2.5),
     castRange: 2,
     cast(u, t) {
       const { sim } = u;
       if (!u.vars.mounted) {
         const time = u.row('ShieldDuration');
         shield(u, 'ShieldCalc1', time);
+        if (u.star >= 3) return stampede(u, time);
         const wave = () => {
           const aim = aimAt(u, u.target ?? t);
           if (!aim) return;
@@ -1044,6 +1052,27 @@ function surf(u: Unit): void {
       }
     },
     { first: 0, times: Math.round(WAVE.ride / DT) },
+  );
+}
+
+/** Every enemy takes the damage of a wave per second, little by little, from the moment the herd reaches its row. */
+function stampede(u: Unit, time: number): void {
+  const { sim } = u;
+  const edge = u.team.id === 0 ? ROWS - 1 : 0;
+  sim.after(STAMPEDE.leave - STAMPEDE.windup, () => u.alive && sim.vanish(u, STAMPEDE.back - STAMPEDE.leave));
+  const reached = new Map<Unit, number>();
+  sim.every(
+    STAMPEDE.tick,
+    (n) => {
+      const far = n * STAMPEDE.tick * STAMPEDE.speed;
+      for (const x of sim.foes(u)) {
+        if (!reached.has(x) && Math.abs(rowOf(x.cell) - edge) <= far) reached.set(x, n);
+        const from = reached.get(x);
+        if (from === undefined || (n - from) * STAMPEDE.tick >= time) continue;
+        magic(u, x, u.calc('MagicDamageCalc1') * STAMPEDE.tick);
+      }
+    },
+    { first: STAMPEDE.begin - STAMPEDE.windup, times: Math.round((time + ROWS / STAMPEDE.speed) / STAMPEDE.tick) },
   );
 }
 
