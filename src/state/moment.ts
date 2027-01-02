@@ -18,9 +18,7 @@ export function frameAt(frames: { t: number }[], t: number): number {
 }
 
 const traitCounts = (team: TeamSetup, data: GameData): Map<string, number> =>
-  new Map(
-    countTraits(team, resolveTeam(team, data), data, (id) => TRAITS[id]?.count).map((x) => [x.trait.id, x.count]),
-  );
+  new Map(countTraits(team, resolveTeam(team, data), data, (id) => TRAITS[id]).map((x) => [x.trait.id, x.count]));
 
 /**
  * Turns a moment of a recorded fight back into boards: fallen champions are gone, everyone else

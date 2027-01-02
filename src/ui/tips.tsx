@@ -4,7 +4,7 @@ import { augmentFidelity } from '../engine/effects/augments.ts';
 import { itemFidelity } from '../engine/effects/items.ts';
 import { traitFidelity } from '../engine/effects/traits.ts';
 import { kitFor } from '../engine/kits/index.ts';
-import type { TraitCount } from '../engine/roster.ts';
+import { type TraitCount, thresholds } from '../engine/roster.ts';
 import type { Unit } from '../engine/unit.ts';
 import { type Lang, useLang } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/messages.ts';
@@ -185,9 +185,10 @@ export function AugmentTip({ data, augment, stage }: { data: GameData; augment: 
 /** Highest style reached by a trait, 0 when it is inactive. */
 export function traitStyle(c: TraitCount): number {
   if (!c.tier) return 0;
-  const reached = c.trait.tiers.filter((x) => x.min <= c.count);
-  const mins = [...new Set(c.trait.tiers.map((x) => x.min).filter((m) => m > 0))].length;
-  const prismatic = c.tier > mins;
+  const { mins } = thresholds(c.trait);
+  // A last breakpoint whose quest is not done counts as not reached, whatever the number.
+  const reached = c.trait.tiers.filter((x) => x.min <= c.count && mins.indexOf(x.min) < c.tier);
+  const prismatic = c.tier > mins.length;
   const list = reached.filter(
     (x) => prismatic || x.style !== 5 || !reached.some((y) => y.min === x.min && y.style < 5),
   );

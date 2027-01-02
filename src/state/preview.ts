@@ -19,7 +19,7 @@ export interface Preview {
 
 export function makePreview(data: GameData, scenario: Scenario): Preview {
   const resolved = scenario.teams.map((t) => resolveTeam(t, data)) as [Resolved[], Resolved[]];
-  const traits = scenario.teams.map((t, i) => countTraits(t, resolved[i]!, data, (trait) => TRAITS[trait]?.count)) as [
+  const traits = scenario.teams.map((t, i) => countTraits(t, resolved[i]!, data, (trait) => TRAITS[trait])) as [
     TraitCount[],
     TraitCount[],
   ];

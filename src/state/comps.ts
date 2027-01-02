@@ -73,7 +73,7 @@ export function arrange(units: readonly CompUnit[], data: GameData): UnitSetup[]
 
 /** Traits of a team, the strongest first. */
 export const teamTraits = (team: TeamSetup, data: GameData): TraitCount[] =>
-  countTraits(team, resolveTeam(team, data), data, (id) => TRAITS[id]?.count);
+  countTraits(team, resolveTeam(team, data), data, (id) => TRAITS[id]);
 
 /** What players name a team after: its strongest trait and the champions its damage comes from. */
 export function teamLeads(team: TeamSetup, data: GameData): { trait: TraitDef | undefined; carries: UnitDef[] } {

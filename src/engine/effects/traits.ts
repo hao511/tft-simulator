@@ -3,6 +3,7 @@ import type { TraitDef } from '../../data/types.ts';
 import { cellAt, colOf, distance, distanceToRay, gap, MIDDLE, pointOf, rowOf, toBoard } from '../hex.ts';
 import { closest, isStrongest, lowest, maxBy, minBy, missing, ring, strength } from '../kits/lib.ts';
 import { rush } from '../kits/other.ts';
+import { thresholds } from '../roster.ts';
 import { RULES } from '../rules.ts';
 import type { Fidelity, ParamDef, PrepareCtx, TraitCtx, TraitScript } from '../script.ts';
 import type { Team } from '../sim.ts';
@@ -294,7 +295,10 @@ export function activeTraits(team: Team): { trait: TraitDef; count: number; tier
   for (const [id, { count, tier }] of team.traits) {
     const trait = team.sim.data.traits.find((t) => t.id === id);
     if (!trait || !tier) continue;
-    const reached = trait.tiers.filter((t) => t.min > 0 && t.min <= count).sort((a, b) => b.min - a.min)[0];
+    const { mins } = thresholds(trait);
+    const reached = trait.tiers
+      .filter((t) => t.min > 0 && t.min <= count && mins.indexOf(t.min) < tier)
+      .sort((a, b) => b.min - a.min)[0];
     if (reached) out.push({ trait, count, tier, style: reached.style });
   }
   return out;
@@ -803,7 +807,8 @@ const solo: Record<string, TraitScript> = {
   DA_BaronNashor19_UniqueTrait: {
     apply({ foe, holders }) {
       for (const u of holders) {
-        const off = u.on('cast', () => {
+        // Before the damage of the first cast, which already uses the stolen attributes.
+        const off = u.on('castStart', () => {
           off();
           const share = u.row('UniqueTrait_StatSteal');
           const list = foe.alive;

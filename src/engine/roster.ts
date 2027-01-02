@@ -119,14 +119,18 @@ export function thresholds(trait: TraitDef): { mins: number[]; prismatic: boolea
   return { mins, prismatic: last.some((t) => t.style === 5) && last.some((t) => t.style < 5) };
 }
 
-type Counter = (holders: { star: number }[]) => number;
+/** What the script of a trait says about counting it. */
+interface Counting {
+  count?: (holders: { star: number }[]) => number;
+  params?: { key: string }[];
+}
 
 /** Active and inactive traits of a team, most developed first. */
 export function countTraits(
   team: TeamSetup,
   resolved: Resolved[],
   data: GameData,
-  counters: (trait: string) => Counter | undefined = () => undefined,
+  scripts: (trait: string) => Counting | undefined = () => undefined,
 ): TraitCount[] {
   const holders = new Map<string, Map<string, UnitSetup>>();
   for (const r of resolved) {
@@ -146,11 +150,16 @@ export function countTraits(
     const list = [...(holders.get(trait.id)?.values() ?? [])];
     const bonus = team.traitBonus[trait.id] ?? 0;
     if (!list.length && !bonus) continue;
-    const count = (counters(trait.id)?.(list) ?? list.length) + bonus;
-    const { mins, prismatic } = thresholds(trait);
+    const script = scripts(trait.id);
+    const count = (script?.count?.(list) ?? list.length) + bonus;
+    const { prismatic, ...all } = thresholds(trait);
+    const unlocked = team.params[trait.id]?.prismatic === true;
+    // Ten members of Ionic Spark stay golden until the quest is done. K/DA has no quest and only needs the stars.
+    const locked = !prismatic && !unlocked && script?.params?.some((p) => p.key === 'prismatic');
+    const mins = locked ? all.mins.filter((m) => trait.tiers.some((t) => t.min === m && t.style < 5)) : all.mins;
     let tier = mins.filter((m) => m <= count).length;
     if (!mins.length && list.length) tier = 1;
-    if (prismatic && tier === mins.length && team.params[trait.id]?.prismatic === true) tier++;
+    if (prismatic && tier === mins.length && unlocked) tier++;
     out.push({ trait, count, tier, next: mins.find((m) => m > count) ?? null });
   }
   return out.sort((a, b) => Number(b.tier > 0) - Number(a.tier > 0) || b.tier - a.tier || b.count - a.count);
