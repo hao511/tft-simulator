@@ -184,7 +184,7 @@ TFTraits calculates its values as well, so this shows that two independent model
 
 Recordings were gone through frame by frame. Riot's [clip of the Pentakill trait][overview] shows two solos of Yorick. "The broadcast" on this page is one game that boxbox [streamed][vod] on 24 December 2026, in patch 19.2b. Eighteen more broadcasts of the same patch were searched for single abilities.
 
-Every champion of the set was compared with its description and its numbers. All of them were also seen casting in a recording or belong to the fights below. The Tower in stages 3 and 4, the statues of Immortalized in Theater, Electrocharge and the prismatic form of Ionic Spark were looked for as well and not found, and neither two enemies at the same distance nor walks in overtime could be told apart well enough to measure those rules.
+Every champion of the set was compared with its description and its numbers. All of them were also seen casting in a recording or belong to the fights below. The Tower in stages 3 and 4, the statues of Immortalized in Theater, Electrocharge and the prismatic forms of Ionic Spark and Heartsteel were looked for as well and not found, the last two also in the records of 11,072 final boards from 1,384 games. And neither two enemies at the same distance nor walks in overtime could be told apart well enough to measure those rules.
 
 | Measured                                                           | In the game                                      | In the simulator                                           |
 | ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------- |
